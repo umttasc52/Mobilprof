@@ -129,6 +129,7 @@ $adminName = 'Yönetici';
 <a class="active" href="#dashboard" data-nav><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>Genel Bakış</a>
 <a href="#pages" data-nav><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v6h5M10 13h6M10 17h6"/></svg>Yayınlanan Sayfalar</a>
 <a href="#editor" data-nav><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>Yeni Sayfa Oluştur</a>
+<a href="apps.php"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Uygulama Yönetimi</a>
 </nav>
 <div class="nav-label" style="margin-top:25px">SİSTEM</div>
 <nav class="nav">
