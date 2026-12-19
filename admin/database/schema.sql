@@ -23,3 +23,19 @@ CREATE TABLE IF NOT EXISTS pages (
   UNIQUE KEY uq_pages_type_slug (page_type, slug),
   KEY idx_pages_updated (updated_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+ 
+CREATE TABLE IF NOT EXISTS apps (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  app_name VARCHAR(160) NOT NULL,
+  slug VARCHAR(160) NOT NULL,
+  package_name VARCHAR(255) NOT NULL,
+  version_name VARCHAR(50) NOT NULL DEFAULT '1.0.0',
+  version_code BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  icon_path VARCHAR(500) NULL,
+  email VARCHAR(254) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_apps_slug (slug),
+  UNIQUE KEY uq_apps_package (package_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
