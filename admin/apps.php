@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    if(!preg_match('/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/',$package)) throw new RuntimeException('Geçerli bir Android paket adı girin.');
    if($version===''||$versionCode<1||!filter_var($email,FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Sürüm veya e-posta bilgilerini kontrol edin.');
    $oldSlug='';$oldIcon='';
-   if($id>0){$st=$pdo->prepare('SELECT slug,icon_path FROM apps WHERE id=?');$st->execute([$id]);$oldSlug=(string)$st->fetchColumn();if($oldSlug==='')throw new RuntimeException('Uygulama kaydı bulunamadı.');}
+   if($id>0){$st=$pdo->prepare('SELECT slug,icon_path FROM apps WHERE id=?');$st->execute([$id]);$oldRow=$st->fetch(PDO::FETCH_ASSOC);$oldSlug=(string)($oldRow['slug']??'');$oldIcon=(string)($oldRow['icon_path']??'');if($oldSlug==='')throw new RuntimeException('Uygulama kaydı bulunamadı.');}
    $baseSlug=make_slug($name);$slug=$baseSlug;$n=2;
    while(true){$st=$pdo->prepare('SELECT id FROM apps WHERE slug=? AND id<>? LIMIT 1');$st->execute([$slug,$id]);if(!$st->fetchColumn())break;$slug=$baseSlug.'-'.$n++;}
    $iconPath=null;
@@ -50,6 +50,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     $iconPath='/applications/'.$slug.'/'.$filename;
    }
    $newDir=dirname(__DIR__).'/applications/'.$slug;if(!is_dir($newDir)&&!mkdir($newDir,0755,true)&&!is_dir($newDir))throw new RuntimeException('Uygulama klasörü oluşturulamadı.');
+   if($iconPath===null&&$oldIcon!==''&&strpos($oldIcon,'/applications/')!==0){$oldFile=dirname(__DIR__).$oldIcon;$oldExt=strtolower(pathinfo($oldFile,PATHINFO_EXTENSION));if(is_file($oldFile)&&in_array($oldExt,['png','jpg','webp'],true)){if(!copy($oldFile,$newDir.'/icon.'.$oldExt))throw new RuntimeException('Mevcut ikon yeni klasöre kopyalanamadı.');$iconPath='/applications/'.$slug.'/icon.'.$oldExt;}}
    $pdo->beginTransaction();
    if($id>0){
     if($oldSlug!==$slug){$st=$pdo->prepare('UPDATE pages SET slug=? WHERE slug=?');$st->execute([$slug,$oldSlug]);}
@@ -70,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    $pdo->commit();header('Location: apps.php?saved=1');exit;
   }elseif($action==='delete'){
    $id=(int)($_POST['id']??0);$st=$pdo->prepare('SELECT slug FROM apps WHERE id=?');$st->execute([$id]);$slug=(string)$st->fetchColumn();
-   if($slug!==''){$pdo->beginTransaction();$st=$pdo->prepare('DELETE FROM pages WHERE slug=?');$st->execute([$slug]);$st=$pdo->prepare('DELETE FROM apps WHERE id=?');$st->execute([$id]);$pdo->commit();}
+   if($slug!==''){$pdo->beginTransaction();$st=$pdo->prepare('DELETE FROM pages WHERE slug=?');$st->execute([$slug]);$st=$pdo->prepare('DELETE FROM apps WHERE id=?');$st->execute([$id]);$pdo->commit();$folder=dirname(__DIR__).'/applications/'.$slug;if(is_dir($folder)){ $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($folder,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);foreach($it as $file){$file->isDir()?@rmdir($file->getPathname()):@unlink($file->getPathname());}@rmdir($folder);}}
    header('Location: apps.php?deleted=1');exit;
   }
  }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e instanceof PDOException&&(string)$e->getCode()==='23000'?'Bu paket adı zaten kullanılıyor.':$e->getMessage();}
