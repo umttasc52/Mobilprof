@@ -40,7 +40,11 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     if (!move_uploaded_file($_FILES['icon']['tmp_name'],$dir.'/'.$filename)) throw new RuntimeException('İkon kaydedilemedi.');
     $iconPath='/uploads/apps/'.$filename;
    }
+   $oldSlug='';
+   if ($id>0) {$st=$pdo->prepare('SELECT slug FROM apps WHERE id=?');$st->execute([$id]);$oldSlug=(string)$st->fetchColumn();if($oldSlug==='')throw new RuntimeException('Uygulama kaydı bulunamadı.');}
+   $pdo->beginTransaction();
    if ($id>0) {
+    if ($oldSlug!==$slug) {$st=$pdo->prepare('UPDATE pages SET slug=? WHERE slug=?');$st->execute([$slug,$oldSlug]);}
     if ($iconPath!==null) {$st=$pdo->prepare('UPDATE apps SET app_name=?,slug=?,package_name=?,version_name=?,version_code=?,email=?,icon_path=? WHERE id=?');$st->execute([$name,$slug,$package,$version,$versionCode,$email,$iconPath,$id]);}
     else {$st=$pdo->prepare('UPDATE apps SET app_name=?,slug=?,package_name=?,version_name=?,version_code=?,email=? WHERE id=?');$st->execute([$name,$slug,$package,$version,$versionCode,$email,$id]);}
    } else {$st=$pdo->prepare('INSERT INTO apps (app_name,slug,package_name,version_name,version_code,email,icon_path) VALUES (?,?,?,?,?,?,?)');$st->execute([$name,$slug,$package,$version,$versionCode,$email,$iconPath]);$id=(int)$pdo->lastInsertId();}
@@ -49,6 +53,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     if ($pageId) {$st=$pdo->prepare('UPDATE pages SET app_name=?,email=?,body=? WHERE id=?');$st->execute([$name,$email,$body,$pageId]);}
     else {$st=$pdo->prepare('INSERT INTO pages (app_name,slug,page_type,email,body) VALUES (?,?,?,?,?)');$st->execute([$name,$slug,$type,$email,$body]);}
    }
+   $pdo->commit();
    header('Location: apps.php?saved=1');exit;
   } elseif ($action==='delete') {
    $id=(int)($_POST['id']??0);$st=$pdo->prepare('SELECT slug FROM apps WHERE id=?');$st->execute([$id]);$slug=(string)$st->fetchColumn();
