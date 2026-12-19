@@ -35,8 +35,8 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    if($name==='') throw new RuntimeException('Uygulama adı zorunludur.');
    if(!preg_match('/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/',$package)) throw new RuntimeException('Geçerli bir Android paket adı girin.');
    if($version===''||$versionCode<1||!filter_var($email,FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Sürüm veya e-posta bilgilerini kontrol edin.');
-   $oldSlug='';
-   if($id>0){$st=$pdo->prepare('SELECT slug FROM apps WHERE id=?');$st->execute([$id]);$oldSlug=(string)$st->fetchColumn();if($oldSlug==='')throw new RuntimeException('Uygulama kaydı bulunamadı.');}
+   $oldSlug='';$oldIcon='';
+   if($id>0){$st=$pdo->prepare('SELECT slug,icon_path FROM apps WHERE id=?');$st->execute([$id]);$oldSlug=(string)$st->fetchColumn();if($oldSlug==='')throw new RuntimeException('Uygulama kaydı bulunamadı.');}
    $baseSlug=make_slug($name);$slug=$baseSlug;$n=2;
    while(true){$st=$pdo->prepare('SELECT id FROM apps WHERE slug=? AND id<>? LIMIT 1');$st->execute([$slug,$id]);if(!$st->fetchColumn())break;$slug=$baseSlug.'-'.$n++;}
    $iconPath=null;
@@ -44,11 +44,12 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     if($_FILES['icon']['error']!==UPLOAD_ERR_OK||$_FILES['icon']['size']>3*1024*1024)throw new RuntimeException('İkon yüklenemedi. Maksimum boyut 3 MB.');
     $mime=(new finfo(FILEINFO_MIME_TYPE))->file($_FILES['icon']['tmp_name']);$ext=['image/png'=>'png','image/jpeg'=>'jpg','image/webp'=>'webp'];
     if(!isset($ext[$mime]))throw new RuntimeException('İkon PNG, JPG veya WebP olmalıdır.');
-    $dir=dirname(__DIR__).'/uploads/apps';if(!is_dir($dir)&&!mkdir($dir,0755,true)&&!is_dir($dir))throw new RuntimeException('İkon klasörü oluşturulamadı.');
-    $filename=$slug.'-'.bin2hex(random_bytes(5)).'.'.$ext[$mime];
+    $dir=dirname(__DIR__).'/applications/'.$slug;if(!is_dir($dir)&&!mkdir($dir,0755,true)&&!is_dir($dir))throw new RuntimeException('İkon klasörü oluşturulamadı.');
+    $filename='icon.'.$ext[$mime];
     if(!move_uploaded_file($_FILES['icon']['tmp_name'],$dir.'/'.$filename))throw new RuntimeException('İkon kaydedilemedi.');
-    $iconPath='/uploads/apps/'.$filename;
+    $iconPath='/applications/'.$slug.'/'.$filename;
    }
+   $newDir=dirname(__DIR__).'/applications/'.$slug;if(!is_dir($newDir)&&!mkdir($newDir,0755,true)&&!is_dir($newDir))throw new RuntimeException('Uygulama klasörü oluşturulamadı.');
    $pdo->beginTransaction();
    if($id>0){
     if($oldSlug!==$slug){$st=$pdo->prepare('UPDATE pages SET slug=? WHERE slug=?');$st->execute([$slug,$oldSlug]);}
