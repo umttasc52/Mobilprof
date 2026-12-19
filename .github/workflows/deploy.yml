@@ -34,6 +34,7 @@ jobs:
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" "$FTP_SERVER" <<EOF
           set cmd:fail-exit yes
           set ftp:ssl-allow true
+set ssl:verify-certificate no
           set ftp:passive-mode true
           cd "$FTP_SERVER_DIR"
           mirror -R --delete --no-perms --verbose --exclude-glob .git --exclude-glob .github ./ .
