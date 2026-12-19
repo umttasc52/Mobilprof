@@ -1,48 +1,109 @@
 <?php
 declare(strict_types=1);
 session_start();
-const DATA_DIR = __DIR__ . '/data';
-const CONFIG_FILE = DATA_DIR . '/config.json';
-const PAGES_FILE = DATA_DIR . '/pages.json';
-if (!is_dir(DATA_DIR)) mkdir(DATA_DIR, 0750, true);
-function h(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-function load_json(string $file, array $default): array { if (!is_file($file)) return $default; $v=json_decode((string)file_get_contents($file), true); return is_array($v)?$v:$default; }
-function save_json(string $file, array $v): bool { $tmp=$file.'.tmp'; if (file_put_contents($tmp, json_encode($v, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES), LOCK_EX)===false) return false; return rename($tmp,$file); }
-function csrf(): string { if (empty($_SESSION['csrf'])) $_SESSION['csrf']=bin2hex(random_bytes(32)); return $_SESSION['csrf']; }
-function check_csrf(): void { if (!hash_equals($_SESSION['csrf']??'', $_POST['csrf']??'')) { http_response_code(419); exit('Oturum doğrulaması başarısız. Sayfayı yenileyin.'); } }
-$config=load_json(CONFIG_FILE, []); $pages=load_json(PAGES_FILE, []); $message=''; $error='';
-if (isset($_GET['logout'])) { $_SESSION=[]; session_destroy(); header('Location: ./'); exit; }
-if ($_SERVER['REQUEST_METHOD']==='POST') {
-  check_csrf(); $action=$_POST['action']??'';
-  if ($action==='setup' && !$config) {
-    $pw=(string)($_POST['password']??'');
-    if (strlen($pw)<12) $error='Şifre en az 12 karakter olmalıdır.';
-    else { $config=['password_hash'=>password_hash($pw,PASSWORD_DEFAULT)]; if(save_json(CONFIG_FILE,$config)){@chmod(CONFIG_FILE,0600); header('Location: ./');exit;} $error='Ayar dosyası yazılamadı. admin/data klasörünün yazma iznini kontrol edin.'; }
-  } elseif ($action==='login' && $config) {
-    $pw=(string)($_POST['password']??'');
-    if (password_verify($pw,(string)($config['password_hash']??''))) { session_regenerate_id(true); $_SESSION['admin']=true; header('Location: ./');exit; }
-    $error='Şifre hatalı.';
-  } elseif (!empty($_SESSION['admin'])) {
-    if ($action==='save') {
-      $id=(string)($_POST['id']??''); $name=trim((string)($_POST['name']??'')); $slug=strtolower(trim((string)($_POST['slug']??''))); $type=(string)($_POST['type']??'privacy'); $email=trim((string)($_POST['email']??'')); $body=trim((string)($_POST['body']??''));
-      if ($name==='' || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/',$slug) || !in_array($type,['privacy','terms'],true) || !filter_var($email,FILTER_VALIDATE_EMAIL) || $body==='') $error='Tüm alanları doğru doldurun. URL kısa adı yalnızca küçük harf, rakam ve tire içerebilir.';
-      else { foreach($pages as $p) if(($p['slug']??'')===$slug && ($p['type']??'')===$type && ($p['id']??'')!==$id) $error='Bu URL kısa adı zaten kullanılıyor.';
-        if(!$error){$id=$id!==''?$id:bin2hex(random_bytes(8));$record=['id'=>$id,'name'=>$name,'slug'=>$slug,'type'=>$type,'email'=>$email,'body'=>$body,'updated'=>date('Y-m-d')];$found=false;foreach($pages as &$p){if(($p['id']??'')===$id){$p=$record;$found=true;break;}}unset($p);if(!$found)$pages[]=$record;if(save_json(PAGES_FILE,$pages))$message='Sayfa kaydedildi.';else $error='Sayfa kaydedilemedi. Yazma izinlerini kontrol edin.';}
-      }
-    } elseif ($action==='delete') { $id=(string)($_POST['id']??'');$pages=array_values(array_filter($pages,fn($p)=>($p['id']??'')!==$id));if(save_json(PAGES_FILE,$pages))$message='Sayfa silindi.';else $error='Silme işlemi başarısız.'; }
-  }
+require_once __DIR__ . '/database/config.php';
+
+function h(string $v): string { return htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+function csrf_token(): string {
+    if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    return $_SESSION['csrf'];
 }
-$logged=!empty($_SESSION['admin']); $edit=null; if($logged && isset($_GET['edit'])) foreach($pages as $p) if(($p['id']??'')===$_GET['edit'])$edit=$p;
-$baseUrl=((isset($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'mobilprof.store');
-?>
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>MobilProf Yönetim</title><style>
-:root{color-scheme:dark;--bg:#090d18;--panel:#111a2b;--line:#24324a;--text:#edf2ff;--muted:#91a0b8;--accent:#8b75ff}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0,#1b2450 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Arial}a{color:#b9adff;text-decoration:none}a:hover{text-decoration:underline}.wrap{max-width:1120px;margin:auto;padding:28px 18px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:26px}.brand{font-size:22px;font-weight:800;letter-spacing:-.7px}.brand span{color:var(--accent)}.muted{color:var(--muted)}.panel{background:rgba(17,26,43,.94);border:1px solid var(--line);border-radius:17px;padding:23px;margin-bottom:18px;box-shadow:0 14px 45px #0003}h1{font-size:27px;margin:0 0 6px}h2{font-size:18px;margin:0 0 16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}label{font-size:13px;color:#c3cce0;font-weight:650}input,select,textarea{width:100%;background:#0b1220;border:1px solid #30405a;border-radius:10px;padding:12px;color:var(--text);font:inherit;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--accent)}textarea{min-height:260px;resize:vertical}.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;padding:11px 16px;background:var(--accent);color:white;font-weight:750;cursor:pointer;font:inherit}.btn.secondary{background:#25334a}.btn.danger{background:#6d2938}.actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.notice{padding:12px 14px;border-radius:10px;margin:14px 0;background:#162c27;color:#9ce5c2}.err{background:#351e29;color:#ffb7c5}.item{display:flex;justify-content:space-between;gap:18px;align-items:center;padding:15px 0;border-top:1px solid var(--line)}.item:first-of-type{border-top:0}.item strong{display:block}.url{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.tag{font-size:11px;padding:4px 8px;border:1px solid #40516c;border-radius:30px;color:#cbd5e1}.small{font-size:12px}@media(max-width:650px){.wrap{padding:18px 12px 40px}.panel{padding:17px}.grid{grid-template-columns:1fr}.top{align-items:flex-start}.item{align-items:flex-start;flex-direction:column}.item .actions{width:100%}}
-</style></head><body><div class="wrap"><header class="top"><div class="brand">Mobil<span>Prof</span> <span style="color:#91a0b8;font-size:13px;font-weight:500">/ Yönetim</span></div><?php if($logged):?><a href="?logout=1">Çıkış yap</a><?php endif;?></header>
-<?php if($message):?><div class="notice"><?=h($message)?></div><?php endif;?><?php if($error):?><div class="notice err"><?=h($error)?></div><?php endif;?>
-<?php if(!$config):?><section class="panel" style="max-width:480px;margin:8vh auto"><h1>Yönetici hesabını oluştur</h1><p class="muted">İlk kurulum. Güçlü ve başka yerde kullanmadığınız bir şifre belirleyin.</p><form method="post"><input type="hidden" name="csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="setup"><div class="field"><label>Yönetici şifresi</label><input type="password" name="password" minlength="12" autocomplete="new-password" required></div><button class="btn">Hesabı oluştur</button></form></section>
-<?php elseif(!$logged):?><section class="panel" style="max-width:440px;margin:8vh auto"><h1>Yönetici girişi</h1><p class="muted">MobilProf içerik yönetim paneli</p><form method="post"><input type="hidden" name="csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="login"><div class="field"><label>Şifre</label><input type="password" name="password" autocomplete="current-password" required autofocus></div><button class="btn">Giriş yap</button></form></section>
-<?php else:?>
-<section class="panel"><h1>İçerik yönetimi</h1><p class="muted">Gizlilik politikası ve kullanım koşulları sayfalarını buradan oluşturun. Ana sayfa değiştirilmez.</p><div class="grid" style="margin-top:20px"><div><div class="muted small">YAYINLANAN SAYFA</div><h2><?=count($pages)?></h2></div><div><div class="muted small">SİTE</div><h2><?=h($baseUrl)?></h2></div></div></section>
-<section class="panel"><h2><?=$edit?'Sayfayı düzenle':'Yeni sayfa oluştur'?></h2><form method="post"><input type="hidden" name="csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?=h((string)($edit['id']??''))?>"><div class="grid"><div class="field"><label>Uygulama / ürün adı</label><input name="name" required value="<?=h((string)($edit['name']??''))?>" placeholder="Örn. SkyStack"></div><div class="field"><label>Sayfa türü</label><select name="type"><option value="privacy" <?=($edit['type']??'privacy')==='privacy'?'selected':''?>>Privacy Policy — Gizlilik Politikası</option><option value="terms" <?=($edit['type']??'')==='terms'?'selected':''?>>Terms of Use — Kullanım Koşulları</option></select></div><div class="field"><label>URL kısa adı (slug)</label><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" value="<?=h((string)($edit['slug']??''))?>" placeholder="ornek-uygulama"></div><div class="field"><label>İletişim e-postası</label><input type="email" name="email" required value="<?=h((string)($edit['email']??'support@mobilprof.store'))?>"></div></div><div class="field"><label>Politika / koşullar metni</label><textarea name="body" required placeholder="Metni buraya yazın. Paragraflar otomatik biçimlendirilir."><?=h((string)($edit['body']??''))?></textarea><span class="muted small">Düz metin girin. Boş satırlar yeni paragraf oluşturur. HTML çalıştırılmaz.</span></div><div class="actions"><button class="btn">Kaydet ve yayınla</button><?php if($edit):?><a class="btn secondary" href="./">İptal</a><?php endif;?></div></form></section>
-<section class="panel"><h2>Yayınlanan sayfalar</h2><?php if(!$pages):?><p class="muted">Henüz sayfa eklenmedi.</p><?php else: foreach(array_reverse($pages) as $p):$url=$baseUrl.'/'.($p['type']==='terms'?'terms':'privacy').'/'.$p['slug'];?><div class="item"><div><strong><?=h($p['name'])?> <span class="tag"><?=$p['type']==='terms'?'TERMS':'PRIVACY'?></span></strong><a class="url" href="<?=h($url)?>" target="_blank" rel="noopener"><?=h($url)?></a><div class="muted small">Güncelleme: <?=h($p['updated']??'')?></div></div><div class="actions"><a class="btn secondary" href="?edit=<?=h($p['id'])?>">Düzenle</a><form method="post" onsubmit="return confirm('Bu sayfa silinsin mi?')"><input type="hidden" name="csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?=h($p['id'])?>"><button class="btn danger">Sil</button></form></div></div><?php endforeach;endif;?></section>
+function verify_csrf(): void {
+    if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) {
+        http_response_code(419); exit('Oturum doğrulaması başarısız. Sayfayı yenileyin.');
+    }
+}
+function logged_in(): bool { return isset($_SESSION['admin_id']); }
+
+$error = ''; $message = '';
+try {
+    $pdo = db();
+    $adminCount = (int)$pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
+
+    if (isset($_GET['logout'])) {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $p = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+        }
+        session_destroy();
+        header('Location: ./'); exit;
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        verify_csrf();
+        $action = $_POST['action'] ?? '';
+        if ($action === 'setup' && $adminCount === 0) {
+            $username = trim((string)($_POST['username'] ?? ''));
+            $password = (string)($_POST['password'] ?? '');
+            if (!preg_match('/^[a-zA-Z0-9_.-]{3,80}$/', $username)) $error = 'Kullanıcı adı 3-80 karakter olmalı.';
+            elseif (strlen($password) < 12) $error = 'Şifre en az 12 karakter olmalı.';
+            else {
+                $st = $pdo->prepare('INSERT INTO admin_users (username,password_hash) VALUES (?,?)');
+                $st->execute([$username, password_hash($password, PASSWORD_DEFAULT)]);
+                session_regenerate_id(true);
+                $_SESSION['admin_id'] = (int)$pdo->lastInsertId();
+                header('Location: ./'); exit;
+            }
+        } elseif ($action === 'login' && $adminCount > 0) {
+            $username = trim((string)($_POST['username'] ?? ''));
+            $password = (string)($_POST['password'] ?? '');
+            $st = $pdo->prepare('SELECT id,password_hash FROM admin_users WHERE username=? LIMIT 1');
+            $st->execute([$username]); $user = $st->fetch();
+            if ($user && password_verify($password, $user['password_hash'])) {
+                session_regenerate_id(true);
+                $_SESSION['admin_id'] = (int)$user['id'];
+                header('Location: ./'); exit;
+            }
+            $error = 'Kullanıcı adı veya şifre hatalı.';
+        } elseif (logged_in() && $action === 'save') {
+            $id = (int)($_POST['id'] ?? 0);
+            $name = trim((string)($_POST['name'] ?? ''));
+            $slug = strtolower(trim((string)($_POST['slug'] ?? '')));
+            $type = (string)($_POST['type'] ?? 'privacy');
+            $email = trim((string)($_POST['email'] ?? ''));
+            $body = trim((string)($_POST['body'] ?? ''));
+            if ($name === '' || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) ||
+                !in_array($type, ['privacy','terms'], true) || !filter_var($email, FILTER_VALIDATE_EMAIL) || $body === '') {
+                $error = 'Alanları kontrol edin. Slug küçük harf, rakam ve tire içermeli.';
+            } else {
+                if ($id > 0) {
+                    $st = $pdo->prepare('UPDATE pages SET app_name=?,slug=?,page_type=?,email=?,body=? WHERE id=?');
+                    $st->execute([$name,$slug,$type,$email,$body,$id]);
+                } else {
+                    $st = $pdo->prepare('INSERT INTO pages (app_name,slug,page_type,email,body) VALUES (?,?,?,?,?)');
+                    $st->execute([$name,$slug,$type,$email,$body]);
+                }
+                $message = 'Sayfa kaydedildi.';
+            }
+        } elseif (logged_in() && $action === 'delete') {
+            $st = $pdo->prepare('DELETE FROM pages WHERE id=?');
+            $st->execute([(int)($_POST['id'] ?? 0)]);
+            $message = 'Sayfa silindi.';
+        }
+    }
+
+    $edit = null;
+    if (logged_in() && isset($_GET['edit'])) {
+        $st = $pdo->prepare('SELECT * FROM pages WHERE id=?');
+        $st->execute([(int)$_GET['edit']]); $edit = $st->fetch() ?: null;
+    }
+    $pages = logged_in() ? $pdo->query('SELECT * FROM pages ORDER BY updated_at DESC')->fetchAll() : [];
+} catch (Throwable $e) {
+    http_response_code(500);
+    $fatal = 'Veritabanına bağlanılamadı. admin/database/config.php bilgilerini ve schema.sql kurulumunu kontrol edin.';
+}
+?><!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>MobilProf Yönetim</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090d18;color:#edf2ff;font:15px/1.5 system-ui,Arial}.wrap{max-width:1050px;margin:auto;padding:24px 15px 60px}.panel{background:#111a2b;border:1px solid #293750;border-radius:15px;padding:22px;margin:16px 0}.top,.item,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-size:22px;font-weight:800}.brand span{color:#9b83ff}h1{font-size:26px;margin:0 0 8px}h2{font-size:18px}.muted{color:#9aa8bd}.field{display:flex;flex-direction:column;gap:6px;margin:12px 0}input,select,textarea{width:100%;padding:12px;border-radius:9px;border:1px solid #35445f;background:#0a1221;color:#fff;font:inherit}textarea{min-height:240px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btn{display:inline-block;padding:10px 15px;border:0;border-radius:9px;background:#8068ee;color:#fff;text-decoration:none;font:inherit;cursor:pointer}.secondary{background:#293750}.danger{background:#8a3448}.notice{padding:12px;border-radius:9px;background:#16372d;color:#a8f0ce;margin:12px 0}.err{background:#40202a;color:#ffc0ca}.item{border-top:1px solid #293750;padding:15px 0}.url{color:#b8aaff;overflow-wrap:anywhere;font-size:12px}a{color:#c4b8ff}@media(max-width:650px){.grid{grid-template-columns:1fr}.panel{padding:16px}}
+</style></head><body><div class="wrap"><header class="top"><div class="brand">Mobil<span>Prof</span> / Yönetim</div><?php if(logged_in()):?><a href="?logout=1">Çıkış</a><?php endif;?></header>
+<?php if(isset($fatal)):?><div class="notice err"><?=h($fatal)?></div>
+<?php elseif($error):?><div class="notice err"><?=h($error)?></div><?php elseif($message):?><div class="notice"><?=h($message)?></div><?php endif;?>
+<?php if(!isset($fatal) && $adminCount===0):?><section class="panel" style="max-width:480px;margin:8vh auto"><h1>İlk yönetici hesabı</h1><p class="muted">İlk kurulum için kullanıcı adı ve en az 12 karakterli şifre oluşturun.</p><form method="post"><input type="hidden" name="csrf" value="<?=h(csrf_token())?>"><input type="hidden" name="action" value="setup"><div class="field"><label>Kullanıcı adı</label><input name="username" minlength="3" maxlength="80" required></div><div class="field"><label>Şifre</label><input type="password" name="password" minlength="12" autocomplete="new-password" required></div><button class="btn">Yönetici oluştur</button></form></section>
+<?php elseif(!isset($fatal) && !logged_in()):?><section class="panel" style="max-width:440px;margin:8vh auto"><h1>Yönetici girişi</h1><form method="post"><input type="hidden" name="csrf" value="<?=h(csrf_token())?>"><input type="hidden" name="action" value="login"><div class="field"><label>Kullanıcı adı</label><input name="username" autocomplete="username" required></div><div class="field"><label>Şifre</label><input type="password" name="password" autocomplete="current-password" required></div><button class="btn">Giriş yap</button></form></section>
+<?php elseif(!isset($fatal)):?>
+<section class="panel"><h1>İçerik yönetimi</h1><p class="muted">Gizlilik politikası ve kullanım koşullarını SQL veritabanından yönetin.</p></section>
+<section class="panel"><h2><?=$edit?'Sayfayı düzenle':'Yeni sayfa'?></h2><form method="post"><input type="hidden" name="csrf" value="<?=h(csrf_token())?>"><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?=h((string)($edit['id']??''))?>"><div class="grid"><div class="field"><label>Uygulama adı</label><input name="name" required value="<?=h((string)($edit['app_name']??''))?>"></div><div class="field"><label>Tür</label><select name="type"><option value="privacy" <?=($edit['page_type']??'privacy')==='privacy'?'selected':''?>>Gizlilik Politikası</option><option value="terms" <?=($edit['page_type']??'')==='terms'?'selected':''?>>Kullanım Koşulları</option></select></div><div class="field"><label>URL kısa adı</label><input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" required value="<?=h((string)($edit['slug']??''))?>"></div><div class="field"><label>İletişim e-postası</label><input type="email" name="email" required value="<?=h((string)($edit['email']??'support@mobilprof.store'))?>"></div></div><div class="field"><label>Metin</label><textarea name="body" required><?=h((string)($edit['body']??''))?></textarea></div><div class="actions"><button class="btn">Kaydet</button><?php if($edit):?><a class="btn secondary" href="./">İptal</a><?php endif;?></div></form></section>
+<section class="panel"><h2>Yayınlanan sayfalar</h2><?php if(!$pages):?><p class="muted">Henüz sayfa yok.</p><?php endif;foreach($pages as $p):$path=($p['page_type']==='terms'?'terms':'privacy').'/'.$p['slug'];?><div class="item"><div><strong><?=h($p['app_name'])?> — <?=h($p['page_type'])?></strong><br><a class="url" target="_blank" rel="noopener" href="/<?=h($path)?>">/<?=h($path)?></a></div><div class="actions"><a class="btn secondary" href="?edit=<?=(int)$p['id']?>">Düzenle</a><form method="post" onsubmit="return confirm('Sayfa silinsin mi?')"><input type="hidden" name="csrf" value="<?=h(csrf_token())?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?=(int)$p['id']?>"><button class="btn danger">Sil</button></form></div></div><?php endforeach;?></section>
 <?php endif;?></div></body></html>
