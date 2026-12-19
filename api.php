@@ -17,6 +17,7 @@ $slug=$parts[1];
 try {
  $pdo=db();$st=$pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,icon_path,email,updated_at FROM apps WHERE slug=? LIMIT 1');$st->execute([$slug]);$app=$st->fetch(PDO::FETCH_ASSOC);
  if(!$app)respond(404,['success'=>false,'error'=>'app_not_found']);
+ try { $log=$pdo->prepare('INSERT INTO api_requests(app_slug,endpoint,http_status) VALUES(?,?,200)'); $log->execute([$slug,$parts[2]??'app']); } catch(Throwable $ignored) {}
  $base='https://mobilprof.store';$app['icon_url']=$app['icon_path']?$base.$app['icon_path']:null;unset($app['icon_path']);
  $app['privacy_url']=$base.'/privacy/'.rawurlencode($slug);$app['terms_url']=$base.'/terms/'.rawurlencode($slug);$app['api_url']=$base.'/api/v1/apps/'.rawurlencode($slug);
  if(count($parts)===2)respond(200,['success'=>true,'data'=>['app'=>$app,'links'=>['privacy'=>$app['privacy_url'],'terms'=>$app['terms_url']] ]]);
