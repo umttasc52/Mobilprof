@@ -28,4 +28,3 @@ jobs:
             **/.git*
             **/.git*/**
             **/node_modules/**
-            admin/database/config.php
