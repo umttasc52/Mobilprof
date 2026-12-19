@@ -14,11 +14,11 @@ Public policy endpoints are read-only. App creation and editing remain protected
 
 Open the hosted page in the browser:
 
-    val url = "https://mobilprof.store/privacy/skystack"
+    val url = "https://mobilprof.store/privacy/ornek-uygulama"
     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
 Or load the JSON policy endpoint and render the data.body value in your own screen:
 
-    GET https://mobilprof.store/api/v1/apps/skystack/privacy
+    GET https://mobilprof.store/api/v1/apps/ornek-uygulama/privacy
 
 The app detail endpoint returns package name, version, icon URL and both policy URLs. No API key is required for public read-only policy data. Never put an admin credential in an Android application.
