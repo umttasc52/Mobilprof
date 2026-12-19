@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__ . '/admin/database/config.php';
+require_once dirname(__DIR__) . '/config/database.php';
 function e(string $v): string { return htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 $type = ($_GET['type'] ?? 'privacy') === 'terms' ? 'terms' : 'privacy';
 $slug = (string)($_GET['slug'] ?? '');
