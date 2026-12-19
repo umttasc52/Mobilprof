@@ -1,7 +1,13 @@
 <?php
 declare(strict_types=1);
-$file=__DIR__.'/admin/data/pages.json';$pages=is_file($file)?json_decode((string)file_get_contents($file),true):[];if(!is_array($pages))$pages=[];
-$type=($_GET['type']??'privacy')==='terms'?'terms':'privacy';$slug=(string)($_GET['slug']??'');$page=null;foreach($pages as $p){if(($p['type']??'')===$type&&($p['slug']??'')===$slug){$page=$p;break;}}
-if(!$page){http_response_code(404);$title='Sayfa bulunamadı';$name='MobilProf';$body='İstenen sayfa bulunamadı.';$email='support@mobilprof.store';}else{$name=(string)$page['name'];$title=$name.($type==='terms'?' Kullanım Koşulları':' Gizlilik Politikası');$body=(string)$page['body'];$email=(string)$page['email'];}
-function e(string $s):string{return htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
-?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><meta name="description" content="<?=e($title)?>"><title><?=e($title)?></title><style>*{box-sizing:border-box}body{margin:0;padding:24px 14px;background:#f3f5f8;color:#202735;font:16px/1.75 Arial,sans-serif}main{max-width:850px;margin:auto;padding:34px;background:white;border-radius:14px;box-shadow:0 5px 25px #0000}h1{margin-top:0;color:#172554;font-size:30px}.date{color:#64748b;font-size:13px}.content{white-space:pre-wrap;overflow-wrap:anywhere}.content p{margin:0 0 1.1em}a{color:#1d4ed8}@media(max-width:600px){main{padding:22px 17px}h1{font-size:25px}}</style></head><body><main><h1><?=e($title)?></h1><p class="date">Son güncelleme: <?=e((string)($page['updated']??date('Y-m-d')))?></p><div class="content"><?php foreach(preg_split('/\R\s*\R/',trim($body)) as $para):?><p><?=nl2br(e(trim($para)))?></p><?php endforeach;?></div><p><strong>İletişim:</strong> <a href="mailto:<?=e($email)?>"><?=e($email)?></a></p></main></body></html>
+require_once __DIR__ . '/admin/database/config.php';
+function e(string $v): string { return htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+$type = ($_GET['type'] ?? 'privacy') === 'terms' ? 'terms' : 'privacy';
+$slug = (string)($_GET['slug'] ?? '');
+try {
+    $st = db()->prepare('SELECT app_name,slug,page_type,email,body,updated_at FROM pages WHERE page_type=? AND slug=? LIMIT 1');
+    $st->execute([$type,$slug]); $page = $st->fetch();
+} catch (Throwable $e) { http_response_code(503); exit('Sayfa şu anda kullanılamıyor.'); }
+if (!$page) { http_response_code(404); $title='Sayfa bulunamadı'; $body='İstenen sayfa bulunamadı.'; $email='support@mobilprof.store'; }
+else { $title=$page['app_name'].($type==='terms'?' Kullanım Koşulları':' Gizlilik Politikası'); $body=$page['body']; $email=$page['email']; }
+?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><title><?=e($title)?></title><style>*{box-sizing:border-box}body{margin:0;padding:24px 14px;background:#f3f5f8;color:#202735;font:16px/1.75 Arial}main{max-width:850px;margin:auto;padding:34px;background:#fff;border-radius:14px}h1{margin-top:0;color:#172554}.content{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#1d4ed8}@media(max-width:600px){main{padding:22px 17px}}</style></head><body><main><h1><?=e($title)?></h1><p>Son güncelleme: <?=e((string)($page['updated_at']??date('Y-m-d')))?></p><div class="content"><?php foreach(preg_split('/\R\s*\R/',trim($body)) as $para):?><p><?=nl2br(e(trim($para)))?></p><?php endforeach;?></div><p><strong>İletişim:</strong> <a href="mailto:<?=e($email)?>"><?=e($email)?></a></p></main></body></html>
