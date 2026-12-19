@@ -1,4 +1,4 @@
 Options -Indexes
-<FilesMatch "^(?!index\.php$).+">
+<FilesMatch "^(?!index\.php$|apps\.php$).+">
   Require all denied
 </FilesMatch>
