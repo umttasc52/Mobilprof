@@ -52,7 +52,7 @@ function googlePlayAccessToken(): string {
     return (string)$result['access_token'];
 }
 
-function googlePlayRequest(string $url, string $accessToken, ?array $payload = null): array {
+function googlePlayRequest(string $url, string $accessToken, array|object|null $payload = null): array {
     $headers = ['Authorization: Bearer '.$accessToken, 'Accept: application/json'];
     $options = [
         CURLOPT_RETURNTRANSFER=>true,
