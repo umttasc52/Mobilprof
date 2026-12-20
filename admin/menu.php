@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 $currentPage = basename($_SERVER['PHP_SELF'] ?? '');
-$isAppsPage = $currentPage === 'apps.php';
+$isAppsPage = $currentPage === 'apps.php' || $currentPage === 'error.php';
 $appView = (string)($_GET['view'] ?? (isset($_GET['edit']) ? 'add' : 'list'));
 $isAddView = $isAppsPage && ($appView === 'add' || isset($_GET['edit']));
 ?>
