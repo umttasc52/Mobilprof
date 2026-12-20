@@ -83,7 +83,7 @@ $base='https://mobilprof.store';
 <section class="panel"><div class="head"><h1>Uygulama servis ayarları</h1><p>Sürüm, reklam, destek ve Firebase bildirim bağlantı bilgileri.</p></div><div class="body">
 <?php if(!$apps):?><div class="empty">Önce Uygulama Yönetimi bölümünden uygulama ekleyin.</div><?php else:?>
 <nav class="tabs"><?php foreach($apps as $a):?><a class="<?=$item&&(int)$item['id']===(int)$a['id']?'active':''?>" href="?app=<?=(int)$a['id']?>"><?=h($a['app_name'])?></a><?php endforeach;?></nav>
-<form method="post"><input type="hidden" name="csrf" value="<?=h((string)($_SESSION[&quot;csrf&quot;]??&quot;&quot;))?>"><input type="hidden" name="app_id" value="<?=(int)$item['id']?>">
+<form method="post"><input type="hidden" name="csrf" value="<?=h((string)($_SESSION['csrf']??''))?>"><input type="hidden" name="app_id" value="<?=(int)$item['id']?>">
 <h3 class="section-title">Sürüm yönetimi</h3><div class="grid">
 <div class="field"><label>GÜNCEL SÜRÜM ADI</label><input name="latest_version_name" required value="<?=h((string)($item['latest_version_name']??$item['version_name']))?>"></div>
 <div class="field"><label>GÜNCEL VERSION CODE</label><input type="number" min="1" name="latest_version_code" required value="<?=h((string)($item['configured_version_code']??$item['version_code']))?>"></div>
