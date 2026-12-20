@@ -27,24 +27,6 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS apps (
  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
  PRIMARY KEY (id), UNIQUE KEY uq_apps_slug (slug), UNIQUE KEY uq_apps_package (package_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-$pdo->exec("CREATE TABLE IF NOT EXISTS app_settings (
- app_id BIGINT UNSIGNED NOT NULL,
- latest_version_name VARCHAR(50) NOT NULL DEFAULT '',
- latest_version_code BIGINT UNSIGNED NOT NULL DEFAULT 1,
- minimum_version_code BIGINT UNSIGNED NOT NULL DEFAULT 1,
- update_url VARCHAR(1000) NULL,
- force_update TINYINT(1) NOT NULL DEFAULT 0,
- admob_app_id VARCHAR(120) NULL,
- admob_banner_id VARCHAR(160) NULL,
- admob_interstitial_id VARCHAR(160) NULL,
- admob_rewarded_id VARCHAR(160) NULL,
- support_email VARCHAR(254) NULL,
- fcm_project_id VARCHAR(180) NULL,
- notification_topic VARCHAR(180) NULL,
- updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
- PRIMARY KEY (app_id),
- CONSTRAINT fk_app_settings_app FOREIGN KEY (app_id) REFERENCES apps(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 $error=''; $message=''; $edit=null;
 if ($_SERVER['REQUEST_METHOD']==='POST') {
  if (!hash_equals($_SESSION['csrf']??'',$_POST['csrf']??'')) { http_response_code(419); exit('Oturum doğrulaması başarısız.'); }
@@ -64,10 +46,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    $admobApp=trim((string)($_POST['admob_app_id']??''));$admobBanner=trim((string)($_POST['admob_banner_id']??''));
    $admobInterstitial=trim((string)($_POST['admob_interstitial_id']??''));$admobRewarded=trim((string)($_POST['admob_rewarded_id']??''));
    $fcmProject=trim((string)($_POST['fcm_project_id']??''));$fcmTopic=trim((string)($_POST['notification_topic']??''));
-   if($latestVersion===''||$minimumCode>$latestCode)throw new RuntimeException('Sürüm bilgilerini kontrol edin. Minimum sürüm, güncel sürümden büyük olamaz.');
-   if($updateUrl!==''&&!filter_var($updateUrl,FILTER_VALIDATE_URL))throw new RuntimeException('Güncelleme adresi geçerli bir URL olmalı.');
-   if($supportEmail!==''&&!filter_var($supportEmail,FILTER_VALIDATE_EMAIL))throw new RuntimeException('Destek e-postası geçerli değil.');
-   if($name==='') throw new RuntimeException('Uygulama adı zorunludur.');
+   if($latestVersion===''||   if($name==='') throw new RuntimeException('Uygulama adı zorunludur.');
    if(!preg_match('/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/',$package)) throw new RuntimeException('Geçerli bir Android paket adı girin.');
    if($version===''||$versionCode<1||!filter_var($email,FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Sürüm veya e-posta bilgilerini kontrol edin.');
    $oldSlug='';$oldIcon='';
@@ -109,8 +88,6 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
      $st->execute([$name,$slug,$type,$email,$body]);
     }
    }
-   $st=$pdo->prepare("INSERT INTO app_settings(app_id,latest_version_name,latest_version_code,minimum_version_code,update_url,force_update,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,support_email,fcm_project_id,notification_topic) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE latest_version_name=VALUES(latest_version_name),latest_version_code=VALUES(latest_version_code),minimum_version_code=VALUES(minimum_version_code),update_url=VALUES(update_url),force_update=VALUES(force_update),admob_app_id=VALUES(admob_app_id),admob_banner_id=VALUES(admob_banner_id),admob_interstitial_id=VALUES(admob_interstitial_id),admob_rewarded_id=VALUES(admob_rewarded_id),support_email=VALUES(support_email),fcm_project_id=VALUES(fcm_project_id),notification_topic=VALUES(notification_topic)");
-   $st->execute([$id,$latestVersion,$latestCode,$minimumCode,$updateUrl,(int)isset($_POST['force_update']),$admobApp,$admobBanner,$admobInterstitial,$admobRewarded,$supportEmail,$fcmProject,$fcmTopic]);
    $st=$pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,email,icon_path,created_at,updated_at FROM apps WHERE id=?');$st->execute([$id]);$appData=$st->fetch(PDO::FETCH_ASSOC);
    $dataDir=$newDir.'/data';if(!is_dir($dataDir)&&!mkdir($dataDir,0755,true)&&!is_dir($dataDir))throw new RuntimeException('Uygulama veri klasörü oluşturulamadı.');
    $json=json_encode(['app'=>$appData,'links'=>['api'=>'/api/v1/apps/'.$slug,'privacy'=>'/privacy/'.$slug,'terms'=>'/terms/'.$slug]],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
@@ -124,9 +101,9 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
   }
  }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e instanceof PDOException&&(string)$e->getCode()==='23000'?'Bu paket adı zaten kullanılıyor.':$e->getMessage();}
 }
-if(isset($_GET['edit'])){$st=$pdo->prepare('SELECT a.*,s.latest_version_name,s.latest_version_code AS configured_version_code,s.minimum_version_code,s.update_url,s.force_update,s.admob_app_id,s.admob_banner_id,s.admob_interstitial_id,s.admob_rewarded_id,s.support_email,s.fcm_project_id,s.notification_topic FROM apps a LEFT JOIN app_settings s ON s.app_id=a.id WHERE a.id=?');$st->execute([(int)$_GET['edit']]);$edit=$st->fetch()?:null;if($edit){foreach(['privacy','terms'] as $type){$st=$pdo->prepare('SELECT body FROM pages WHERE page_type=? AND slug=? LIMIT 1');$st->execute([$type,$edit['slug']]);$edit[$type.'_body']=(string)($st->fetchColumn()?:'');}}}
+if(isset($_GET['edit'])){$st=$pdo->prepare('SELECT * FROM apps WHERE id=?');$st->execute([(int)$_GET['edit']]);$edit=$st->fetch()?:null;if($edit){foreach(['privacy','terms'] as $type){$st=$pdo->prepare('SELECT body FROM pages WHERE page_type=? AND slug=? LIMIT 1');$st->execute([$type,$edit['slug']]);$edit[$type.'_body']=(string)($st->fetchColumn()?:'');}}}
 $apps=$pdo->query('SELECT * FROM apps ORDER BY updated_at DESC')->fetchAll();
-if(isset($_GET['saved']))$message='Uygulama kaydedildi. API adresi oluşturuldu.';
+if(isset($_GET['saved']))$message='Uygulama kaydedildi.';
 if(isset($_GET['deleted']))$message='Uygulama ve ilişkili politika kayıtları silindi.';
 $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||$edit!==null);$base='https://mobilprof.store';
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Uygulama Yönetimi | MobilProf</title>
@@ -152,20 +129,6 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
 <div class="field"><label>UYGULAMA İKONU (İSTEĞE BAĞLI · PNG / JPG / WEBP · MAKS. 3 MB)</label><input type="file" name="icon" accept="image/png,image/jpeg,image/webp"></div>
 <div class="field"><label>PRIVACY POLICY METNİ (İSTEĞE BAĞLI)</label><textarea name="privacy_body" placeholder="İstersen daha sonra ekleyebilirsin..."><?=h((string)($edit['privacy_body']??''))?></textarea></div>
 <div class="field"><label>TERMS OF SERVICE METNİ (İSTEĞE BAĞLI)</label><textarea name="terms_body" placeholder="İstersen daha sonra ekleyebilirsin..."><?=h((string)($edit['terms_body']??''))?></textarea></div>
-<h3 class="section-title">Sürüm yönetimi</h3><div class="grid">
-<input type="hidden" name="minimum_version_code" value="<?=h((string)($edit['minimum_version_code']??1))?>">
-<div class="field"><label>GÜNCELLEME / PLAY STORE URL'Sİ</label><input type="url" name="update_url" value="<?=h((string)($edit['update_url']??''))?>" placeholder="https://play.google.com/store/apps/details?id=..."></div></div>
-<label class="check"><input type="checkbox" name="force_update" value="1" <?=!empty($edit['force_update'])?'checked':''?>> Minimum sürümün altındaki kullanıcılar için zorunlu güncelleme</label>
-<h3 class="section-title">AdMob reklam kimlikleri</h3><div class="grid">
-<div class="field"><label>ADMOB APP ID</label><input name="admob_app_id" value="<?=h((string)($edit['admob_app_id']??''))?>"></div>
-<div class="field"><label>BANNER AD UNIT ID</label><input name="admob_banner_id" value="<?=h((string)($edit['admob_banner_id']??''))?>"></div>
-<div class="field"><label>INTERSTITIAL AD UNIT ID</label><input name="admob_interstitial_id" value="<?=h((string)($edit['admob_interstitial_id']??''))?>"></div>
-<div class="field"><label>REWARDED AD UNIT ID</label><input name="admob_rewarded_id" value="<?=h((string)($edit['admob_rewarded_id']??''))?>"></div></div>
-<h3 class="section-title">Destek ve bildirim bağlantısı</h3><div class="grid">
-<div class="field"><label>DESTEK E-POSTASI</label><input type="email" name="support_email" value="<?=h((string)($edit['support_email']??$edit['email']??''))?>"></div>
-<div class="field"><label>FIREBASE PROJECT ID</label><input name="fcm_project_id" value="<?=h((string)($edit['fcm_project_id']??''))?>"></div>
-<div class="field"><label>FCM TOPIC</label><input name="notification_topic" value="<?=h((string)($edit['notification_topic']??''))?>"></div></div>
-<p class="hint">Push gönderimi ve uygulama içi güncelleme kontrolü için Android tarafında entegrasyon gerekir. Firebase servis hesabı özel anahtarı burada saklanmaz.</p>
 <button class="btn" type="submit"><?=$edit?'Değişiklikleri kaydet':'Uygulamayı oluştur'?></button> <?php if($edit):?><a class="btn alt" href="apps.php#editor">Vazgeç</a><?php endif;?></form>
 <?php if($edit):?><div class="links"><strong>Oluşturulan API adresi</strong><code><?=$base?>/api/v1/apps/<?=h($edit['slug'])?></code><strong>Privacy ve Terms adresleri (metin eklenince aktif olur)</strong><code><?=$base?>/privacy/<?=h($edit['slug'])?></code><code><?=$base?>/terms/<?=h($edit['slug'])?></code></div><?php endif;?>
 </div></section><?php endif;?>
