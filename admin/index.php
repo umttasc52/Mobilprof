@@ -68,8 +68,8 @@ try {
             try {
                 $rate = $pdo->prepare("INSERT INTO admin_login_attempts(ip_hash,username_hash,window_started_at,attempt_count)
                     VALUES(?,?,NOW(),0)
-                    ON DUPLICATE KEY UPDATE window_started_at=IF(window_started_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE),NOW(),window_started_at),
-                    attempt_count=IF(window_started_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE),0,attempt_count)");
+                    ON DUPLICATE KEY UPDATE attempt_count=IF(window_started_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE),0,attempt_count),
+                    window_started_at=IF(window_started_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE),NOW(),window_started_at)");
                 $rate->execute([$ipHash, $usernameHash]);
                 $rateCheck = $pdo->prepare('SELECT attempt_count FROM admin_login_attempts WHERE ip_hash=? AND username_hash=? FOR UPDATE');
                 $rateCheck->execute([$ipHash, $usernameHash]);
