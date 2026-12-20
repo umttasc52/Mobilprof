@@ -134,3 +134,15 @@ CREATE TABLE IF NOT EXISTS app_purchase_events (
   UNIQUE KEY uq_purchase_event_message (message_id),
   KEY idx_purchase_events_app (app_slug, processed_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- Independent limits prevent telemetry traffic from consuming billing quota.
+CREATE TABLE IF NOT EXISTS api_rate_limits (
+  app_slug VARCHAR(160) NOT NULL,
+  endpoint VARCHAR(32) NOT NULL,
+  ip_hash CHAR(64) NOT NULL,
+  window_started_at DATETIME NOT NULL,
+  request_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (app_slug, endpoint, ip_hash),
+  KEY idx_api_rate_window (window_started_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

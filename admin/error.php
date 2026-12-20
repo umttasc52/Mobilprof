@@ -9,7 +9,7 @@ $csrf=$_SESSION['csrf'];
 $pdo=db();$slug=trim((string)($_GET['app']??''));
 $st=$pdo->prepare('SELECT id,app_name,slug,package_name FROM apps WHERE slug=? LIMIT 1');$st->execute([$slug]);$app=$st->fetch(PDO::FETCH_ASSOC);
 if(!$app){http_response_code(404);exit('Uygulama bulunamadı.');}
-$pdo->exec("CREATE TABLE IF NOT EXISTS app_errors (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,app_slug VARCHAR(160) NOT NULL,level VARCHAR(12) NOT NULL DEFAULT 'error',message VARCHAR(4000) NOT NULL,stack TEXT NULL,source VARCHAR(100) NULL,app_version VARCHAR(50) NULL,device VARCHAR(180) NULL,is_read TINYINT(1) NOT NULL DEFAULT 0,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(id),KEY idx_app_errors_slug_created(app_slug,created_at),KEY idx_app_errors_read(app_slug,is_read)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+// Error tables are provisioned by admin/database/schema.sql and migrations.
 if($_SERVER['REQUEST_METHOD']==='POST'){
  if(!hash_equals($csrf,$_POST['csrf']??'')){http_response_code(419);exit('Oturum doğrulaması başarısız.');}
  if(($_POST['action']??'')==='logout'){
@@ -27,7 +27,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 }
 $st=$pdo->prepare("SELECT * FROM app_errors WHERE app_slug=? ORDER BY created_at DESC,id DESC LIMIT 500");$st->execute([$slug]);$logs=$st->fetchAll(PDO::FETCH_ASSOC);
 $unread=count(array_filter($logs,static fn($r)=>(int)$r['is_read']===0));
-$errors=count(array_filter($logs,static fn($r)=>strtolower((string)$r['level'])==='error'));
+$errors=count(array_filter($logs,static fn($r)=>in_array(strtolower((string)$r['level']),['error','fatal'],true)));
 $warnings=count(array_filter($logs,static fn($r)=>strtolower((string)$r['level'])==='warning'));
 ?><!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0a0e19"><title><?=eh($app['app_name'])?> · Hata kayıtları | MobilProf</title><link rel="stylesheet" href="assets/admin.css?v=<?= (int)filemtime(__DIR__.'/assets/admin.css') ?>">
