@@ -38,15 +38,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    $package=trim((string)($_POST['package_name']??'')); $version=trim((string)($_POST['version_name']??'1.0.0'));
    $versionCode=(int)($_POST['version_code']??1); $email=trim((string)($_POST['email']??''));
    $privacy=trim((string)($_POST['privacy_body']??'')); $terms=trim((string)($_POST['terms_body']??''));
-   $latestVersion=$version;
-   $latestCode=$versionCode;
-   $minimumCode=max(1,(int)($_POST['minimum_version_code']??1));
-   $updateUrl=trim((string)($_POST['update_url']??''));
-   $supportEmail=trim((string)($_POST['support_email']??$email));
-   $admobApp=trim((string)($_POST['admob_app_id']??''));$admobBanner=trim((string)($_POST['admob_banner_id']??''));
-   $admobInterstitial=trim((string)($_POST['admob_interstitial_id']??''));$admobRewarded=trim((string)($_POST['admob_rewarded_id']??''));
-   $fcmProject=trim((string)($_POST['fcm_project_id']??''));$fcmTopic=trim((string)($_POST['notification_topic']??''));
-   if($latestVersion===''||   if($name==='') throw new RuntimeException('Uygulama adı zorunludur.');
+   if($name==='') throw new RuntimeException('Uygulama adı zorunludur.');
    if(!preg_match('/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/',$package)) throw new RuntimeException('Geçerli bir Android paket adı girin.');
    if($version===''||$versionCode<1||!filter_var($email,FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Sürüm veya e-posta bilgilerini kontrol edin.');
    $oldSlug='';$oldIcon='';
