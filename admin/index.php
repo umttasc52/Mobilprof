@@ -22,7 +22,6 @@ function logged_in(): bool { return isset($_SESSION['admin_id']); }
 
 $error = ''; $message = ''; $fatal = null; $adminCount = 0;
 $appCount = 0; $activePurchaseCount = 0; $errorCount = 0;
-$setupKeyConfigured = trim((string)getenv('MOBILPROF_SETUP_KEY'));
 try {
     $pdo = db();
     $adminCount = (int)$pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
@@ -49,9 +48,7 @@ try {
         if ($action === 'setup' && $adminCount === 0) {
             $username = trim((string)($_POST['username'] ?? ''));
             $password = (string)($_POST['password'] ?? '');
-            if ($setupKeyConfigured === '') $error = 'İlk yönetici kurulumu kapalı. Sunucuda MOBILPROF_SETUP_KEY tanımlanmalıdır.';
-            elseif (!hash_equals($setupKeyConfigured, (string)($_POST['setup_key'] ?? ''))) $error = 'Kurulum anahtarı hatalı.';
-            elseif (!preg_match('/^[a-zA-Z0-9_.-]{3,80}$/', $username)) $error = 'Kullanıcı adı 3-80 karakter olmalı.';
+            if (!preg_match('/^[a-zA-Z0-9_.-]{3,80}$/', $username)) $error = 'Kullanıcı adı 3-80 karakter olmalı.';
             elseif (strlen($password) < 12) $error = 'Şifre en az 12 karakter olmalı.';
             else {
                 $st = $pdo->prepare('INSERT INTO admin_users (username,password_hash) VALUES (?,?)');
@@ -122,7 +119,7 @@ try {
 <?php elseif ($adminCount === 0 || !logged_in()): ?>
 <div class="auth-wrap"><section class="auth-card"><div class="logo"><div class="logo-mark">M</div><div class="logo-name">Mobil<span>Prof</span></div></div>
 <?php if ($error): ?><div class="notice err"><?=h($error)?></div><?php endif; ?>
-<?php if ($adminCount === 0): ?><h1>Yönetici hesabını oluştur</h1><p>MobilProf yönetim paneli için ilk hesabını tanımla.</p><form method="post"><input type="hidden" name="csrf" value="<?=h(csrf_token())?>"><input type="hidden" name="action" value="setup"><div class="field"><label>İLK KURULUM ANAHTARI</label><input type="password" name="setup_key" autocomplete="off" required><span class="hint">Sunucu ortamındaki MOBILPROF_SETUP_KEY ile aynı olmalıdır.</span></div><div class="field"><label>KULLANICI ADI</label><input name="username" minlength="3" maxlength="80" autocomplete="username" required></div><div class="field"><label>ŞİFRE</label><input type="password" name="password" minlength="12" autocomplete="new-password" required><span class="hint">En az 12 karakter kullan.</span></div><button class="btn">Yönetici hesabını oluştur</button></form>
+<?php if ($adminCount === 0): ?><h1>Yönetici hesabını oluştur</h1><p>MobilProf yönetim paneli için ilk hesabını tanımla.</p><form method="post"><input type="hidden" name="csrf" value="<?=h(csrf_token())?>"><input type="hidden" name="action" value="setup"><div class="field"><label>KULLANICI ADI</label><input name="username" minlength="3" maxlength="80" autocomplete="username" required></div><div class="field"><label>ŞİFRE</label><input type="password" name="password" minlength="12" autocomplete="new-password" required><span class="hint">En az 12 karakter kullan.</span></div><button class="btn">Yönetici hesabını oluştur</button></form>
 <?php else: ?><h1>Tekrar hoş geldin</h1><p>Devam etmek için yönetici hesabınla giriş yap.</p><form method="post"><input type="hidden" name="csrf" value="<?=h(csrf_token())?>"><input type="hidden" name="action" value="login"><div class="field"><label>KULLANICI ADI</label><input name="username" autocomplete="username" required autofocus></div><div class="field"><label>ŞİFRE</label><input type="password" name="password" autocomplete="current-password" required></div><button class="btn">Giriş yap</button></form><?php endif; ?></section></div>
 <?php else: ?>
 <div class="layout">
