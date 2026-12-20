@@ -7,6 +7,7 @@ Public policy endpoints are read-only. App creation and editing remain protected
 - GET https://mobilprof.store/api/v1/apps/{slug}
 - GET https://mobilprof.store/api/v1/apps/{slug}/privacy
 - GET https://mobilprof.store/api/v1/apps/{slug}/terms
+- GET https://mobilprof.store/api/v1/apps/{slug}/products (active purchase products registered for that app)
 - POST https://mobilprof.store/api/v1/apps/{slug}/errors (up to 60 reports per source IP, app and endpoint per minute)
 - GET https://mobilprof.store/privacy/{slug} (rendered policy)
 - GET https://mobilprof.store/terms/{slug} (rendered terms)
@@ -32,3 +33,14 @@ The public error-report endpoint validates the registered package name and appli
 ## Database maintenance
 
 Run `admin/database/schema.sql` when setting up a new database. Existing installations also create the admin login throttling table automatically when the login endpoint is used. Error-report and API rate-limit tables must exist before API traffic; they are included in the schema and migration and are never created during API requests.
+
+
+## Reusable purchase catalog foundation
+
+Purchase products are stored per application in `app_billing_products`. Each record has a Google Play product ID, product type (`inapp`, `subscription`, or `consumable`), an entitlement key, optional display price text, active status, and offline-access flag. The catalog endpoint returns only active products:
+
+```http
+GET /api/v1/apps/{slug}/products
+```
+
+The product catalog is intentionally separate for every app: two applications can use the same MobilProf backend while keeping their product IDs and entitlements isolated. This endpoint is a catalog/configuration step, not proof of purchase. Purchase verification and entitlement lifecycle handling must be implemented per product type before subscription or consumable products are enabled in production. The existing `purchase` endpoint currently verifies the legacy one-time non-consumable product only.
