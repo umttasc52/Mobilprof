@@ -91,3 +91,6 @@ Subscriptions are checked against Google Play Subscriptions v2 state and expiry.
 ### Operational boundaries
 
 The product catalog and verification endpoints are shared infrastructure, but the Android client still needs its own Google Play Billing integration. The MobilProf API does not automatically add Billing Library dependencies or purchase UI to a generated Android project. Subscriptions need RTDN configured to receive renewal/cancellation/expiry changes. Offline entitlements cannot be revoked on a disconnected device until it reconnects. Do not ship production purchase flows until the migration is applied, Play Console products exist, service-account permissions are tested, and RTDN delivery has been verified.
+
+
+For an existing database, apply migrations in order: `admin/database/migrations/20261221_reusable_multi_app_billing.sql`, then `admin/database/migrations/20261222_multi_product_entitlements.sql`. Back up the database first. New installations should use the updated `admin/database/schema.sql`.
