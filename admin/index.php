@@ -111,7 +111,7 @@ try {
 <div class="content" id="dashboard">
 <div class="page-heading"><div><h1>Genel Bakış</h1></div></div>
 <?php if ($error): ?><div class="notice err"><?=h($error)?></div><?php elseif ($message): ?><div class="notice"><?=h($message)?></div><?php endif; ?>
-<section class="panel" id="system"><div class="panel-head"><div><h2>Sistem durumu</h2></div><span class="pill privacy">ÇALIŞIYOR</span></div><div class="panel-body" style="display:flex;gap:25px;flex-wrap:wrap"><div><div class="status-line"><span class="dot"></span> MySQL bağlantısı</div></div><div><div class="status-line"><span class="dot"></span> Yönetici oturumu</div></div><div><div class="status-line"><span class="dot"></span> İçerik servisi</div></div></div></section>
+
 <footer class="footer"><span>© <?=date('Y')?> MobilProf Yönetim Paneli</span></footer>
 </div></main></div>
 <script src="assets/admin.js" defer></script>
