@@ -162,6 +162,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
 if(isset($_GET['edit'])){$st=$pdo->prepare('SELECT * FROM apps WHERE id=?');$st->execute([(int)$_GET['edit']]);$edit=$st->fetch()?:null;if($edit){foreach(['privacy','terms'] as $type){$st=$pdo->prepare('SELECT body FROM pages WHERE page_type=? AND slug=? LIMIT 1');$st->execute([$type,$edit['slug']]);$edit[$type.'_body']=(string)($st->fetchColumn()?:'');}}}
 $apps=$pdo->query('SELECT * FROM apps ORDER BY updated_at DESC')->fetchAll();
 if(isset($_GET['saved']))$message='Uygulama kaydedildi.';
+if(isset($_GET['section_saved']))$message='Bölüm başarıyla kaydedildi: '.(string)$_GET['section_saved'];
 if(isset($_GET['deleted']))$message='Uygulama ve ilişkili politika kayıtları silindi.';
 $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||$edit!==null);$base='https://mobilprof.store';
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Uygulama Yönetimi | MobilProf</title>
