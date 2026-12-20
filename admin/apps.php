@@ -40,6 +40,10 @@ $optionalColumns = [
  'admob_native_id' => 'VARCHAR(150) NULL',
  'admob_app_open_id' => 'VARCHAR(150) NULL',
  'billing_product_id' => 'VARCHAR(100) NULL',
+ 'billing_enabled' => 'TINYINT(1) NOT NULL DEFAULT 0',
+ 'billing_product_name' => 'VARCHAR(120) NULL',
+ 'billing_price_label' => 'VARCHAR(80) NULL',
+ 'billing_offline_enabled' => 'TINYINT(1) NOT NULL DEFAULT 1',
 ];
 foreach ($optionalColumns as $column => $definition) {
  if (!$pdo->query("SHOW COLUMNS FROM apps LIKE " . $pdo->quote($column))->fetch()) {
@@ -58,7 +62,12 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    $versionCode=(int)($_POST['version_code']??1); $email=trim((string)($_POST['email']??''));
    $playStoreUrl=trim((string)($_POST['play_store_url']??''));
    $billingProductId=trim((string)($_POST['billing_product_id']??'skystack_no_ads'));
+   $billingEnabled=isset($_POST['billing_enabled'])?1:0;
+   $billingProductName=trim((string)($_POST['billing_product_name']??'Reklamsız Sürüm'));
+   $billingPriceLabel=trim((string)($_POST['billing_price_label']??''));
+   $billingOfflineEnabled=isset($_POST['billing_offline_enabled'])?1:0;
    if($billingProductId!==''&&!preg_match('/^[a-z][a-z0-9_]{0,99}$/',$billingProductId))throw new RuntimeException('Google Play ürün kimliği biçimi geçersiz.');
+   if(mb_strlen($billingProductName)>120||mb_strlen($billingPriceLabel)>80)throw new RuntimeException('Satın alma adı veya fiyat notu çok uzun.');
    $admobAppId=trim((string)($_POST['admob_app_id']??''));
    $admobBannerId=trim((string)($_POST['admob_banner_id']??''));
    $admobInterstitialId=trim((string)($_POST['admob_interstitial_id']??''));
@@ -103,11 +112,11 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
      $st->execute([$slug,$oldSlug]);
      $st=$pdo->prepare('DELETE FROM api_error_rate_limits WHERE app_slug=?');$st->execute([$oldSlug]);
     }
-    $st=$pdo->prepare('UPDATE apps SET app_name=?,slug=?,package_name=?,version_name=?,version_code=?,email=?,play_store_url=?,admob_app_id=?,admob_banner_id=?,admob_interstitial_id=?,admob_rewarded_id=?,admob_native_id=?,admob_app_open_id=?,billing_product_id=?'.($iconPath!==null?',icon_path=?':'').' WHERE id=?');
-    $params=[$name,$slug,$package,$version,$versionCode,$email,$playStoreUrl?:null,$admobAppId?:null,$admobBannerId?:null,$admobInterstitialId?:null,$admobRewardedId?:null,$admobNativeId?:null,$admobAppOpenId?:null,$billingProductId?:null];
+    $st=$pdo->prepare('UPDATE apps SET app_name=?,slug=?,package_name=?,version_name=?,version_code=?,email=?,play_store_url=?,admob_app_id=?,admob_banner_id=?,admob_interstitial_id=?,admob_rewarded_id=?,admob_native_id=?,admob_app_open_id=?,billing_product_id=?,billing_enabled=?,billing_product_name=?,billing_price_label=?,billing_offline_enabled=?'.($iconPath!==null?',icon_path=?':'').' WHERE id=?');
+    $params=[$name,$slug,$package,$version,$versionCode,$email,$playStoreUrl?:null,$admobAppId?:null,$admobBannerId?:null,$admobInterstitialId?:null,$admobRewardedId?:null,$admobNativeId?:null,$admobAppOpenId?:null,$billingProductId?:null,$billingEnabled,$billingProductName?:null,$billingPriceLabel?:null,$billingOfflineEnabled];
     if($iconPath!==null)$params[]=$iconPath;
     $params[]=$id;$st->execute($params);
-   }else{$st=$pdo->prepare('INSERT INTO apps(app_name,slug,package_name,version_name,version_code,email,icon_path,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id,billing_product_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');$st->execute([$name,$slug,$package,$version,$versionCode,$email,$iconPath,$playStoreUrl?:null,$admobAppId?:null,$admobBannerId?:null,$admobInterstitialId?:null,$admobRewardedId?:null,$admobNativeId?:null,$admobAppOpenId?:null,$billingProductId?:null]);$id=(int)$pdo->lastInsertId();}
+   }else{$st=$pdo->prepare('INSERT INTO apps(app_name,slug,package_name,version_name,version_code,email,icon_path,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id,billing_product_id,billing_enabled,billing_product_name,billing_price_label,billing_offline_enabled) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');$st->execute([$name,$slug,$package,$version,$versionCode,$email,$iconPath,$playStoreUrl?:null,$admobAppId?:null,$admobBannerId?:null,$admobInterstitialId?:null,$admobRewardedId?:null,$admobNativeId?:null,$admobAppOpenId?:null,$billingProductId?:null,$billingEnabled,$billingProductName?:null,$billingPriceLabel?:null,$billingOfflineEnabled]);$id=(int)$pdo->lastInsertId();}
    foreach(['privacy'=>$privacy,'terms'=>$terms] as $type=>$body){
     $st=$pdo->prepare('SELECT id FROM pages WHERE page_type=? AND slug=? LIMIT 1');
     $st->execute([$type,$slug]);
@@ -124,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
      $st->execute([$name,$slug,$type,$email,$body]);
     }
    }
-   $st=$pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,email,icon_path,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id,billing_product_id,created_at,updated_at FROM apps WHERE id=?');$st->execute([$id]);$appData=$st->fetch(PDO::FETCH_ASSOC);
+   $st=$pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,email,icon_path,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id,billing_product_id,billing_enabled,billing_product_name,billing_price_label,billing_offline_enabled,created_at,updated_at FROM apps WHERE id=?');$st->execute([$id]);$appData=$st->fetch(PDO::FETCH_ASSOC);
    $dataDir=$newDir.'/data';if(!is_dir($dataDir)&&!mkdir($dataDir,0755,true)&&!is_dir($dataDir))throw new RuntimeException('Uygulama veri klasörü oluşturulamadı.');
    $json=json_encode(['app'=>$appData,'links'=>['api'=>'/api/v1/apps/'.$slug,'privacy'=>'/privacy/'.$slug,'terms'=>'/terms/'.$slug]],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
    if($json===false||file_put_contents($dataDir.'/app.json',$json,LOCK_EX)===false)throw new RuntimeException('Uygulama JSON dosyası yazılamadı.');
@@ -205,7 +214,13 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
 <div class="grid"><div class="field"><label>UYGULAMA ADI</label><input id="app_name" name="app_name" required maxlength="160" placeholder="Örnek Uygulama" value="<?=h((string)($edit['app_name']??''))?>"></div><div class="field"><label>ANDROID PAKET ADI</label><input name="package_name" required placeholder="com.company.ornekuygulama" value="<?=h((string)($edit['package_name']??''))?>"></div><div class="field"><label>SÜRÜM ADI</label><input name="version_name" required placeholder="1.0.0" value="<?=h((string)($edit['version_name']??'1.0.0'))?>"></div><div class="field"><label>VERSION CODE</label><input type="number" min="1" name="version_code" required value="<?=h((string)($edit['version_code']??1))?>"></div><div class="field"><label>İLETİŞİM E-POSTASI</label><input type="email" name="email" required value="<?=h((string)($edit['email']??'support@mobilprof.store'))?>"></div></div>
 <div class="field"><label>UYGULAMA İKONU (İSTEĞE BAĞLI · PNG / JPG / WEBP · MAKS. 3 MB)</label><input type="file" name="icon" accept="image/png,image/jpeg,image/webp"></div>
 <div class="field"><label>GOOGLE PLAY STORE LİNKİ</label><input type="url" name="play_store_url" maxlength="500" placeholder="https://play.google.com/store/apps/details?id=com.company.app" value="<?=h((string)($edit['play_store_url']??''))?>"></div>
-<div class="field"><label>GOOGLE PLAY TEK SEFERLİK ÜRÜN KİMLİĞİ</label><input name="billing_product_id" maxlength="100" pattern="[a-z][a-z0-9_]{0,99}" placeholder="skystack_no_ads" value="<?=h((string)($edit['billing_product_id']??'skystack_no_ads'))?>"><small>Ömür boyu reklamsız satın alma. Play Console’da aynı kimlikle ürün oluşturulacak.</small></div>
+<details class="editor-accordion" open><summary>Satın alma yönetimi</summary><div class="editor-accordion-body">
+<div class="field"><label><input type="checkbox" name="billing_enabled" value="1" <?=!empty($edit['billing_enabled'])?'checked':''?>> SATIN ALMA SİSTEMİ AKTİF</label></div>
+<div class="field"><label>ÜRÜN GÖRÜNEN ADI</label><input name="billing_product_name" maxlength="120" value="<?=h((string)($edit['billing_product_name']??'Reklamsız Sürüm'))?>"></div>
+<div class="field"><label>GOOGLE PLAY ÜRÜN KİMLİĞİ</label><input name="billing_product_id" required maxlength="100" pattern="[a-z][a-z0-9_]{0,99}" placeholder="skystack_no_ads" value="<?=h((string)($edit['billing_product_id']??'skystack_no_ads'))?>"><small>Bu uygulamaya özel, Play Console'daki ürün kimliğiyle birebir aynı olmalıdır.</small></div>
+<div class="field"><label>FİYAT NOTU (İSTEĞE BAĞLI)</label><input name="billing_price_label" maxlength="80" placeholder="Örn. Tek seferlik satın alma" value="<?=h((string)($edit['billing_price_label']??''))?>"><small>Bilgilendirme içindir. Gerçek fiyat Google Play'den alınır.</small></div>
+<div class="field"><label><input type="checkbox" name="billing_offline_enabled" value="1" <?=!isset($edit['billing_offline_enabled'])||!empty($edit['billing_offline_enabled'])?'checked':''?>> DOĞRULANMIŞ SATIN ALMAYA ÇEVRİMDIŞI ERİŞİM VER</label></div>
+</div></details>
 <details class="editor-accordion">
 <summary>AdMob bilgileri</summary>
 <div class="editor-accordion-body">
