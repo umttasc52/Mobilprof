@@ -177,10 +177,21 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
 <div class="grid"><div class="field"><label>UYGULAMA ADI</label><input id="app_name" name="app_name" required maxlength="160" placeholder="Örnek Uygulama" value="<?=h((string)($edit['app_name']??''))?>"></div><div class="field"><label>ANDROID PAKET ADI</label><input name="package_name" required placeholder="com.company.ornekuygulama" value="<?=h((string)($edit['package_name']??''))?>"></div><div class="field"><label>SÜRÜM ADI</label><input name="version_name" required placeholder="1.0.0" value="<?=h((string)($edit['version_name']??'1.0.0'))?>"></div><div class="field"><label>VERSION CODE</label><input type="number" min="1" name="version_code" required value="<?=h((string)($edit['version_code']??1))?>"></div><div class="field"><label>İLETİŞİM E-POSTASI</label><input type="email" name="email" required value="<?=h((string)($edit['email']??'support@mobilprof.store'))?>"></div></div>
 <div class="field"><label>UYGULAMA İKONU (İSTEĞE BAĞLI · PNG / JPG / WEBP · MAKS. 3 MB)</label><input type="file" name="icon" accept="image/png,image/jpeg,image/webp"></div>
 <div class="field"><label>GOOGLE PLAY STORE LİNKİ</label><input type="url" name="play_store_url" maxlength="500" placeholder="https://play.google.com/store/apps/details?id=com.company.app" value="<?=h((string)($edit['play_store_url']??''))?>"></div>
+<details class="editor-accordion">
+<summary>AdMob bilgileri</summary>
+<div class="editor-accordion-body">
 <div class="field"><label>ADMOB UYGULAMA KİMLİĞİ</label><input name="admob_app_id" maxlength="100" placeholder="ca-app-pub-...~..." value="<?=h((string)($edit['admob_app_id']??''))?>"></div>
 <div class="grid"><div class="field"><label>ADMOB BANNER REKLAM BİRİMİ</label><input name="admob_banner_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_banner_id']??''))?>"></div><div class="field"><label>ADMOB GEÇİŞ (INTERSTITIAL) REKLAMI</label><input name="admob_interstitial_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_interstitial_id']??''))?>"></div><div class="field"><label>ADMOB ÖDÜLLÜ (REWARDED) REKLAM</label><input name="admob_rewarded_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_rewarded_id']??''))?>"></div><div class="field"><label>ADMOB YEREL (NATIVE) REKLAM</label><input name="admob_native_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_native_id']??''))?>"></div><div class="field"><label>ADMOB UYGULAMA AÇILIŞ (APP OPEN) REKLAMI</label><input name="admob_app_open_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_app_open_id']??''))?>"></div></div>
+
+</div>
+</details>
+<details class="editor-accordion">
+<summary>Terms ve Privacy Policy</summary>
+<div class="editor-accordion-body">
 <div class="field"><label>PRIVACY POLICY METNİ (İSTEĞE BAĞLI)</label><textarea name="privacy_body" placeholder="İstersen daha sonra ekleyebilirsin..."><?=h((string)($edit['privacy_body']??''))?></textarea></div>
 <div class="field"><label>TERMS OF SERVICE METNİ (İSTEĞE BAĞLI)</label><textarea name="terms_body" placeholder="İstersen daha sonra ekleyebilirsin..."><?=h((string)($edit['terms_body']??''))?></textarea></div>
+</div>
+</details>
 <button class="btn" type="submit"><?=$edit?'Değişiklikleri kaydet':'Uygulamayı oluştur'?></button> <?php if($edit):?><a class="btn alt" href="apps.php">Vazgeç</a><?php endif;?></form>
 </div></div><?php if($edit):?><aside class="editor-side"><div class="side-card app-links-card"><span class="side-icon">↗</span><h3>Bağlantılar</h3>
 <?php $appLinks=['API adresi'=>$base.'/api/v1/apps/'.$edit['slug'],'Privacy Policy'=>$base.'/privacy/'.$edit['slug'],'Terms of Service'=>$base.'/terms/'.$edit['slug']]; ?>
