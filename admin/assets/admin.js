@@ -13,6 +13,28 @@
       }
     });
   }
+
+  const menuToggle = document.getElementById('adminMenuToggle');
+  const dropdown = document.getElementById('adminDropdown');
+  const closeAdminMenu = () => {
+    if (!menuToggle || !dropdown) return;
+    dropdown.hidden = true;
+    menuToggle.setAttribute('aria-expanded', 'false');
+  };
+  if (menuToggle && dropdown) {
+    menuToggle.addEventListener('click', () => {
+      const open = dropdown.hidden;
+      dropdown.hidden = !open;
+      menuToggle.setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('click', event => {
+      if (!event.target.closest('.admin-menu-wrap')) closeAdminMenu();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeAdminMenu();
+    });
+  }
+
   const cacheButton = document.getElementById('clearCssCache');
   if (cacheButton) {
     cacheButton.addEventListener('click', () => {
