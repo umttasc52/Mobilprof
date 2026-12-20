@@ -26,6 +26,26 @@ try{
   if(strlen((string)$raw)>8192)respond(413,['success'=>false,'error'=>'payload_too_large']);
   $input=json_decode((string)$raw,true);
   if(!is_array($input))respond(400,['success'=>false,'error'=>'invalid_json']);
+  $remoteIp=(string)($_SERVER['REMOTE_ADDR']??'unknown');
+  $ipHash=hash('sha256',$remoteIp);
+  $pdo->beginTransaction();
+  try {
+   $rate=$pdo->prepare("INSERT INTO api_error_rate_limits(app_slug,ip_hash,window_started_at,request_count) VALUES(?,?,NOW(),0) ON DUPLICATE KEY UPDATE app_slug=VALUES(app_slug)");
+   $rate->execute([$slug,$ipHash]);
+   $check=$pdo->prepare('SELECT IF(window_started_at<DATE_SUB(NOW(),INTERVAL 1 MINUTE),1,0) AS expired,request_count FROM api_error_rate_limits WHERE app_slug=? AND ip_hash=? FOR UPDATE');
+   $check->execute([$slug,$ipHash]);
+   $rateRow=$check->fetch(PDO::FETCH_ASSOC);
+   if(!$rateRow) throw new RuntimeException('Purchase rate-limit row could not be locked.');
+   $expired=(int)$rateRow['expired']===1;
+   $count=$expired?1:(int)$rateRow['request_count']+1;
+   $update=$pdo->prepare('UPDATE api_error_rate_limits SET window_started_at=IF(?,NOW(),window_started_at),request_count=? WHERE app_slug=? AND ip_hash=?');
+   $update->execute([$expired?1:0,$count,$slug,$ipHash]);
+   $pdo->commit();
+  } catch(Throwable $rateError) {
+   if($pdo->inTransaction())$pdo->rollBack();
+   throw $rateError;
+  }
+  if($count>20)respond(429,['success'=>false,'error'=>'rate_limited','retry_after'=>60]);
   try {
    $result=verifyGooglePlayLifetimePurchase($pdo,$row,$input);
    respond(200,['success'=>true,'data'=>$result]);
