@@ -18,39 +18,8 @@ function make_slug(string $name): string {
 }
 if (!isset($_SESSION['admin_id'])) { header('Location: ./'); exit; }
 $pdo=db();
-$pdo->exec("CREATE TABLE IF NOT EXISTS apps (
- id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, app_name VARCHAR(160) NOT NULL,
- slug VARCHAR(160) NOT NULL, package_name VARCHAR(255) NOT NULL,
- version_name VARCHAR(50) NOT NULL DEFAULT '1.0.0', version_code BIGINT UNSIGNED NOT NULL DEFAULT 1,
- icon_path VARCHAR(500) NULL, email VARCHAR(254) NOT NULL,
- play_store_url VARCHAR(500) NULL, admob_app_id VARCHAR(100) NULL,
- admob_banner_id VARCHAR(150) NULL, admob_interstitial_id VARCHAR(150) NULL,
- admob_rewarded_id VARCHAR(150) NULL, admob_native_id VARCHAR(150) NULL,
- admob_app_open_id VARCHAR(150) NULL,
- created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
- updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
- PRIMARY KEY (id), UNIQUE KEY uq_apps_slug (slug), UNIQUE KEY uq_apps_package (package_name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-$optionalColumns = [
- 'play_store_url' => 'VARCHAR(500) NULL',
- 'admob_app_id' => 'VARCHAR(100) NULL',
- 'admob_banner_id' => 'VARCHAR(150) NULL',
- 'admob_interstitial_id' => 'VARCHAR(150) NULL',
- 'admob_rewarded_id' => 'VARCHAR(150) NULL',
- 'admob_native_id' => 'VARCHAR(150) NULL',
- 'admob_app_open_id' => 'VARCHAR(150) NULL',
- 'billing_product_id' => 'VARCHAR(100) NULL',
- 'billing_enabled' => 'TINYINT(1) NOT NULL DEFAULT 0',
- 'billing_product_name' => 'VARCHAR(120) NULL',
- 'billing_price_label' => 'VARCHAR(80) NULL',
- 'billing_offline_enabled' => 'TINYINT(1) NOT NULL DEFAULT 1',
-];
-foreach ($optionalColumns as $column => $definition) {
- if (!$pdo->query("SHOW COLUMNS FROM apps LIKE " . $pdo->quote($column))->fetch()) {
-  $pdo->exec("ALTER TABLE apps ADD COLUMN `{$column}` {$definition}");
- }
-}
-$error=''; $message=''; $edit=null;
+// Database schema is provisioned by versioned SQL migrations, not by page requests.
+$error=''; $message=''; $edit=null; $newlyUploadedIcon=null;
 if ($_SERVER['REQUEST_METHOD']==='POST') {
  if (!hash_equals($_SESSION['csrf']??'',$_POST['csrf']??'')) { http_response_code(419); exit('Oturum doğrulaması başarısız.'); }
  if (($_POST['action']??'') === 'logout') { $_SESSION=[]; if (ini_get('session.use_cookies')) { $p=session_get_cookie_params(); setcookie(session_name(), '', time()-42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']); } session_destroy(); header('Location: ./'); exit; }
@@ -61,11 +30,12 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    $package=trim((string)($_POST['package_name']??'')); $version=trim((string)($_POST['version_name']??'1.0.0'));
    $versionCode=(int)($_POST['version_code']??1); $email=trim((string)($_POST['email']??''));
    $playStoreUrl=trim((string)($_POST['play_store_url']??''));
-   $billingProductId=trim((string)($_POST['billing_product_id']??'skystack_no_ads'));
+   $billingProductId=trim((string)($_POST['billing_product_id']??''));
    $billingEnabled=isset($_POST['billing_enabled'])?1:0;
    $billingProductName=trim((string)($_POST['billing_product_name']??'Reklamsız Sürüm'));
    $billingPriceLabel=trim((string)($_POST['billing_price_label']??''));
    $billingOfflineEnabled=isset($_POST['billing_offline_enabled'])?1:0;
+   if($billingEnabled&&$billingProductId==='')throw new RuntimeException('Satın alma sistemi aktifken Google Play ürün kimliği zorunludur.');
    if($billingProductId!==''&&!preg_match('/^[a-z][a-z0-9_]{0,99}$/',$billingProductId))throw new RuntimeException('Google Play ürün kimliği biçimi geçersiz.');
    if(mb_strlen($billingProductName)>120||mb_strlen($billingPriceLabel)>80)throw new RuntimeException('Satın alma adı veya fiyat notu çok uzun.');
    $admobAppId=trim((string)($_POST['admob_app_id']??''));
@@ -94,9 +64,10 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     $mime=(new finfo(FILEINFO_MIME_TYPE))->file($_FILES['icon']['tmp_name']);$ext=['image/png'=>'png','image/jpeg'=>'jpg','image/webp'=>'webp'];
     if(!isset($ext[$mime]))throw new RuntimeException('İkon PNG, JPG veya WebP olmalıdır.');
     $dir=dirname(__DIR__).'/applications/'.$slug;if(!is_dir($dir)&&!mkdir($dir,0755,true)&&!is_dir($dir))throw new RuntimeException('İkon klasörü oluşturulamadı.');
-    $filename='icon.'.$ext[$mime];
+    $filename='icon-'.bin2hex(random_bytes(6)).'.'.$ext[$mime];
     if(!move_uploaded_file($_FILES['icon']['tmp_name'],$dir.'/'.$filename))throw new RuntimeException('İkon kaydedilemedi.');
     $iconPath='/applications/'.$slug.'/'.$filename;
+    $newlyUploadedIcon=dirname(__DIR__).$iconPath;
    }
    $newDir=dirname(__DIR__).'/applications/'.$slug;if(!is_dir($newDir)&&!mkdir($newDir,0755,true)&&!is_dir($newDir))throw new RuntimeException('Uygulama klasörü oluşturulamadı.');
    if($iconPath===null&&$oldIcon!==''&&strpos($oldIcon,'/applications/')!==0){$oldFile=dirname(__DIR__).$oldIcon;$oldExt=strtolower(pathinfo($oldFile,PATHINFO_EXTENSION));if(is_file($oldFile)&&in_array($oldExt,['png','jpg','webp'],true)){if(!copy($oldFile,$newDir.'/icon.'.$oldExt))throw new RuntimeException('Mevcut ikon yeni klasöre kopyalanamadı.');$iconPath='/applications/'.$slug.'/icon.'.$oldExt;}}
@@ -111,6 +82,9 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
      $st=$pdo->prepare('INSERT INTO api_error_rate_limits(app_slug,ip_hash,window_started_at,request_count) SELECT ?,ip_hash,window_started_at,request_count FROM api_error_rate_limits WHERE app_slug=? ON DUPLICATE KEY UPDATE window_started_at=GREATEST(window_started_at,VALUES(window_started_at)),request_count=GREATEST(request_count,VALUES(request_count))');
      $st->execute([$slug,$oldSlug]);
      $st=$pdo->prepare('DELETE FROM api_error_rate_limits WHERE app_slug=?');$st->execute([$oldSlug]);
+     $st=$pdo->prepare('UPDATE api_rate_limits SET app_slug=? WHERE app_slug=?');$st->execute([$slug,$oldSlug]);
+     $st=$pdo->prepare('UPDATE app_purchases SET app_slug=? WHERE app_slug=?');$st->execute([$slug,$oldSlug]);
+     $st=$pdo->prepare('UPDATE app_purchase_events SET app_slug=? WHERE app_slug=?');$st->execute([$slug,$oldSlug]);
     }
     $st=$pdo->prepare('UPDATE apps SET app_name=?,slug=?,package_name=?,version_name=?,version_code=?,email=?,play_store_url=?,admob_app_id=?,admob_banner_id=?,admob_interstitial_id=?,admob_rewarded_id=?,admob_native_id=?,admob_app_open_id=?,billing_product_id=?,billing_enabled=?,billing_product_name=?,billing_price_label=?,billing_offline_enabled=?'.($iconPath!==null?',icon_path=?':'').' WHERE id=?');
     $params=[$name,$slug,$package,$version,$versionCode,$email,$playStoreUrl?:null,$admobAppId?:null,$admobBannerId?:null,$admobInterstitialId?:null,$admobRewardedId?:null,$admobNativeId?:null,$admobAppOpenId?:null,$billingProductId?:null,$billingEnabled,$billingProductName?:null,$billingPriceLabel?:null,$billingOfflineEnabled];
@@ -138,7 +112,10 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    $json=json_encode(['app'=>$appData,'links'=>['api'=>'/api/v1/apps/'.$slug,'privacy'=>'/privacy/'.$slug,'terms'=>'/terms/'.$slug]],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
    if($json===false||file_put_contents($dataDir.'/app.json',$json,LOCK_EX)===false)throw new RuntimeException('Uygulama JSON dosyası yazılamadı.');
    foreach(['privacy'=>$privacy,'terms'=>$terms] as $type=>$body){$st=$pdo->prepare('SELECT body FROM pages WHERE page_type=? AND slug=? LIMIT 1');$st->execute([$type,$slug]);$stored=$st->fetchColumn();if($stored!==false)$body=(string)$stored;if($body!==''){if(file_put_contents($dataDir.'/'.$type.'.txt',$body,LOCK_EX)===false)throw new RuntimeException('Politika dosyası yazılamadı.');}else{@unlink($dataDir.'/'.$type.'.txt');}}
-   $pdo->commit();header('Location: apps.php?saved=1');exit;
+   $pdo->commit();
+   if($oldIcon!==''&&$iconPath!==null&&$oldIcon!==$iconPath&&strpos($oldIcon,'/applications/')===0){$oldFile=dirname(__DIR__).$oldIcon;if(is_file($oldFile))@unlink($oldFile);}
+   $newlyUploadedIcon=null;
+   header('Location: apps.php?saved=1');exit;
   }elseif($action==='delete'){
    $id=(int)($_POST['id']??0);$st=$pdo->prepare('SELECT slug FROM apps WHERE id=?');$st->execute([$id]);$slug=(string)$st->fetchColumn();
    if($slug!==''){
@@ -146,6 +123,9 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     $st=$pdo->prepare('DELETE FROM pages WHERE slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM app_errors WHERE app_slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM api_error_rate_limits WHERE app_slug=?');$st->execute([$slug]);
+    $st=$pdo->prepare('DELETE FROM api_rate_limits WHERE app_slug=?');$st->execute([$slug]);
+    $st=$pdo->prepare('DELETE FROM app_purchase_events WHERE app_slug=?');$st->execute([$slug]);
+    $st=$pdo->prepare('DELETE FROM app_purchases WHERE app_slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM apps WHERE id=?');$st->execute([$id]);
     $pdo->commit();
     $folder=dirname(__DIR__).'/applications/'.$slug;
@@ -157,7 +137,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    }
    header('Location: apps.php?deleted=1');exit;
   }
- }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e instanceof PDOException&&(string)$e->getCode()==='23000'?'Bu paket adı zaten kullanılıyor.':$e->getMessage();}
+ }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();if($newlyUploadedIcon!==null&&is_file($newlyUploadedIcon))@unlink($newlyUploadedIcon);$error=$e instanceof PDOException&&(string)$e->getCode()==='23000'?'Bu paket adı zaten kullanılıyor.':$e->getMessage();}
 }
 if(isset($_GET['edit'])){$st=$pdo->prepare('SELECT * FROM apps WHERE id=?');$st->execute([(int)$_GET['edit']]);$edit=$st->fetch()?:null;if($edit){foreach(['privacy','terms'] as $type){$st=$pdo->prepare('SELECT body FROM pages WHERE page_type=? AND slug=? LIMIT 1');$st->execute([$type,$edit['slug']]);$edit[$type.'_body']=(string)($st->fetchColumn()?:'');}}}
 $apps=$pdo->query('SELECT * FROM apps ORDER BY updated_at DESC')->fetchAll();
@@ -198,7 +178,7 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
         <div class="app-card-top">
           <?php if($a['icon_path']):?><img class="app-card-icon" src="<?=h($a['icon_path'])?>" alt=""><?php else:?><div class="app-card-icon app-card-fallback"><?=h(strtoupper(substr($a['app_name'],0,1)))?></div><?php endif;?>
           <div class="app-card-title"><h3><?=h($a['app_name'])?></h3><span><?=h($a['slug'])?></span></div>
-          <a class="app-edit-btn" href="?edit=<?=(int)$a['id']?>"><span>✎</span> Düzenle</a>
+          <div class="app-card-actions"><a class="app-error-btn" href="error.php?app=<?=rawurlencode((string)$a['slug'])?>">Hata kayıtları</a><a class="app-edit-btn" href="?edit=<?=(int)$a['id']?>"><span>✎</span> Düzenle</a></div>
         </div>
         <div class="app-card-meta">
           <div><span>Paket adı</span><strong><?=h($a['package_name'])?></strong></div>
@@ -215,9 +195,9 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
 <div class="field"><label>UYGULAMA İKONU (İSTEĞE BAĞLI · PNG / JPG / WEBP · MAKS. 3 MB)</label><input type="file" name="icon" accept="image/png,image/jpeg,image/webp"></div>
 <div class="field"><label>GOOGLE PLAY STORE LİNKİ</label><input type="url" name="play_store_url" maxlength="500" placeholder="https://play.google.com/store/apps/details?id=com.company.app" value="<?=h((string)($edit['play_store_url']??''))?>"></div>
 <details class="editor-accordion" open><summary>Satın alma yönetimi</summary><div class="editor-accordion-body">
-<div class="field"><label><input type="checkbox" name="billing_enabled" value="1" <?=!empty($edit['billing_enabled'])?'checked':''?>> SATIN ALMA SİSTEMİ AKTİF</label></div>
+<div class="field"><label><input type="checkbox" id="billingEnabled" name="billing_enabled" value="1" <?=!empty($edit['billing_enabled'])?'checked':''?>> SATIN ALMA SİSTEMİ AKTİF</label></div>
 <div class="field"><label>ÜRÜN GÖRÜNEN ADI</label><input name="billing_product_name" maxlength="120" value="<?=h((string)($edit['billing_product_name']??'Reklamsız Sürüm'))?>"></div>
-<div class="field"><label>GOOGLE PLAY ÜRÜN KİMLİĞİ</label><input name="billing_product_id" required maxlength="100" pattern="[a-z][a-z0-9_]{0,99}" placeholder="skystack_no_ads" value="<?=h((string)($edit['billing_product_id']??'skystack_no_ads'))?>"><small>Bu uygulamaya özel, Play Console'daki ürün kimliğiyle birebir aynı olmalıdır.</small></div>
+<div class="field"><label>GOOGLE PLAY ÜRÜN KİMLİĞİ</label><input id="billingProductId" name="billing_product_id" maxlength="100" pattern="[a-z][a-z0-9_]{0,99}" placeholder="skystack_no_ads" value="<?=h((string)($edit['billing_product_id']??'skystack_no_ads'))?>"><small>Bu uygulamaya özel, Play Console'daki ürün kimliğiyle birebir aynı olmalıdır.</small></div>
 <div class="field"><label>FİYAT NOTU (İSTEĞE BAĞLI)</label><input name="billing_price_label" maxlength="80" placeholder="Örn. Tek seferlik satın alma" value="<?=h((string)($edit['billing_price_label']??''))?>"><small>Bilgilendirme içindir. Gerçek fiyat Google Play'den alınır.</small></div>
 <div class="field"><label><input type="checkbox" name="billing_offline_enabled" value="1" <?=!isset($edit['billing_offline_enabled'])||!empty($edit['billing_offline_enabled'])?'checked':''?>> DOĞRULANMIŞ SATIN ALMAYA ÇEVRİMDIŞI ERİŞİM VER</label></div>
 </div></details>
@@ -242,4 +222,4 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
 <div class="copy-link-list"><?php foreach($appLinks as $linkLabel=>$linkUrl):?><div class="copy-link-item"><div class="copy-link-info"><span><?=h($linkLabel)?></span><code><?=h($linkUrl)?></code></div><button class="copy-link-btn" type="button" data-copy="<?=h($linkUrl)?>" aria-label="<?=h($linkLabel)?> bağlantısını kopyala">Kopyala</button></div><?php endforeach;?></div></div>
 <div class="side-card error-link-card"><span class="side-icon">!</span><h3>Uygulama hata kayıtları</h3><p>Uygulamadan otomatik gelen çökmeleri, hataları ve uyarıları görüntüle.</p><a class="btn" href="error.php?app=<?=rawurlencode((string)$edit['slug'])?>">Hata sayfasını aç</a></div>
 <div class="side-card danger-zone"><span class="side-icon">!</span><h3>Tehlikeli bölge</h3><form method="post" onsubmit="return confirm('Bu uygulama ve ilişkili tüm kayıtlar kalıcı olarak silinsin mi? Bu işlem geri alınamaz.')"><input type="hidden" name="csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?=(int)$edit['id']?>"><button class="delete-app-btn" type="submit">Uygulamayı sil</button></form></div></aside><?php endif;?></div></section><?php endif;?>
-</div></main></div><script src="assets/admin.js" defer></script></body></html>
+</div></main></div><script src="assets/admin.js" defer></script><script>document.addEventListener("DOMContentLoaded",()=>{const toggle=document.getElementById("billingEnabled"),product=document.getElementById("billingProductId");if(!toggle||!product)return;const sync=()=>{product.required=toggle.checked;};toggle.addEventListener("change",sync);sync();});</script></body></html>
