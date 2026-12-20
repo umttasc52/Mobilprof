@@ -84,3 +84,14 @@ CREATE TABLE IF NOT EXISTS app_errors (
  KEY idx_app_errors_slug_created (app_slug, created_at),
  KEY idx_app_errors_read (app_slug, is_read)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ 
+-- Database-backed admin login throttling (shared across PHP sessions).
+CREATE TABLE IF NOT EXISTS admin_login_attempts (
+  ip_hash CHAR(64) NOT NULL,
+  username_hash CHAR(64) NOT NULL,
+  window_started_at DATETIME NOT NULL,
+  attempt_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (ip_hash, username_hash),
+  KEY idx_admin_login_window (window_started_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
