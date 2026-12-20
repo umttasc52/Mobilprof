@@ -109,10 +109,10 @@ try {
 </div></div>
 </div></header>
 <div class="content" id="dashboard">
-<div class="page-heading"><div><div class="eyebrow">YÖNETİM MERKEZİ</div><h1>Genel Bakış</h1><p>MobilProf uygulama ve yayın yönetimi.</p></div></div>
+<div class="page-heading"><div><h1>Genel Bakış</h1></div></div>
 <?php if ($error): ?><div class="notice err"><?=h($error)?></div><?php elseif ($message): ?><div class="notice"><?=h($message)?></div><?php endif; ?>
-<section class="panel" id="system"><div class="panel-head"><div><h2>Sistem durumu</h2><p>Yönetim panelinin temel servisleri</p></div><span class="pill privacy">ÇALIŞIYOR</span></div><div class="panel-body" style="display:flex;gap:25px;flex-wrap:wrap"><div><div class="status-line"><span class="dot"></span> MySQL bağlantısı</div><div class="hint" style="margin:5px 0 0 15px">PDO üzerinden aktif</div></div><div><div class="status-line"><span class="dot"></span> Yönetici oturumu</div><div class="hint" style="margin:5px 0 0 15px">Oturum açık</div></div><div><div class="status-line"><span class="dot"></span> İçerik servisi</div><div class="hint" style="margin:5px 0 0 15px">SQL kayıtları erişilebilir</div></div></div></section>
-<footer class="footer"><span>© <?=date('Y')?> MobilProf Yönetim Paneli</span><span>Güvenli içerik yönetimi</span></footer>
+<section class="panel" id="system"><div class="panel-head"><div><h2>Sistem durumu</h2></div><span class="pill privacy">ÇALIŞIYOR</span></div><div class="panel-body" style="display:flex;gap:25px;flex-wrap:wrap"><div><div class="status-line"><span class="dot"></span> MySQL bağlantısı</div></div><div><div class="status-line"><span class="dot"></span> Yönetici oturumu</div></div><div><div class="status-line"><span class="dot"></span> İçerik servisi</div></div></div></section>
+<footer class="footer"><span>© <?=date('Y')?> MobilProf Yönetim Paneli</span></footer>
 </div></main></div>
 <script src="assets/admin.js" defer></script>
 <?php endif; ?>

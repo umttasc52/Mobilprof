@@ -261,3 +261,6 @@
 .app-links-card .copy-link-btn:hover{background:#38325f}
 .app-links-card .copy-link-btn.is-copied{border-color:#286c54;background:#173a30;color:#a8f0d1}
 @media(max-width:390px){.app-links-card .copy-link-item{align-items:flex-start}.app-links-card .copy-link-btn{min-width:65px;padding:8px 7px}}
+
+/* Hide decorative purple captions and app slug labels */
+.eyebrow,.app-card-title>span{display:none!important}
