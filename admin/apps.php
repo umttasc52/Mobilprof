@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     $mime=(new finfo(FILEINFO_MIME_TYPE))->file($_FILES['icon']['tmp_name']);$ext=['image/png'=>'png','image/jpeg'=>'jpg','image/webp'=>'webp'];
     if(!isset($ext[$mime]))throw new RuntimeException('İkon PNG, JPG veya WebP olmalıdır.');
     $dir=dirname(__DIR__).'/applications/'.$slug;if(!is_dir($dir)&&!mkdir($dir,0755,true)&&!is_dir($dir))throw new RuntimeException('İkon klasörü oluşturulamadı.');
-    $filename='icon.'.$ext[$mime];
+    $filename='icon-'.bin2hex(random_bytes(6)).'.'.$ext[$mime];
     if(!move_uploaded_file($_FILES['icon']['tmp_name'],$dir.'/'.$filename))throw new RuntimeException('İkon kaydedilemedi.');
     $iconPath='/applications/'.$slug.'/'.$filename;
     $newlyUploadedIcon=dirname(__DIR__).$iconPath;
