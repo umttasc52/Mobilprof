@@ -15,7 +15,7 @@ function verify_csrf(): void {
 }
 function logged_in(): bool { return isset($_SESSION['admin_id']); }
 
-$error = ''; $message = ''; $fatal = null; $adminCount = 0; $pages = []; $edit = null;
+$error = ''; $message = ''; $fatal = null; $adminCount = 0; $pages = [];
 try {
     $pdo = db();
     $adminCount = (int)$pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
@@ -56,30 +56,6 @@ try {
                 header('Location: ./'); exit;
             }
             $error = 'Kullanıcı adı veya şifre hatalı.';
-        } elseif (logged_in() && $action === 'save') {
-            $id = (int)($_POST['id'] ?? 0);
-            $name = trim((string)($_POST['name'] ?? ''));
-            $slug = strtolower(trim((string)($_POST['slug'] ?? '')));
-            $type = (string)($_POST['type'] ?? 'privacy');
-            $email = trim((string)($_POST['email'] ?? ''));
-            $body = trim((string)($_POST['body'] ?? ''));
-            if ($name === '' || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) ||
-                !in_array($type, ['privacy','terms'], true) || !filter_var($email, FILTER_VALIDATE_EMAIL) || $body === '') {
-                $error = 'Alanları kontrol edin. URL kısa adı küçük harf, rakam ve tire içermeli.';
-            } else {
-                if ($id > 0) {
-                    $st = $pdo->prepare('UPDATE pages SET app_name=?,slug=?,page_type=?,email=?,body=? WHERE id=?');
-                    $st->execute([$name,$slug,$type,$email,$body,$id]);
-                } else {
-                    $st = $pdo->prepare('INSERT INTO pages (app_name,slug,page_type,email,body) VALUES (?,?,?,?,?)');
-                    $st->execute([$name,$slug,$type,$email,$body]);
-                }
-                $message = 'Sayfa başarıyla kaydedildi.';
-            }
-        } elseif (logged_in() && $action === 'delete') {
-            $st = $pdo->prepare('DELETE FROM pages WHERE id=?');
-            $st->execute([(int)($_POST['id'] ?? 0)]);
-            $message = 'Sayfa silindi.';
         }
     }
 
@@ -160,7 +136,7 @@ $adminName = 'Yönetici';
 const sidebar=document.getElementById('sidebar');
 const toggle=document.getElementById('menuToggle');
 if(toggle){toggle.addEventListener('click',()=>sidebar.classList.toggle('open'));}
-document.querySelectorAll('[data-nav]').forEach(link=>link.addEventListener('click',()=>{document.querySelectorAll('[data-nav]').forEach(a=>a.classList.remove('active'));link.classList.add('active');sidebar.classList.remove('open');}));
+document.querySelectorAll('[data-nav]').forEach(link=>link.addEventListener('click',()=>{document.querySelectorAll('[data-nav]').forEach(a=>a.classList.remove('active'));link.classList.add('active');}));
 </script>
 <?php endif; ?>
 </body></html>
