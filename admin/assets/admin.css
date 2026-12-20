@@ -264,3 +264,15 @@
 
 /* Hide decorative purple captions and app slug labels */
 .eyebrow,.app-card-title>span{display:none!important}
+
+
+/* Collapsible groups in the application editor */
+.editor-accordion{margin:18px 0;border:1px solid #2c3a52;border-radius:12px;background:#101a2a;overflow:hidden}
+.editor-accordion>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;color:#e5eaf5;font-size:13px;font-weight:800;cursor:pointer;list-style:none}
+.editor-accordion>summary::-webkit-details-marker{display:none}
+.editor-accordion>summary::after{content:'+';color:#a99aff;font-size:20px;line-height:1}
+.editor-accordion[open]>summary::after{content:'−'}
+.editor-accordion[open]>summary{border-bottom:1px solid #26334a}
+.editor-accordion-body{padding:16px}
+.editor-accordion-body>.field:last-child{margin-bottom:0}
+@media(max-width:600px){.editor-accordion>summary{padding:14px}.editor-accordion-body{padding:12px}}
