@@ -82,5 +82,10 @@ function verifyGooglePlayLifetimePurchase(PDO $pdo,array $app,array $input): arr
     }
     $save = $pdo->prepare('INSERT INTO app_purchases(app_slug,package_name,product_id,purchase_token_hash,order_id,purchase_time_ms,purchase_state,acknowledgement_state,last_checked_at,revoked_at) VALUES(?,?,?,?,?,?,?,?,NOW(),NULL) ON DUPLICATE KEY UPDATE order_id=VALUES(order_id),purchase_time_ms=VALUES(purchase_time_ms),purchase_state=VALUES(purchase_state),acknowledgement_state=VALUES(acknowledgement_state),last_checked_at=NOW(),revoked_at=NULL,verified_at=CURRENT_TIMESTAMP');
     $save->execute([$app['slug'],$package,$product,$tokenHash,isset($purchase['orderId'])?(string)$purchase['orderId']:null,$purchaseTime,$state,$ackState]);
+    // Re-read after the unique-token upsert to close concurrent cross-app token reuse.
+    $ownerCheck=$pdo->prepare('SELECT app_slug,package_name,product_id,revoked_at,purchase_state FROM app_purchases WHERE purchase_token_hash=? LIMIT 1');
+    $ownerCheck->execute([$tokenHash]);
+    $stored=$ownerCheck->fetch(PDO::FETCH_ASSOC);
+    if(!$stored||$stored['app_slug']!==$app['slug']||$stored['package_name']!==$package||$stored['product_id']!==$product||$stored['revoked_at']!==null||$stored['purchase_state']!=='PURCHASED')throw new InvalidArgumentException('Purchase token is already assigned or not active.');
     return ['verified'=>true,'product_id'=>$product,'lifetime'=>true,'offline_enabled'=>(bool)($app['billing_offline_enabled'] ?? false)];
 }

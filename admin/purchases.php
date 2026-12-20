@@ -16,7 +16,7 @@ $selected=trim((string)($_GET['app']??''));
 $validSlugs=array_column($apps,'slug');
 if($selected!==''&&!in_array($selected,$validSlugs,true))$selected='';
 $where=$selected!==''?' WHERE app_slug=?':'';
-$st=$pdo->prepare('SELECT COUNT(*) total, SUM(CASE WHEN purchase_state='PURCHASED' AND revoked_at IS NULL THEN 1 ELSE 0 END) active_count, SUM(CASE WHEN revoked_at IS NOT NULL OR purchase_state<>'PURCHASED' THEN 1 ELSE 0 END) revoked_count FROM app_purchases'.$where);
+$st=$pdo->prepare("SELECT COUNT(*) total, SUM(CASE WHEN purchase_state='PURCHASED' AND revoked_at IS NULL THEN 1 ELSE 0 END) active_count, SUM(CASE WHEN revoked_at IS NOT NULL OR purchase_state<>'PURCHASED' THEN 1 ELSE 0 END) revoked_count FROM app_purchases".$where);
 $st->execute($selected!==''?[$selected]:[]);
 $stats=$st->fetch(PDO::FETCH_ASSOC)?:[];
 $sql='SELECT app_slug,package_name,product_id,order_id,purchase_time_ms,verified_at,purchase_state,acknowledgement_state,last_checked_at,revoked_at FROM app_purchases'.$where.' ORDER BY verified_at DESC LIMIT 200';
