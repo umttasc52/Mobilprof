@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS apps (
   admob_rewarded_id VARCHAR(150) NULL,
   admob_native_id VARCHAR(150) NULL,
   admob_app_open_id VARCHAR(150) NULL,
+  billing_product_id VARCHAR(100) NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -94,4 +95,20 @@ CREATE TABLE IF NOT EXISTS admin_login_attempts (
   attempt_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (ip_hash, username_hash),
   KEY idx_admin_login_window (window_started_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- Verified lifetime entitlements. Raw Google purchase tokens are never stored.
+CREATE TABLE IF NOT EXISTS app_purchases (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  app_slug VARCHAR(160) NOT NULL,
+  package_name VARCHAR(255) NOT NULL,
+  product_id VARCHAR(100) NOT NULL,
+  purchase_token_hash CHAR(64) NOT NULL,
+  order_id VARCHAR(255) NULL,
+  purchase_time_ms BIGINT UNSIGNED NULL,
+  verified_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_purchase_token_hash (purchase_token_hash),
+  KEY idx_app_purchases_slug (app_slug, verified_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
