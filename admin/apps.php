@@ -34,6 +34,15 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     if($name===''||!preg_match('/^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$/',$package)||$version===''||$versionCode<1||!filter_var($email,FILTER_VALIDATE_EMAIL))throw new RuntimeException('Temel bilgileri kontrol edin.');
     if($play!==''&&(!filter_var($play,FILTER_VALIDATE_URL)||strtolower((string)parse_url($play,PHP_URL_SCHEME))!=='https'||strtolower((string)parse_url($play,PHP_URL_HOST))!=='play.google.com'))throw new RuntimeException('Google Play bağlantısı geçersiz.');
     $st=$pdo->prepare('UPDATE apps SET app_name=?,package_name=?,version_name=?,version_code=?,email=?,play_store_url=? WHERE id=?');$st->execute([$name,$package,$version,$versionCode,$email,$play?:null,$id]);
+    if(!empty($_FILES['icon']['name'])){
+     if($_FILES['icon']['error']!==UPLOAD_ERR_OK||$_FILES['icon']['size']>3*1024*1024)throw new RuntimeException('İkon yüklenemedi. Maksimum boyut 3 MB.');
+     $mime=(new finfo(FILEINFO_MIME_TYPE))->file($_FILES['icon']['tmp_name']);$ext=['image/png'=>'png','image/jpeg'=>'jpg','image/webp'=>'webp'];
+     if(!isset($ext[$mime]))throw new RuntimeException('İkon PNG, JPG veya WebP olmalıdır.');
+     $dir=dirname(__DIR__).'/applications/'.$slug;if(!is_dir($dir)&&!mkdir($dir,0755,true)&&!is_dir($dir))throw new RuntimeException('İkon klasörü oluşturulamadı.');
+     $filename='icon-'.bin2hex(random_bytes(6)).'.'.$ext[$mime];
+     if(!move_uploaded_file($_FILES['icon']['tmp_name'],$dir.'/'.$filename))throw new RuntimeException('İkon kaydedilemedi.');
+     $st=$pdo->prepare('UPDATE apps SET icon_path=? WHERE id=?');$st->execute(['/applications/'.$slug.'/'.$filename,$id]);
+    }
    }elseif($section==='admob'){
     $values=[];foreach(['admob_app_id','admob_banner_id','admob_interstitial_id','admob_rewarded_id','admob_native_id','admob_app_open_id'] as $key)$values[$key]=trim((string)($_POST[$key]??''));
     if($values['admob_app_id']!==''&&!preg_match('/^ca-app-pub-[0-9]{16}~[0-9]{10}$/',$values['admob_app_id']))throw new RuntimeException('AdMob uygulama kimliği biçimi geçersiz.');
