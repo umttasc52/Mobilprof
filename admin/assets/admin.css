@@ -470,3 +470,15 @@ tr:last-child td { border-bottom: 0; }
 .editor-side .side-card h3{margin-top:10px}
 @media(max-width:1050px){.editor-layout{grid-template-columns:minmax(0,1fr)}.editor-side{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}.editor-side .danger-zone{grid-column:1/-1}}
 @media(max-width:760px){.editor-form .body{padding:12px}.editor-section{padding:15px}.editor-section-heading{margin-bottom:16px}.editor-accordion>summary{padding:13px}.editor-accordion-body{padding:14px}.section-summary{gap:9px}.section-summary strong{font-size:12px}.section-summary small{font-size:9px}.section-state{display:none}.setting-row{align-items:flex-start;flex-direction:column}.editor-submit-bar{position:static;align-items:stretch;flex-direction:column;padding:13px}.editor-submit-bar>div:last-child{width:100%}.editor-submit-bar .btn{flex:1}.editor-side{grid-template-columns:1fr}.editor-side .danger-zone{grid-column:auto}}
+
+
+/* Reusable billing administration */
+.billing-section-panel{margin-bottom:16px}
+.billing-section-panel .body h2{margin:0 0 14px;color:var(--text);font-size:15px}
+.billing-section-panel .body form{display:grid;gap:12px}
+.billing-page .field label{display:block;margin-bottom:6px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.4px}
+.billing-page .field input:not([type=checkbox]),.billing-page .field select{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-input);color:var(--text)}
+.billing-page .field input[type=checkbox]{margin-right:7px;accent-color:var(--accent)}
+.billing-page .field small{display:block;margin-top:5px;color:var(--muted);font-size:10px}
+.billing-page .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:760px){.billing-page .form-grid{grid-template-columns:1fr}}
