@@ -130,7 +130,19 @@ if(isset($_GET['saved']))$message='Uygulama kaydedildi. API adresi oluşturuldu.
 if(isset($_GET['deleted']))$message='Uygulama ve ilişkili politika kayıtları silindi.';
 $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||$edit!==null);$base='https://mobilprof.store';
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Uygulama Yönetimi | MobilProf</title>
-<link rel="stylesheet" href="assets/admin.css"></head><body><main class="main apps-main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><div class="crumb">MobilProf <span style="color:#53617a">/</span> <strong>Uygulamalar</strong></div></div><div class="top-actions">
+<link rel="stylesheet" href="assets/admin.css"></head><body><div class="layout">
+<aside class="sidebar" id="sidebar">
+<a class="logo" href="./"><div class="logo-mark">M</div><div class="logo-name">Mobil<span>Prof</span></div></a>
+<div class="nav-label">ÇALIŞMA ALANI</div>
+<nav class="nav">
+<a href="./"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>Genel Bakış</a>
+<a href="apps.php?view=add#editor"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Uygulama Ekle</a>
+<a class="active" href="apps.php?view=list"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Uygulamalar</a>
+</nav>
+<div class="nav-label" style="margin-top:25px">SİSTEM</div>
+<nav class="nav"><a href="./#system"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4L5.1 15a8 8 0 0 1 0-2Z"/></svg>Sistem Durumu</a></nav>
+<div class="sidebar-bottom"><div class="side-status"><div class="status-line"><span class="dot"></span> Sistem aktif</div><p>Veritabanı bağlantısı kuruldu.</p></div></div>
+</aside><main class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="mobile-menu" id="menuToggle" aria-label="Menüyü aç" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="crumb">MobilProf <span style="color:#53617a">/</span> <strong>Uygulamalar</strong></div></div><div class="top-actions">
 <div class="admin-menu-wrap">
 <button class="profile profile-trigger" id="adminMenuToggle" type="button" aria-expanded="false" aria-controls="adminDropdown" aria-haspopup="true">
 <span class="avatar">A</span><span class="profile-text"><strong>Yönetici</strong><small>Admin hesabı</small></span><svg class="profile-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -168,4 +180,4 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
 <button class="btn" type="submit"><?=$edit?'Değişiklikleri kaydet':'Uygulamayı oluştur'?></button> <?php if($edit):?><a class="btn alt" href="apps.php#editor">Vazgeç</a><?php endif;?></form>
 <?php if($edit):?><div class="links"><strong>Oluşturulan API adresi</strong><code><?=$base?>/api/v1/apps/<?=h($edit['slug'])?></code><strong>Privacy ve Terms adresleri (metin eklenince aktif olur)</strong><code><?=$base?>/privacy/<?=h($edit['slug'])?></code><code><?=$base?>/terms/<?=h($edit['slug'])?></code></div><?php endif;?>
 </div></section><?php endif;?>
-<footer class="hint">MobilProf App Management · Public read-only API · Admin-only app editing</footer></div></main><script src="assets/admin.js" defer></script></body></html>
+<footer class="hint">MobilProf App Management · Public read-only API · Admin-only app editing</footer></div></main></div><script src="assets/admin.js" defer></script></body></html>
