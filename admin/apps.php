@@ -23,10 +23,28 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS apps (
  slug VARCHAR(160) NOT NULL, package_name VARCHAR(255) NOT NULL,
  version_name VARCHAR(50) NOT NULL DEFAULT '1.0.0', version_code BIGINT UNSIGNED NOT NULL DEFAULT 1,
  icon_path VARCHAR(500) NULL, email VARCHAR(254) NOT NULL,
+ play_store_url VARCHAR(500) NULL, admob_app_id VARCHAR(100) NULL,
+ admob_banner_id VARCHAR(150) NULL, admob_interstitial_id VARCHAR(150) NULL,
+ admob_rewarded_id VARCHAR(150) NULL, admob_native_id VARCHAR(150) NULL,
+ admob_app_open_id VARCHAR(150) NULL,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
  PRIMARY KEY (id), UNIQUE KEY uq_apps_slug (slug), UNIQUE KEY uq_apps_package (package_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+$optionalColumns = [
+ 'play_store_url' => 'VARCHAR(500) NULL',
+ 'admob_app_id' => 'VARCHAR(100) NULL',
+ 'admob_banner_id' => 'VARCHAR(150) NULL',
+ 'admob_interstitial_id' => 'VARCHAR(150) NULL',
+ 'admob_rewarded_id' => 'VARCHAR(150) NULL',
+ 'admob_native_id' => 'VARCHAR(150) NULL',
+ 'admob_app_open_id' => 'VARCHAR(150) NULL',
+];
+foreach ($optionalColumns as $column => $definition) {
+ if (!$pdo->query("SHOW COLUMNS FROM apps LIKE " . $pdo->quote($column))->fetch()) {
+  $pdo->exec("ALTER TABLE apps ADD COLUMN `{$column}` {$definition}");
+ }
+}
 $error=''; $message=''; $edit=null;
 if ($_SERVER['REQUEST_METHOD']==='POST') {
  if (!hash_equals($_SESSION['csrf']??'',$_POST['csrf']??'')) { http_response_code(419); exit('Oturum doğrulaması başarısız.'); }
@@ -37,10 +55,19 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    $id=(int)($_POST['id']??0); $name=trim((string)($_POST['app_name']??''));
    $package=trim((string)($_POST['package_name']??'')); $version=trim((string)($_POST['version_name']??'1.0.0'));
    $versionCode=(int)($_POST['version_code']??1); $email=trim((string)($_POST['email']??''));
+   $playStoreUrl=trim((string)($_POST['play_store_url']??''));
+   $admobAppId=trim((string)($_POST['admob_app_id']??''));
+   $admobBannerId=trim((string)($_POST['admob_banner_id']??''));
+   $admobInterstitialId=trim((string)($_POST['admob_interstitial_id']??''));
+   $admobRewardedId=trim((string)($_POST['admob_rewarded_id']??''));
+   $admobNativeId=trim((string)($_POST['admob_native_id']??''));
+   $admobAppOpenId=trim((string)($_POST['admob_app_open_id']??''));
    $privacy=trim((string)($_POST['privacy_body']??'')); $terms=trim((string)($_POST['terms_body']??''));
    if($name==='') throw new RuntimeException('Uygulama adı zorunludur.');
    if(!preg_match('/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/',$package)) throw new RuntimeException('Geçerli bir Android paket adı girin.');
    if($version===''||$versionCode<1||!filter_var($email,FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Sürüm veya e-posta bilgilerini kontrol edin.');
+   if($playStoreUrl!==''&&(!filter_var($playStoreUrl,FILTER_VALIDATE_URL)||strtolower((string)parse_url($playStoreUrl,PHP_URL_SCHEME))!=='https'||strtolower((string)parse_url($playStoreUrl,PHP_URL_HOST))!=='play.google.com')) throw new RuntimeException('Google Play bağlantısı https://play.google.com adresinden olmalıdır.');
+   foreach([$admobAppId,$admobBannerId,$admobInterstitialId,$admobRewardedId,$admobNativeId,$admobAppOpenId] as $admobValue){if(strlen($admobValue)>150)throw new RuntimeException('AdMob kimlikleri en fazla 150 karakter olabilir.');}
    $oldSlug='';$oldIcon='';
    if($id>0){$st=$pdo->prepare('SELECT slug,icon_path FROM apps WHERE id=?');$st->execute([$id]);$oldRow=$st->fetch(PDO::FETCH_ASSOC);$oldSlug=(string)($oldRow['slug']??'');$oldIcon=(string)($oldRow['icon_path']??'');if($oldSlug==='')throw new RuntimeException('Uygulama kaydı bulunamadı.');}
    $baseSlug=make_slug($name);$slug=$baseSlug;$n=2;
@@ -61,9 +88,11 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    $pdo->beginTransaction();
    if($id>0){
     if($oldSlug!==$slug){$st=$pdo->prepare('UPDATE pages SET slug=? WHERE slug=?');$st->execute([$slug,$oldSlug]);}
-    if($iconPath!==null){$st=$pdo->prepare('UPDATE apps SET app_name=?,slug=?,package_name=?,version_name=?,version_code=?,email=?,icon_path=? WHERE id=?');$st->execute([$name,$slug,$package,$version,$versionCode,$email,$iconPath,$id]);}
-    else{$st=$pdo->prepare('UPDATE apps SET app_name=?,slug=?,package_name=?,version_name=?,version_code=?,email=? WHERE id=?');$st->execute([$name,$slug,$package,$version,$versionCode,$email,$id]);}
-   }else{$st=$pdo->prepare('INSERT INTO apps(app_name,slug,package_name,version_name,version_code,email,icon_path) VALUES(?,?,?,?,?,?,?)');$st->execute([$name,$slug,$package,$version,$versionCode,$email,$iconPath]);$id=(int)$pdo->lastInsertId();}
+    $st=$pdo->prepare('UPDATE apps SET app_name=?,slug=?,package_name=?,version_name=?,version_code=?,email=?,play_store_url=?,admob_app_id=?,admob_banner_id=?,admob_interstitial_id=?,admob_rewarded_id=?,admob_native_id=?,admob_app_open_id=?'.($iconPath!==null?',icon_path=?':'').' WHERE id=?');
+    $params=[$name,$slug,$package,$version,$versionCode,$email,$playStoreUrl?:null,$admobAppId?:null,$admobBannerId?:null,$admobInterstitialId?:null,$admobRewardedId?:null,$admobNativeId?:null,$admobAppOpenId?:null];
+    if($iconPath!==null)$params[]=$iconPath;
+    $params[]=$id;$st->execute($params);
+   }else{$st=$pdo->prepare('INSERT INTO apps(app_name,slug,package_name,version_name,version_code,email,icon_path,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');$st->execute([$name,$slug,$package,$version,$versionCode,$email,$iconPath,$playStoreUrl?:null,$admobAppId?:null,$admobBannerId?:null,$admobInterstitialId?:null,$admobRewardedId?:null,$admobNativeId?:null,$admobAppOpenId?:null]);$id=(int)$pdo->lastInsertId();}
    foreach(['privacy'=>$privacy,'terms'=>$terms] as $type=>$body){
     $st=$pdo->prepare('SELECT id FROM pages WHERE page_type=? AND slug=? LIMIT 1');
     $st->execute([$type,$slug]);
@@ -80,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
      $st->execute([$name,$slug,$type,$email,$body]);
     }
    }
-   $st=$pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,email,icon_path,created_at,updated_at FROM apps WHERE id=?');$st->execute([$id]);$appData=$st->fetch(PDO::FETCH_ASSOC);
+   $st=$pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,email,icon_path,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id,created_at,updated_at FROM apps WHERE id=?');$st->execute([$id]);$appData=$st->fetch(PDO::FETCH_ASSOC);
    $dataDir=$newDir.'/data';if(!is_dir($dataDir)&&!mkdir($dataDir,0755,true)&&!is_dir($dataDir))throw new RuntimeException('Uygulama veri klasörü oluşturulamadı.');
    $json=json_encode(['app'=>$appData,'links'=>['api'=>'/api/v1/apps/'.$slug,'privacy'=>'/privacy/'.$slug,'terms'=>'/terms/'.$slug]],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
    if($json===false||file_put_contents($dataDir.'/app.json',$json,LOCK_EX)===false)throw new RuntimeException('Uygulama JSON dosyası yazılamadı.');
@@ -119,6 +148,9 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
 <form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?=h((string)($edit['id']??''))?>">
 <div class="grid"><div class="field"><label>UYGULAMA ADI</label><input id="app_name" name="app_name" required maxlength="160" placeholder="Örnek Uygulama" value="<?=h((string)($edit['app_name']??''))?>"><span class="hint">URL kısa adı uygulama adından otomatik oluşturulur.</span></div><div class="field"><label>ANDROID PAKET ADI</label><input name="package_name" required placeholder="com.company.ornekuygulama" value="<?=h((string)($edit['package_name']??''))?>"></div><div class="field"><label>SÜRÜM ADI</label><input name="version_name" required placeholder="1.0.0" value="<?=h((string)($edit['version_name']??'1.0.0'))?>"></div><div class="field"><label>VERSION CODE</label><input type="number" min="1" name="version_code" required value="<?=h((string)($edit['version_code']??1))?>"></div><div class="field"><label>İLETİŞİM E-POSTASI</label><input type="email" name="email" required value="<?=h((string)($edit['email']??'support@mobilprof.store'))?>"></div></div>
 <div class="field"><label>UYGULAMA İKONU (İSTEĞE BAĞLI · PNG / JPG / WEBP · MAKS. 3 MB)</label><input type="file" name="icon" accept="image/png,image/jpeg,image/webp"></div>
+<div class="field"><label>GOOGLE PLAY STORE LİNKİ</label><input type="url" name="play_store_url" maxlength="500" placeholder="https://play.google.com/store/apps/details?id=com.company.app" value="<?=h((string)($edit['play_store_url']??''))?>"></div>
+<div class="field"><label>ADMOB UYGULAMA KİMLİĞİ</label><input name="admob_app_id" maxlength="100" placeholder="ca-app-pub-...~..." value="<?=h((string)($edit['admob_app_id']??''))?>"></div>
+<div class="grid"><div class="field"><label>ADMOB BANNER REKLAM BİRİMİ</label><input name="admob_banner_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_banner_id']??''))?>"></div><div class="field"><label>ADMOB GEÇİŞ (INTERSTITIAL) REKLAMI</label><input name="admob_interstitial_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_interstitial_id']??''))?>"></div><div class="field"><label>ADMOB ÖDÜLLÜ (REWARDED) REKLAM</label><input name="admob_rewarded_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_rewarded_id']??''))?>"></div><div class="field"><label>ADMOB YEREL (NATIVE) REKLAM</label><input name="admob_native_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_native_id']??''))?>"></div><div class="field"><label>ADMOB UYGULAMA AÇILIŞ (APP OPEN) REKLAMI</label><input name="admob_app_open_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_app_open_id']??''))?>"></div></div>
 <div class="field"><label>PRIVACY POLICY METNİ (İSTEĞE BAĞLI)</label><textarea name="privacy_body" placeholder="İstersen daha sonra ekleyebilirsin..."><?=h((string)($edit['privacy_body']??''))?></textarea></div>
 <div class="field"><label>TERMS OF SERVICE METNİ (İSTEĞE BAĞLI)</label><textarea name="terms_body" placeholder="İstersen daha sonra ekleyebilirsin..."><?=h((string)($edit['terms_body']??''))?></textarea></div>
 <button class="btn" type="submit"><?=$edit?'Değişiklikleri kaydet':'Uygulamayı oluştur'?></button> <?php if($edit):?><a class="btn alt" href="apps.php#editor">Vazgeç</a><?php endif;?></form>
