@@ -11,7 +11,7 @@ if($method==='OPTIONS'){http_response_code(204);exit;}
 $uri=parse_url($_SERVER['REQUEST_URI']??'/',PHP_URL_PATH)?:'/';
 $path=preg_replace('#^/api/v1/?#','',$uri);
 $parts=array_values(array_filter(explode('/',trim((string)$path,'/')),'strlen'));
-if(count($parts)<2||$parts[0]!=='apps'||!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/',$parts[1])){http_response_code(404);echo json_encode(['success'=>false,'error'=>'not_found']);exit;}
+if(count($parts)<2||count($parts)>3||$parts[0]!=='apps'||!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/',$parts[1])){http_response_code(404);echo json_encode(['success'=>false,'error'=>'not_found']);exit;}
 $slug=$parts[1];$endpoint=$parts[2]??'app';
 function respond(int $status,array $data):never{http_response_code($status);echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
 try{
