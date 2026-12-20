@@ -69,6 +69,13 @@ try {
         }
     }
 
+    if ($endpoint === 'products') {
+        if ($method !== 'GET') { respond(405,['success'=>false,'error'=>'method_not_allowed']); }
+        $products = $pdo->prepare('SELECT product_id,product_name,product_type,entitlement_key,price_label,offline_enabled FROM app_billing_products WHERE app_slug=? AND is_active=1 ORDER BY id ASC');
+        $products->execute([$slug]);
+        respond(200,['success'=>true,'data'=>['app_slug'=>$slug,'products'=>$products->fetchAll(PDO::FETCH_ASSOC)]]);
+    }
+
     if ($endpoint === 'errors') {
         if ($method !== 'POST') { respond(405,['success'=>false,'error'=>'method_not_allowed']); }
         $raw = file_get_contents('php://input');
