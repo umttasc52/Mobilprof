@@ -34,11 +34,11 @@ try{
   try {
    $rate=$pdo->prepare("INSERT INTO api_error_rate_limits(app_slug,ip_hash,window_started_at,request_count) VALUES(?,?,NOW(),0) ON DUPLICATE KEY UPDATE app_slug=VALUES(app_slug)");
    $rate->execute([$slug,$ipHash]);
-   $rateCheck=$pdo->prepare('SELECT window_started_at,request_count FROM api_error_rate_limits WHERE app_slug=? AND ip_hash=? FOR UPDATE');
+   $rateCheck=$pdo->prepare('SELECT IF(window_started_at<DATE_SUB(NOW(),INTERVAL 1 MINUTE),1,0) AS expired,request_count FROM api_error_rate_limits WHERE app_slug=? AND ip_hash=? FOR UPDATE');
    $rateCheck->execute([$slug,$ipHash]);
    $rateRow=$rateCheck->fetch(PDO::FETCH_ASSOC);
    if(!$rateRow) throw new RuntimeException('Rate-limit row could not be locked.');
-   $expired=strtotime((string)$rateRow['window_started_at']) < time()-60;
+   $expired=(int)$rateRow['expired']===1;
    $count=$expired?1:(int)$rateRow['request_count']+1;
    $update=$pdo->prepare('UPDATE api_error_rate_limits SET window_started_at=IF(?,NOW(),window_started_at),request_count=? WHERE app_slug=? AND ip_hash=?');
    $update->execute([$expired?1:0,$count,$slug,$ipHash]);
