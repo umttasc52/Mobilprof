@@ -87,7 +87,15 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    if($iconPath===null&&$oldIcon!==''&&strpos($oldIcon,'/applications/')===0&&$oldSlug!==$slug){$oldFile=dirname(__DIR__).$oldIcon;$oldExt=strtolower(pathinfo($oldFile,PATHINFO_EXTENSION));if(is_file($oldFile)&&in_array($oldExt,['png','jpg','webp'],true)){if(!copy($oldFile,$newDir.'/icon.'.$oldExt))throw new RuntimeException('Mevcut ikon yeni klasöre kopyalanamadı.');$iconPath='/applications/'.$slug.'/icon.'.$oldExt;}}
    $pdo->beginTransaction();
    if($id>0){
-    if($oldSlug!==$slug){$st=$pdo->prepare('UPDATE pages SET slug=? WHERE slug=?');$st->execute([$slug,$oldSlug]);}
+    if($oldSlug!==$slug){
+     $st=$pdo->prepare('UPDATE pages SET slug=? WHERE slug=?');$st->execute([$slug,$oldSlug]);
+     // Keep the app's monitoring history attached to its renamed slug.
+     $st=$pdo->prepare('UPDATE app_errors SET app_slug=? WHERE app_slug=?');$st->execute([$slug,$oldSlug]);
+     // Merge any legacy rate-limit rows without violating the composite primary key.
+     $st=$pdo->prepare('INSERT INTO api_error_rate_limits(app_slug,ip_hash,window_started_at,request_count) SELECT ?,ip_hash,window_started_at,request_count FROM api_error_rate_limits WHERE app_slug=? ON DUPLICATE KEY UPDATE window_started_at=GREATEST(window_started_at,VALUES(window_started_at)),request_count=GREATEST(request_count,VALUES(request_count))');
+     $st->execute([$slug,$oldSlug]);
+     $st=$pdo->prepare('DELETE FROM api_error_rate_limits WHERE app_slug=?');$st->execute([$oldSlug]);
+    }
     $st=$pdo->prepare('UPDATE apps SET app_name=?,slug=?,package_name=?,version_name=?,version_code=?,email=?,play_store_url=?,admob_app_id=?,admob_banner_id=?,admob_interstitial_id=?,admob_rewarded_id=?,admob_native_id=?,admob_app_open_id=?'.($iconPath!==null?',icon_path=?':'').' WHERE id=?');
     $params=[$name,$slug,$package,$version,$versionCode,$email,$playStoreUrl?:null,$admobAppId?:null,$admobBannerId?:null,$admobInterstitialId?:null,$admobRewardedId?:null,$admobNativeId?:null,$admobAppOpenId?:null];
     if($iconPath!==null)$params[]=$iconPath;
@@ -117,7 +125,20 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    $pdo->commit();header('Location: apps.php?saved=1');exit;
   }elseif($action==='delete'){
    $id=(int)($_POST['id']??0);$st=$pdo->prepare('SELECT slug FROM apps WHERE id=?');$st->execute([$id]);$slug=(string)$st->fetchColumn();
-   if($slug!==''){$pdo->beginTransaction();$st=$pdo->prepare('DELETE FROM pages WHERE slug=?');$st->execute([$slug]);$st=$pdo->prepare('DELETE FROM apps WHERE id=?');$st->execute([$id]);$pdo->commit();$folder=dirname(__DIR__).'/applications/'.$slug;if(is_dir($folder)){ $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($folder,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);foreach($it as $file){$file->isDir()?@rmdir($file->getPathname()):@unlink($file->getPathname());}@rmdir($folder);}}
+   if($slug!==''){
+    $pdo->beginTransaction();
+    $st=$pdo->prepare('DELETE FROM pages WHERE slug=?');$st->execute([$slug]);
+    $st=$pdo->prepare('DELETE FROM app_errors WHERE app_slug=?');$st->execute([$slug]);
+    $st=$pdo->prepare('DELETE FROM api_error_rate_limits WHERE app_slug=?');$st->execute([$slug]);
+    $st=$pdo->prepare('DELETE FROM apps WHERE id=?');$st->execute([$id]);
+    $pdo->commit();
+    $folder=dirname(__DIR__).'/applications/'.$slug;
+    if(is_dir($folder)){
+     $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($folder,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);
+     foreach($it as $file){$file->isDir()?@rmdir($file->getPathname()):@unlink($file->getPathname());}
+     @rmdir($folder);
+    }
+   }
    header('Location: apps.php?deleted=1');exit;
   }
  }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e instanceof PDOException&&(string)$e->getCode()==='23000'?'Bu paket adı zaten kullanılıyor.':$e->getMessage();}
