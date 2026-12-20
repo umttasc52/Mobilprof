@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
-session_start();
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off','httponly'=>true,'samesite'=>'Strict']);
+    session_start();
+}
 require_once dirname(__DIR__, 2) . '/config/database.php';
 function h(string $v): string { return htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function csrf(): string { if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32)); return $_SESSION['csrf']; }
@@ -87,10 +92,20 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     else{$st=$pdo->prepare('UPDATE apps SET app_name=?,slug=?,package_name=?,version_name=?,version_code=?,email=? WHERE id=?');$st->execute([$name,$slug,$package,$version,$versionCode,$email,$id]);}
    }else{$st=$pdo->prepare('INSERT INTO apps(app_name,slug,package_name,version_name,version_code,email,icon_path) VALUES(?,?,?,?,?,?,?)');$st->execute([$name,$slug,$package,$version,$versionCode,$email,$iconPath]);$id=(int)$pdo->lastInsertId();}
    foreach(['privacy'=>$privacy,'terms'=>$terms] as $type=>$body){
-    if($body==='')continue;
-    $st=$pdo->prepare('SELECT id FROM pages WHERE page_type=? AND slug=? LIMIT 1');$st->execute([$type,$slug]);$pageId=(int)($st->fetchColumn()?:0);
-    if($pageId){$st=$pdo->prepare('UPDATE pages SET app_name=?,email=?,body=? WHERE id=?');$st->execute([$name,$email,$body,$pageId]);}
-    else{$st=$pdo->prepare('INSERT INTO pages(app_name,slug,page_type,email,body) VALUES(?,?,?,?,?)');$st->execute([$name,$slug,$type,$email,$body]);}
+    $st=$pdo->prepare('SELECT id FROM pages WHERE page_type=? AND slug=? LIMIT 1');
+    $st->execute([$type,$slug]);
+    $pageId=(int)($st->fetchColumn()?:0);
+    if($body===''){
+     if($pageId){$st=$pdo->prepare('DELETE FROM pages WHERE id=?');$st->execute([$pageId]);}
+     continue;
+    }
+    if($pageId){
+     $st=$pdo->prepare('UPDATE pages SET app_name=?,email=?,body=? WHERE id=?');
+     $st->execute([$name,$email,$body,$pageId]);
+    }else{
+     $st=$pdo->prepare('INSERT INTO pages(app_name,slug,page_type,email,body) VALUES(?,?,?,?,?)');
+     $st->execute([$name,$slug,$type,$email,$body]);
+    }
    }
    $st=$pdo->prepare("INSERT INTO app_settings(app_id,latest_version_name,latest_version_code,minimum_version_code,update_url,force_update,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,support_email,fcm_project_id,notification_topic) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE latest_version_name=VALUES(latest_version_name),latest_version_code=VALUES(latest_version_code),minimum_version_code=VALUES(minimum_version_code),update_url=VALUES(update_url),force_update=VALUES(force_update),admob_app_id=VALUES(admob_app_id),admob_banner_id=VALUES(admob_banner_id),admob_interstitial_id=VALUES(admob_interstitial_id),admob_rewarded_id=VALUES(admob_rewarded_id),support_email=VALUES(support_email),fcm_project_id=VALUES(fcm_project_id),notification_topic=VALUES(notification_topic)");
    $st->execute([$id,$latestVersion,$latestCode,$minimumCode,$updateUrl,(int)isset($_POST['force_update']),$admobApp,$admobBanner,$admobInterstitial,$admobRewarded,$supportEmail,$fcmProject,$fcmTopic]);
