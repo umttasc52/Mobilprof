@@ -178,3 +178,14 @@ CREATE TABLE IF NOT EXISTS app_api_credentials (
   UNIQUE KEY uq_app_api_public_key (public_key),
   KEY idx_app_api_credentials_slug (app_slug, is_active)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Purchase type metadata used by the reusable multi-product verifier.
+SET @schema_name = DATABASE();
+SET @sql = (SELECT IF(COUNT(*)=0,'ALTER TABLE app_purchases ADD COLUMN product_type VARCHAR(24) NOT NULL DEFAULT ''inapp''','SELECT 1') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=@schema_name AND TABLE_NAME='app_purchases' AND COLUMN_NAME='product_type');
+PREPARE mobilprof_stmt FROM @sql; EXECUTE mobilprof_stmt; DEALLOCATE PREPARE mobilprof_stmt;
+SET @sql = (SELECT IF(COUNT(*)=0,'ALTER TABLE app_purchases ADD COLUMN entitlement_key VARCHAR(100) NULL','SELECT 1') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=@schema_name AND TABLE_NAME='app_purchases' AND COLUMN_NAME='entitlement_key');
+PREPARE mobilprof_stmt FROM @sql; EXECUTE mobilprof_stmt; DEALLOCATE PREPARE mobilprof_stmt;
+SET @sql = (SELECT IF(COUNT(*)=0,'ALTER TABLE app_purchases ADD COLUMN expires_at DATETIME NULL','SELECT 1') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=@schema_name AND TABLE_NAME='app_purchases' AND COLUMN_NAME='expires_at');
+PREPARE mobilprof_stmt FROM @sql; EXECUTE mobilprof_stmt; DEALLOCATE PREPARE mobilprof_stmt;
+SET @sql = (SELECT IF(COUNT(*)=0,'ALTER TABLE app_purchases ADD COLUMN consumed_at DATETIME NULL','SELECT 1') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=@schema_name AND TABLE_NAME='app_purchases' AND COLUMN_NAME='consumed_at');
+PREPARE mobilprof_stmt FROM @sql; EXECUTE mobilprof_stmt; DEALLOCATE PREPARE mobilprof_stmt;
