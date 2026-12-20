@@ -137,7 +137,7 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
 <div class="field"><label>PRIVACY POLICY METNİ (İSTEĞE BAĞLI)</label><textarea name="privacy_body" placeholder="İstersen daha sonra ekleyebilirsin..."><?=h((string)($edit['privacy_body']??''))?></textarea></div>
 <div class="field"><label>TERMS OF SERVICE METNİ (İSTEĞE BAĞLI)</label><textarea name="terms_body" placeholder="İstersen daha sonra ekleyebilirsin..."><?=h((string)($edit['terms_body']??''))?></textarea></div>
 <h3 class="section-title">Sürüm yönetimi</h3><div class="grid">
-<div class="field"><label>İZİN VERİLEN EN DÜŞÜK VERSION CODE</label><input type="number" min="1" name="minimum_version_code" required value="<?=h((string)($edit['minimum_version_code']??1))?>"></div>
+<input type="hidden" name="minimum_version_code" value="<?=h((string)($edit['minimum_version_code']??1))?>">
 <div class="field"><label>GÜNCELLEME / PLAY STORE URL'Sİ</label><input type="url" name="update_url" value="<?=h((string)($edit['update_url']??''))?>" placeholder="https://play.google.com/store/apps/details?id=..."></div></div>
 <label class="check"><input type="checkbox" name="force_update" value="1" <?=!empty($edit['force_update'])?'checked':''?>> Minimum sürümün altındaki kullanıcılar için zorunlu güncelleme</label>
 <h3 class="section-title">AdMob reklam kimlikleri</h3><div class="grid">
