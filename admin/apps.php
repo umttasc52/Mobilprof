@@ -131,9 +131,14 @@ if(isset($_GET['deleted']))$message='Uygulama ve ilişkili politika kayıtları 
 $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||$edit!==null);$base='https://mobilprof.store';
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Uygulama Yönetimi | MobilProf</title>
 <link rel="stylesheet" href="assets/admin.css"></head><body><main class="main apps-main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><div class="crumb">MobilProf <span style="color:#53617a">/</span> <strong>Uygulamalar</strong></div></div><div class="top-actions">
-<button class="cache-refresh" type="button" id="clearCssCache" title="Güncel CSS dosyasını önbellekten bağımsız yükle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/></svg><span>CSS önbelleğini temizle</span></button>
-<div class="profile"><div class="avatar">A</div><div class="profile-text"><strong>Yönetici</strong><small>Admin hesabı</small></div></div>
-<form class="top-logout" method="post"><input type="hidden" name="csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="logout"><button class="logout-btn" type="submit" title="Oturumu kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span>Oturumu kapat</span></button></form>
+<div class="admin-menu-wrap">
+<button class="profile profile-trigger" id="adminMenuToggle" type="button" aria-expanded="false" aria-controls="adminDropdown" aria-haspopup="true">
+<span class="avatar">A</span><span class="profile-text"><strong>Yönetici</strong><small>Admin hesabı</small></span><svg class="profile-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+</button>
+<div class="admin-dropdown" id="adminDropdown" hidden>
+<button class="dropdown-action" type="button" id="clearCssCache"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/></svg><span>CSS önbelleğini yenile</span></button>
+<form class="top-logout" method="post"><input type="hidden" name="csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="logout"><button class="dropdown-action logout-action" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span>Oturumu kapat</span></button></form>
+</div></div>
 </div></header><div class="content">
 <?php if($error):?><div class="notice err"><?=h($error)?></div><?php elseif($message):?><div class="notice"><?=h($message)?></div><?php endif;?>
 <section class="panel"><div class="head"><h1>Uygulamalar</h1><p>Uygulama ekle; kısa URL ve API adresi otomatik oluşturulsun.</p></div><div class="body">
