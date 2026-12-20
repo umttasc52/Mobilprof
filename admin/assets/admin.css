@@ -249,3 +249,15 @@
  .app-edit-btn{grid-column:1/-1;width:100%}
  .app-card-meta{grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* Separate copy controls for app endpoints */
+.app-links-card .copy-link-list{display:grid;gap:10px;margin-top:14px}
+.app-links-card .copy-link-item{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #2c3a52;border-radius:11px;background:#0b1423}
+.app-links-card .copy-link-info{display:grid;gap:5px;min-width:0;flex:1}
+.app-links-card .copy-link-info>span{color:#aebbd0;font-size:10px;font-weight:800;letter-spacing:.45px}
+.app-links-card .copy-link-info code{display:block;padding:0;border:0;background:transparent;color:#9ee2c4;font-size:10px;line-height:1.5;overflow-wrap:anywhere;word-break:break-word}
+.app-links-card .copy-link-btn{flex:0 0 auto;min-width:70px;padding:8px 10px;border:1px solid #514b88;border-radius:8px;background:#292647;color:#e5e0ff;font-size:10px;font-weight:800;cursor:pointer}
+.app-links-card .copy-link-btn:hover{background:#38325f}
+.app-links-card .copy-link-btn.is-copied{border-color:#286c54;background:#173a30;color:#a8f0d1}
+@media(max-width:390px){.app-links-card .copy-link-item{align-items:flex-start}.app-links-card .copy-link-btn{min-width:65px;padding:8px 7px}}

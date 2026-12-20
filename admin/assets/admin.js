@@ -81,4 +81,38 @@
       link.classList.add('active');
     });
   });
+
+  // Copy individual application endpoints from the editor sidebar.
+  document.querySelectorAll('[data-copy]').forEach(button => {
+    button.addEventListener('click', async () => {
+      const value = button.getAttribute('data-copy') || '';
+      if (!value) return;
+      const original = button.textContent;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(value);
+        } else {
+          const field = document.createElement('textarea');
+          field.value = value;
+          field.setAttribute('readonly', '');
+          field.style.position = 'fixed';
+          field.style.opacity = '0';
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand('copy');
+          field.remove();
+          if (!copied) throw new Error('Kopyalama başarısız');
+        }
+        button.textContent = 'Kopyalandı';
+        button.classList.add('is-copied');
+      } catch (error) {
+        button.textContent = 'Kopyalanamadı';
+      }
+      window.setTimeout(() => {
+        button.textContent = original;
+        button.classList.remove('is-copied');
+      }, 1800);
+    });
+  });
+
 })();
