@@ -122,7 +122,9 @@ try {
             try {
                 verifyGooglePlayConfiguredProduct($pdo,$app,['purchase_token'=>$token,'package_name'=>$package,'product_id'=>$product]);
             } catch (InvalidArgumentException $inactivePurchase) {
-                if (is_array($subscription) && in_array($noticeType,[3,5,10,12,13,17],true)) {
+                $terminalOneTime = is_array($oneTime) && $noticeType === 2;
+                $terminalSubscription = is_array($subscription) && in_array($noticeType,[3,5,10,12,13,17],true);
+                if ($terminalOneTime || $terminalSubscription) {
                     $revoke=$pdo->prepare("UPDATE app_purchases SET purchase_state='REVOKED',revoked_at=COALESCE(revoked_at,NOW()),last_checked_at=NOW() WHERE app_slug=? AND package_name=? AND product_id=? AND purchase_token_hash=?");
                     $revoke->execute([$app['slug'],$package,$product,hash('sha256',$token)]);
                 }
