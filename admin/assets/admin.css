@@ -389,3 +389,6 @@ tr:last-child td { border-bottom: 0; }
   .error-stat:last-child { grid-column: 1 / -1; }
   .error-log-head { align-items: flex-start; flex-direction: column; }
 }
+
+/* Billing administration fields */
+.editor-accordion-body input[type=checkbox]{width:18px;height:18px;vertical-align:middle;margin-right:8px;accent-color:var(--accent,#62c8e8)}
