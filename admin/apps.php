@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     $name=trim((string)($_POST['app_name']??''));$package=trim((string)($_POST['package_name']??''));$version=trim((string)($_POST['version_name']??''));$versionCode=(int)($_POST['version_code']??0);$email=trim((string)($_POST['email']??''));$play=trim((string)($_POST['play_store_url']??''));
     if($name===''||!preg_match('/^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$/',$package)||$version===''||$versionCode<1||!filter_var($email,FILTER_VALIDATE_EMAIL))throw new RuntimeException('Temel bilgileri kontrol edin.');
     if($play!==''&&(!filter_var($play,FILTER_VALIDATE_URL)||strtolower((string)parse_url($play,PHP_URL_SCHEME))!=='https'||strtolower((string)parse_url($play,PHP_URL_HOST))!=='play.google.com'))throw new RuntimeException('Google Play bağlantısı geçersiz.');
-    $st=$pdo->prepare('UPDATE apps SET app_name=?,package_name=?,version_name=?,version_code=?,email=?,play_store_url=? WHERE id=?');$st->execute([$name,$package,$version,$versionCode,$email,$play?:null,$id]);
+    $st=$pdo->prepare('UPDATE apps SET app_name=?,package_name=?,version_name=?,version_code=?,email=?,play_store_url=? WHERE id=?');$st->execute([$name,$package,$version,$versionCode,$email,$play?:null,$id]);$st=$pdo->prepare('UPDATE pages SET app_name=?,email=? WHERE slug=?');$st->execute([$name,$email,$slug]);
     if(!empty($_FILES['icon']['name'])){
      if($_FILES['icon']['error']!==UPLOAD_ERR_OK||$_FILES['icon']['size']>3*1024*1024)throw new RuntimeException('İkon yüklenemedi. Maksimum boyut 3 MB.');
      $mime=(new finfo(FILEINFO_MIME_TYPE))->file($_FILES['icon']['tmp_name']);$ext=['image/png'=>'png','image/jpeg'=>'jpg','image/webp'=>'webp'];
