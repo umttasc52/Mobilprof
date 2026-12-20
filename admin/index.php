@@ -15,7 +15,7 @@ function verify_csrf(): void {
 }
 function logged_in(): bool { return isset($_SESSION['admin_id']); }
 
-$error = ''; $message = ''; $fatal = null; $adminCount = 0; $pages = [];
+$error = ''; $message = ''; $fatal = null; $adminCount = 0;
 try {
     $pdo = db();
     $adminCount = (int)$pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
@@ -59,15 +59,11 @@ try {
         }
     }
 
-    $pages = logged_in() ? $pdo->query('SELECT * FROM pages ORDER BY updated_at DESC')->fetchAll() : [];
 } catch (Throwable $e) {
     http_response_code(500);
     $fatal = 'Veritabanı bağlantısı kurulamadı. Sunucudaki config/database.php ve SQL tablolarını kontrol edin.';
 }
 
-$totalPages = count($pages);
-$privacyCount = count(array_filter($pages, static fn($p) => ($p['page_type'] ?? '') === 'privacy'));
-$termsCount = count(array_filter($pages, static fn($p) => ($p['page_type'] ?? '') === 'terms'));
 ?><!doctype html>
 <html lang="tr">
 <head>
@@ -98,14 +94,10 @@ $termsCount = count(array_filter($pages, static fn($p) => ($p['page_type'] ?? ''
 <div class="nav-label">ÇALIŞMA ALANI</div>
 <nav class="nav">
 <a class="active" href="#dashboard" data-nav><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>Genel Bakış</a>
-<a href="#pages" data-nav><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v6h5M10 13h6M10 17h6"/></svg>Yayınlanan Sayfalar</a>
 <a href="apps.php?view=add#editor"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Uygulama Ekle</a>
 <a href="apps.php?view=list"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Uygulamalar</a>
-<a href="services.php"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a8 8 0 0 0 0-6l1.2-1.1-1.4-2.4-1.7.6a8 8 0 0 0-1.7-1L15.5 3h-3l-.3 2.1a8 8 0 0 0-1.7 1l-1.7-.6-1.4 2.4L8.6 9a8 8 0 0 0 0 6l-1.2 1.1 1.4 2.4 1.7-.6a8 8 0 0 0 1.7 1l.3 2.1h3l.3-2.1a8 8 0 0 0 1.7-1l1.7.6 1.4-2.4z"/></svg>Servis Ayarları</a>
 </nav>
-<div class="nav-label" style="margin-top:25px">SİSTEM</div>
 <nav class="nav">
-<a href="#system" data-nav><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4L5.1 15a8 8 0 0 1 0-2l-1.2-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1L9 7.3h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.2 1.1a8 8 0 0 1 0 2Z"/></svg>Sistem Durumu</a>
 <a href="?logout=1"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>Oturumu Kapat</a>
 </nav>
 <div class="sidebar-bottom"><div class="side-status"><div class="status-line"><span class="dot"></span> Sistem aktif</div><p>Veritabanı bağlantısı kuruldu.</p></div></div>
@@ -115,16 +107,6 @@ $termsCount = count(array_filter($pages, static fn($p) => ($p['page_type'] ?? ''
 <div class="content" id="dashboard">
 <div class="page-heading"><div><div class="eyebrow">YÖNETİM MERKEZİ</div><h1>Genel Bakış</h1><p>MobilProf uygulama ve yayın yönetimi.</p></div></div>
 <?php if ($error): ?><div class="notice err"><?=h($error)?></div><?php elseif ($message): ?><div class="notice"><?=h($message)?></div><?php endif; ?>
-<div class="stats">
-<div class="stat"><div class="stat-top">Toplam yayın <span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v6h5M10 13h6M10 17h6"/></svg></span></div><div class="stat-value"><?=number_format($totalPages)?></div><div class="stat-note">Veritabanındaki içerik sayısı</div></div>
-<div class="stat"><div class="stat-top">Gizlilik politikası <span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span></div><div class="stat-value"><?=number_format($privacyCount)?></div><div class="stat-note">Privacy Policy sayfaları</div></div>
-<div class="stat"><div class="stat-top">Kullanım koşulları <span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span></div><div class="stat-value"><?=number_format($termsCount)?></div><div class="stat-note">Terms of Use sayfaları</div></div>
-</div>
-<section class="panel" id="pages"><div class="panel-head"><div><h2>Yayınlanan içerikler</h2><p>Uygulama politikaları ve koşul sayfaları</p></div></div>
-<?php if (!$pages): ?><div class="empty"><div class="empty-mark"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v6h5"/></svg></div><strong>Henüz içerik eklenmemiş</strong>İlk sayfanı oluşturarak başlayabilirsin.</div>
-<?php else: ?><div class="table-wrap"><table><thead><tr><th>UYGULAMA</th><th>TÜR</th><th>URL KISA ADI</th><th>SON GÜNCELLEME</th><th>İŞLEMLER</th></tr></thead><tbody>
-<?php foreach ($pages as $p): $slugPath = ($p['page_type'] === 'terms' ? 'terms/' : 'privacy/') . $p['slug']; ?><tr><td><div class="app-cell"><div class="app-icon"><?=h(strtoupper(substr((string)$p['app_name'],0,1)))?></div><div><strong><?=h($p['app_name'])?></strong><small><?=h($p['email'])?></small></div></div></td><td><span class="pill <?=$p['page_type']==='terms'?'terms':'privacy'?>"><?=$p['page_type']==='terms'?'KULLANIM KOŞULLARI':'GİZLİLİK'?></span></td><td><a class="url" href="/<?=h($slugPath)?>" target="_blank" rel="noopener">/<?=h($slugPath)?></a></td><td><?=h(date('d.m.Y',strtotime((string)$p['updated_at'])))?></td><td><span class="hint">Uygulama Yönetimi bölümünden düzenlenir</span></td></tr><?php endforeach; ?>
-</tbody></table></div><?php endif; ?></section>
 <section class="panel" id="system"><div class="panel-head"><div><h2>Sistem durumu</h2><p>Yönetim panelinin temel servisleri</p></div><span class="pill privacy">ÇALIŞIYOR</span></div><div class="panel-body" style="display:flex;gap:25px;flex-wrap:wrap"><div><div class="status-line"><span class="dot"></span> MySQL bağlantısı</div><div class="hint" style="margin:5px 0 0 15px">PDO üzerinden aktif</div></div><div><div class="status-line"><span class="dot"></span> Yönetici oturumu</div><div class="hint" style="margin:5px 0 0 15px">Oturum açık</div></div><div><div class="status-line"><span class="dot"></span> İçerik servisi</div><div class="hint" style="margin:5px 0 0 15px">SQL kayıtları erişilebilir</div></div></div></section>
 <footer class="footer"><span>© <?=date('Y')?> MobilProf Yönetim Paneli</span><span>Güvenli içerik yönetimi</span></footer>
 </div></main></div>
