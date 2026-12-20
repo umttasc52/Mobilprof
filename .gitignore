@@ -1,0 +1,8 @@
+# Local secrets and environment configuration
+/config/
+.env
+.env.*
+/admin/data/config.json
+*.log
+/vendor/
+/node_modules/
