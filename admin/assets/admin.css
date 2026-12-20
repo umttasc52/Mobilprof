@@ -407,7 +407,7 @@ tr:last-child td { border-bottom: 0; }
 .billing-table-panel .head span{color:var(--muted);font-size:11px}
 .billing-table-wrap{overflow:auto}
 .billing-table{width:100%;border-collapse:collapse;min-width:680px}
-.billing-table th,.billing-table td{padding:13px 15px;border-top:1px solid var(--border);text-align:left;font-size:12px;color:var(--text);vertical-align:middle}
+.billing-table th,.billing-table td{padding:13px 15px;border-top:1px solid var(--line);text-align:left;font-size:12px;color:var(--text);vertical-align:middle}
 .billing-table th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.45px}
 .billing-table td small{display:block;margin-top:5px;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
 .billing-status{display:inline-flex;padding:5px 8px;border-radius:7px;font-size:10px;font-weight:750;background:#173c30;color:#91e2bd}
