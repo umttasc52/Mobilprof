@@ -17,10 +17,10 @@ function respond(int $status,array $data):never{http_response_code($status);echo
 try{
  $pdo=db();
  require_once __DIR__.'/includes/google_play_billing.php';
- $st=$pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,email,icon_path,updated_at,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id,billing_product_id FROM apps WHERE slug=? LIMIT 1');
+ $st=$pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,email,icon_path,updated_at,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id,billing_product_id,billing_enabled,billing_product_name,billing_price_label,billing_offline_enabled FROM apps WHERE slug=? LIMIT 1');
  $st->execute([$slug]);$row=$st->fetch(PDO::FETCH_ASSOC);
  if(!$row)respond(404,['success'=>false,'error'=>'app_not_found']);
- if($endpoint==='purchase'){
+ if(in_array($endpoint,['purchase','restore'],true)){
   if($method!=='POST')respond(405,['success'=>false,'error'=>'method_not_allowed']);
   $raw=file_get_contents('php://input');
   if(strlen((string)$raw)>8192)respond(413,['success'=>false,'error'=>'payload_too_large']);
@@ -47,6 +47,7 @@ try{
   }
   if($count>20)respond(429,['success'=>false,'error'=>'rate_limited','retry_after'=>60]);
   try {
+   if((int)($row['billing_enabled']??0)!==1)respond(403,['success'=>false,'error'=>'billing_disabled']);
    $result=verifyGooglePlayLifetimePurchase($pdo,$row,$input);
    respond(200,['success'=>true,'data'=>$result]);
   } catch(InvalidArgumentException $e) {
@@ -100,7 +101,7 @@ try{
  }
  if($method!=='GET')respond(405,['success'=>false,'error'=>'method_not_allowed']);
  $base='https://mobilprof.store';
- $app=['app_name'=>$row['app_name'],'slug'=>$row['slug'],'package_name'=>$row['package_name'],'version_name'=>$row['version_name'],'version_code'=>(int)$row['version_code'],'email'=>$row['email'],'icon_url'=>!empty($row['icon_path'])?'https://mobilprof.store'.(str_starts_with((string)$row['icon_path'],'/')?'':'/').$row['icon_path']:null,'updated_at'=>$row['updated_at'],'play_store_url'=>$row['play_store_url'],'billing'=>['product_id'=>$row['billing_product_id']?:'skystack_no_ads'],'admob'=>['app_id'=>$row['admob_app_id'],'banner_id'=>$row['admob_banner_id'],'interstitial_id'=>$row['admob_interstitial_id'],'rewarded_id'=>$row['admob_rewarded_id'],'native_id'=>$row['admob_native_id'],'app_open_id'=>$row['admob_app_open_id']],'privacy_url'=>$base.'/privacy/'.rawurlencode($slug),'terms_url'=>$base.'/terms/'.rawurlencode($slug),'api_url'=>$base.'/api/v1/apps/'.rawurlencode($slug)];
+ $app=['app_name'=>$row['app_name'],'slug'=>$row['slug'],'package_name'=>$row['package_name'],'version_name'=>$row['version_name'],'version_code'=>(int)$row['version_code'],'email'=>$row['email'],'icon_url'=>!empty($row['icon_path'])?'https://mobilprof.store'.(str_starts_with((string)$row['icon_path'],'/')?'':'/').$row['icon_path']:null,'updated_at'=>$row['updated_at'],'play_store_url'=>$row['play_store_url'],'billing'=>['enabled'=>(bool)($row['billing_enabled']??false),'product_id'=>$row['billing_product_id']?:'skystack_no_ads','product_name'=>$row['billing_product_name']?:'Reklamsız Sürüm','price_label'=>$row['billing_price_label']?:null,'type'=>'inapp','lifetime'=>true,'offline_enabled'=>(bool)($row['billing_offline_enabled']??true)],'admob'=>['app_id'=>$row['admob_app_id'],'banner_id'=>$row['admob_banner_id'],'interstitial_id'=>$row['admob_interstitial_id'],'rewarded_id'=>$row['admob_rewarded_id'],'native_id'=>$row['admob_native_id'],'app_open_id'=>$row['admob_app_open_id']],'privacy_url'=>$base.'/privacy/'.rawurlencode($slug),'terms_url'=>$base.'/terms/'.rawurlencode($slug),'api_url'=>$base.'/api/v1/apps/'.rawurlencode($slug)];
  if(count($parts)===2)respond(200,['success'=>true,'data'=>['app'=>$app,'links'=>['privacy'=>$app['privacy_url'],'terms'=>$app['terms_url']]]]);
  if(count($parts)===3&&in_array($endpoint,['privacy','terms'],true)){
   $st=$pdo->prepare('SELECT body,email,updated_at FROM pages WHERE slug=? AND page_type=? LIMIT 1');$st->execute([$slug,$endpoint]);$page=$st->fetch(PDO::FETCH_ASSOC);
