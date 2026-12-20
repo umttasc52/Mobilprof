@@ -54,3 +54,20 @@
 
 /* Apps page uses the main admin header without a separate sidebar. */
 .apps-main{margin-left:0}
+
+/* Admin profile dropdown */
+.admin-menu-wrap{position:relative}
+.profile-trigger{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;text-align:left;padding:5px 8px 5px 12px;border-radius:12px}
+.profile-trigger:hover,.profile-trigger[aria-expanded="true"]{background:var(--surface2)}
+.profile-chevron{width:15px;height:15px;stroke:var(--muted);fill:none;stroke-width:2;transition:transform .18s}
+.profile-trigger[aria-expanded="true"] .profile-chevron{transform:rotate(180deg)}
+.admin-dropdown{position:absolute;right:0;top:calc(100% + 10px);width:225px;padding:7px;border:1px solid var(--line);border-radius:13px;background:#121a2b;box-shadow:0 18px 45px #0008;z-index:50}
+.admin-dropdown[hidden]{display:none}
+.admin-dropdown .top-logout{margin:4px 0 0;padding-top:4px;border-top:1px solid var(--line)}
+.dropdown-action{width:100%;display:flex;align-items:center;gap:10px;padding:11px 10px;border:0;border-radius:9px;background:transparent;color:#dce5f6;font-size:12px;font-weight:650;text-align:left;cursor:pointer}
+.dropdown-action:hover{background:#202c42}
+.dropdown-action svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dropdown-action:disabled{opacity:.65;cursor:wait}
+.logout-action{color:#ffb5c3}
+.logout-action:hover{background:#39212d}
+@media(max-width:760px){.profile-trigger{display:flex;padding:4px 7px}.profile-trigger .profile-text{display:block}.profile-trigger .avatar{display:grid}.profile-chevron{display:block}.admin-dropdown{right:0}}
