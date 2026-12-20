@@ -17,6 +17,7 @@ function respond(int $status,array $data):never{http_response_code($status);echo
 try{
  $pdo=db();
  $pdo->exec("CREATE TABLE IF NOT EXISTS app_errors (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, app_slug VARCHAR(160) NOT NULL, level VARCHAR(12) NOT NULL DEFAULT 'error', message VARCHAR(4000) NOT NULL, stack TEXT NULL, source VARCHAR(100) NULL, app_version VARCHAR(50) NULL, device VARCHAR(180) NULL, is_read TINYINT(1) NOT NULL DEFAULT 0, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(id), KEY idx_app_errors_slug_created(app_slug,created_at), KEY idx_app_errors_read(app_slug,is_read)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+ $pdo->exec("CREATE TABLE IF NOT EXISTS api_error_rate_limits (app_slug VARCHAR(160) NOT NULL, ip_hash CHAR(64) NOT NULL, window_started_at DATETIME NOT NULL, request_count SMALLINT UNSIGNED NOT NULL DEFAULT 1, PRIMARY KEY(app_slug,ip_hash), KEY idx_api_error_rate_window(window_started_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
  $st=$pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,email,updated_at,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id FROM apps WHERE slug=? LIMIT 1');
  $st->execute([$slug]);$row=$st->fetch(PDO::FETCH_ASSOC);
  if(!$row)respond(404,['success'=>false,'error'=>'app_not_found']);
@@ -27,6 +28,14 @@ try{
   $input=json_decode((string)$raw,true);
   if(!is_array($input))respond(400,['success'=>false,'error'=>'invalid_json']);
   if(!hash_equals((string)$row['package_name'],trim((string)($input['package_name']??''))))respond(403,['success'=>false,'error'=>'package_mismatch']);
+  // Package names identify apps; they are not authentication secrets.
+  // Limit each source IP to 60 error reports per app per rolling minute.
+  $ipHash=hash('sha256',(string)($_SERVER['REMOTE_ADDR']??'unknown'));
+  $rate=$pdo->prepare("INSERT INTO api_error_rate_limits(app_slug,ip_hash,window_started_at,request_count) VALUES(?,?,NOW(),1) ON DUPLICATE KEY UPDATE request_count=IF(window_started_at<DATE_SUB(NOW(),INTERVAL 1 MINUTE),1,request_count+1),window_started_at=IF(window_started_at<DATE_SUB(NOW(),INTERVAL 1 MINUTE),NOW(),window_started_at)");
+  $rate->execute([$slug,$ipHash]);
+  $rateCheck=$pdo->prepare('SELECT request_count FROM api_error_rate_limits WHERE app_slug=? AND ip_hash=? LIMIT 1');
+  $rateCheck->execute([$slug,$ipHash]);
+  if((int)$rateCheck->fetchColumn()>60)respond(429,['success'=>false,'error'=>'rate_limited','retry_after'=>60]);
   $level=strtolower(trim((string)($input['level']??'error')));
   if(!in_array($level,['error','warning','fatal','info'],true))$level='error';
   $message=trim((string)($input['message']??''));
