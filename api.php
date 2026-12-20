@@ -16,6 +16,7 @@ $slug=$parts[1];$endpoint=$parts[2]??'app';
 function respond(int $status,array $data):never{http_response_code($status);echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
 try{
  $pdo=db();
+ $pdo->exec("CREATE TABLE IF NOT EXISTS app_errors (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, app_slug VARCHAR(160) NOT NULL, level VARCHAR(12) NOT NULL DEFAULT 'error', message VARCHAR(4000) NOT NULL, stack TEXT NULL, source VARCHAR(100) NULL, app_version VARCHAR(50) NULL, device VARCHAR(180) NULL, is_read TINYINT(1) NOT NULL DEFAULT 0, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(id), KEY idx_app_errors_slug_created(app_slug,created_at), KEY idx_app_errors_read(app_slug,is_read)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
  $st=$pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,email,updated_at,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id FROM apps WHERE slug=? LIMIT 1');
  $st->execute([$slug]);$row=$st->fetch(PDO::FETCH_ASSOC);
  if(!$row)respond(404,['success'=>false,'error'=>'app_not_found']);
