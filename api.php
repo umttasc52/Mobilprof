@@ -47,7 +47,7 @@ try{
   }
   if($count>20)respond(429,['success'=>false,'error'=>'rate_limited','retry_after'=>60]);
   try {
-   if((int)($row['billing_enabled']??0)!==1)respond(403,['success'=>false,'error'=>'billing_disabled']);
+   if($endpoint==='purchase'&&(int)($row['billing_enabled']??0)!==1)respond(403,['success'=>false,'error'=>'billing_disabled']);
    $result=verifyGooglePlayLifetimePurchase($pdo,$row,$input);
    respond(200,['success'=>true,'data'=>$result]);
   } catch(InvalidArgumentException $e) {
