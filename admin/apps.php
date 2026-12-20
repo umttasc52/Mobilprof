@@ -114,6 +114,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
      $st=$pdo->prepare('UPDATE api_rate_limits SET app_slug=? WHERE app_slug=?');$st->execute([$slug,$oldSlug]);
      $st=$pdo->prepare('UPDATE app_purchases SET app_slug=? WHERE app_slug=?');$st->execute([$slug,$oldSlug]);
      $st=$pdo->prepare('UPDATE app_purchase_events SET app_slug=? WHERE app_slug=?');$st->execute([$slug,$oldSlug]);
+     $st=$pdo->prepare('UPDATE app_billing_products SET app_slug=? WHERE app_slug=?');$st->execute([$slug,$oldSlug]);
     }
     $st=$pdo->prepare('UPDATE apps SET app_name=?,slug=?,package_name=?,version_name=?,version_code=?,email=?,play_store_url=?,admob_app_id=?,admob_banner_id=?,admob_interstitial_id=?,admob_rewarded_id=?,admob_native_id=?,admob_app_open_id=?,billing_product_id=?,billing_enabled=?,billing_product_name=?,billing_price_label=?,billing_offline_enabled=?'.($iconPath!==null?',icon_path=?':'').' WHERE id=?');
     $params=[$name,$slug,$package,$version,$versionCode,$email,$playStoreUrl?:null,$admobAppId?:null,$admobBannerId?:null,$admobInterstitialId?:null,$admobRewardedId?:null,$admobNativeId?:null,$admobAppOpenId?:null,$billingProductId?:null,$billingEnabled,$billingProductName?:null,$billingPriceLabel?:null,$billingOfflineEnabled];
@@ -154,6 +155,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     $st=$pdo->prepare('DELETE FROM api_error_rate_limits WHERE app_slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM api_rate_limits WHERE app_slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM app_purchase_events WHERE app_slug=?');$st->execute([$slug]);
+    $st=$pdo->prepare('DELETE FROM app_billing_products WHERE app_slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM app_purchases WHERE app_slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM apps WHERE id=?');$st->execute([$id]);
     $pdo->commit();
