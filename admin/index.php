@@ -59,10 +59,6 @@ try {
         }
     }
 
-    if (logged_in() && isset($_GET['edit'])) {
-        $st = $pdo->prepare('SELECT * FROM pages WHERE id=?');
-        $st->execute([(int)$_GET['edit']]); $edit = $st->fetch() ?: null;
-    }
     $pages = logged_in() ? $pdo->query('SELECT * FROM pages ORDER BY updated_at DESC')->fetchAll() : [];
 } catch (Throwable $e) {
     http_response_code(500);
@@ -72,7 +68,6 @@ try {
 $totalPages = count($pages);
 $privacyCount = count(array_filter($pages, static fn($p) => ($p['page_type'] ?? '') === 'privacy'));
 $termsCount = count(array_filter($pages, static fn($p) => ($p['page_type'] ?? '') === 'terms'));
-$adminName = 'Yönetici';
 ?><!doctype html>
 <html lang="tr">
 <head>
