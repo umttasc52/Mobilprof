@@ -1,6 +1,6 @@
 # MobilProf App API
 
-Public policy endpoints are read-only. App creation and editing remain protected by the admin login.
+Public policy endpoints are read-only. App creation and editing remain protected by the admin login. An app's slug is permanent after creation; changing its display name does not change existing API URLs.
 
 ## Endpoints
 
@@ -22,7 +22,7 @@ Or load the JSON policy endpoint and render the data.body value in your own scre
 
     GET https://mobilprof.store/api/v1/apps/ornek-uygulama/privacy
 
-The app detail endpoint returns package name, version, `icon_url` (or `null` when no icon is set), and both policy URLs. No API key is required for public read-only policy data. Never put an admin credential in an Android application.
+The app detail endpoint returns package name, version, `icon_url` (or `null` when no icon is set), and both policy URLs. `admob.app_id` is a build-time Android SDK value and changing it in this panel does not update an already-built APK; ad-unit IDs can be fetched remotely. No API key is required for public read-only policy data. Never put an admin credential in an Android application.
 
 ## Error report protection
 
