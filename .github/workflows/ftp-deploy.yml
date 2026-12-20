@@ -46,6 +46,29 @@ jobs:
           test -n "$FTP_SERVER" || { echo "::error::FTP_SERVER secret is missing"; exit 1; }
           test -n "$FTP_USERNAME" || { echo "::error::FTP_USERNAME secret is missing"; exit 1; }
           test -n "$FTP_PASSWORD" || { echo "::error::FTP_PASSWORD secret is missing"; exit 1; }
+      - name: Diagnose FTP DNS, TCP and TLS connectivity
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+        run: |
+          set +e
+          echo "=== DNS lookup ==="
+          getent ahosts "$FTP_SERVER"
+          DNS_STATUS=$?
+          echo "DNS_EXIT_CODE=$DNS_STATUS"
+
+          echo "=== TCP port 21 ==="
+          timeout 12 bash -c 'cat < /dev/null > /dev/tcp/'"$FTP_SERVER"'/21'
+          TCP_STATUS=$?
+          echo "TCP_EXIT_CODE=$TCP_STATUS"
+
+          echo "=== Explicit FTPS TLS handshake ==="
+          timeout 18 openssl s_client -starttls ftp -connect "$FTP_SERVER:21" -servername "$FTP_SERVER" -brief </dev/null 2>&1
+          TLS_STATUS=$?
+          echo "TLS_EXIT_CODE=$TLS_STATUS"
+
+          if [ "$DNS_STATUS" -ne 0 ] || [ "$TCP_STATUS" -ne 0 ] || [ "$TLS_STATUS" -ne 0 ]; then
+            echo "::warning::One or more FTP connectivity diagnostics failed. Review DNS, TCP and TLS results above."
+          fi
       - name: Deploy files via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
