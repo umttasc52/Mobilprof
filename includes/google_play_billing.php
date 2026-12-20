@@ -86,11 +86,17 @@ function verifyGooglePlayLifetimePurchase(PDO $pdo, array $app, array $input): a
     }
     $accessToken = googlePlayAccessToken();
     $base = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/'
-        .rawurlencode($package).'/purchases/products/'.rawurlencode($product)
-        .'/tokens/'.rawurlencode($token);
+        .rawurlencode($package).'/purchases/productsv2/tokens/'.rawurlencode($token);
     $purchase = googlePlayRequest($base, $accessToken);
-    if ((int)($purchase['purchaseState'] ?? -1) !== 0
-        || (string)($purchase['productId'] ?? $product) !== $product) {
+    $state = (string)($purchase['purchaseState'] ?? '');
+    $lineItems = $purchase['productLineItem'] ?? [];
+    $matchedProduct = false;
+    if (is_array($lineItems)) {
+        foreach ($lineItems as $lineItem) {
+            if (is_array($lineItem) && (string)($lineItem['productId'] ?? '') === $product) $matchedProduct = true;
+        }
+    }
+    if ($state !== 'PURCHASED' || !$matchedProduct) {
         throw new InvalidArgumentException('Purchase is not completed or does not match this product.');
     }
 
@@ -116,15 +122,19 @@ function verifyGooglePlayLifetimePurchase(PDO $pdo, array $app, array $input): a
         throw new InvalidArgumentException('Purchase token has already been assigned.');
     }
 
-    if (!$known && (int)($purchase['acknowledgementState'] ?? 0) === 0) {
-        googlePlayRequest($base.':acknowledge', $accessToken, new stdClass());
+    if ((string)($purchase['acknowledgementState'] ?? '') === 'ACKNOWLEDGEMENT_STATE_PENDING') {
+        $ackUrl = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/'
+            .rawurlencode($package).'/purchases/products/'.rawurlencode($product)
+            .'/tokens/'.rawurlencode($token).':acknowledge';
+        googlePlayRequest($ackUrl, $accessToken, new stdClass());
     }
 
-    $save = $pdo->prepare('INSERT INTO app_purchases(app_slug,package_name,product_id,purchase_token_hash,order_id,purchase_time_ms) VALUES(?,?,?,?,?,?) ON DUPLICATE KEY UPDATE verified_at=CURRENT_TIMESTAMP');
+    $save = $pdo->prepare('INSERT INTO app_purchases(app_slug,package_name,product_id,purchase_token_hash,order_id,purchase_time_ms,purchase_state,acknowledgement_state,last_checked_at) VALUES(?,?,?,?,?,?,?,?,NOW()) ON DUPLICATE KEY UPDATE verified_at=CURRENT_TIMESTAMP,purchase_state=VALUES(purchase_state),acknowledgement_state=VALUES(acknowledgement_state),last_checked_at=NOW()');
     $save->execute([
         $app['slug'], $package, $product, $tokenHash,
         isset($purchase['orderId']) ? (string)$purchase['orderId'] : null,
-        isset($purchase['purchaseTimeMillis']) ? (int)$purchase['purchaseTimeMillis'] : null
+        isset($purchase['purchaseCompletionTime']) ? (int)(strtotime((string)$purchase['purchaseCompletionTime'])*1000) : null,
+        $state, (string)($purchase['acknowledgementState'] ?? 'ACKNOWLEDGEMENT_STATE_UNKNOWN')
     ]);
-    return ['verified'=>true,'product_id'=>$product,'lifetime'=>true];
+    return ['verified'=>true,'product_id'=>$product,'lifetime'=>true,'offline_enabled'=>(bool)($app['billing_offline_enabled']??true)];
 }
