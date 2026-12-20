@@ -22,12 +22,12 @@
       url.searchParams.set('v', String(Date.now()));
       cacheButton.disabled = true;
       cacheButton.querySelector('span').textContent = 'CSS yenileniyor...';
-      stylesheet.href = url.toString();
       stylesheet.addEventListener('load', () => window.location.reload(), { once: true });
       stylesheet.addEventListener('error', () => {
         cacheButton.disabled = false;
         cacheButton.querySelector('span').textContent = 'Tekrar dene';
       }, { once: true });
+      stylesheet.href = url.toString();
     });
   }
 
