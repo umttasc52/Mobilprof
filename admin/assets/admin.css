@@ -39,3 +39,15 @@
 .nav form svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 @media(max-width:760px){.body,.panel-body{padding:16px}.grid{grid-template-columns:1fr;gap:0}.app{grid-template-columns:42px minmax(0,1fr)}.actions{grid-column:2}.ico{width:40px;height:40px}}
 @media(max-width:390px){.tabs{gap:6px}.tabs a{font-size:11px;padding:8px 9px}}
+
+/* Header actions */
+.top-actions{gap:10px}
+.cache-refresh,.logout-btn{min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:#cbd6e8;font-size:12px;font-weight:700;cursor:pointer;transition:background .18s,border-color .18s,opacity .18s}
+.cache-refresh:hover,.logout-btn:hover{background:#202c42;border-color:#465777;color:#fff}
+.cache-refresh:disabled{opacity:.65;cursor:wait}
+.cache-refresh svg,.logout-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top-logout{margin:0}
+.logout-btn{background:#39212d;border-color:#653044;color:#ffb5c3}
+.logout-btn:hover{background:#512838;border-color:#824056;color:#fff}
+@media(max-width:760px){.top-actions{gap:7px}.cache-refresh,.logout-btn{width:38px;height:38px;padding:0}.cache-refresh span,.logout-btn span{display:none}.profile{display:none}}
+@media(max-width:390px){.top-actions{gap:5px}}
