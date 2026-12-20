@@ -482,3 +482,10 @@ tr:last-child td { border-bottom: 0; }
 .billing-page .field small{display:block;margin-top:5px;color:var(--muted);font-size:10px}
 .billing-page .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 @media(max-width:760px){.billing-page .form-grid{grid-template-columns:1fr}}
+
+
+/* Independent editor section saves */
+.editor-section-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.editor-section-actions .btn{min-height:40px;margin:0}
+.editor-section-actions a[aria-disabled=true]{opacity:.45;pointer-events:none}
+@media(max-width:760px){.editor-section-actions{justify-content:stretch}.editor-section-actions .btn{width:100%;text-align:center}}
