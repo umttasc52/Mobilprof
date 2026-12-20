@@ -58,3 +58,20 @@ CREATE TABLE IF NOT EXISTS api_requests (
   KEY idx_api_created (created_at),
   KEY idx_api_slug (app_slug)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+CREATE TABLE IF NOT EXISTS app_errors (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+ app_slug VARCHAR(160) NOT NULL,
+ level VARCHAR(12) NOT NULL DEFAULT 'error',
+ message VARCHAR(4000) NOT NULL,
+ stack TEXT NULL,
+ source VARCHAR(100) NULL,
+ app_version VARCHAR(50) NULL,
+ device VARCHAR(180) NULL,
+ is_read TINYINT(1) NOT NULL DEFAULT 0,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY (id),
+ KEY idx_app_errors_slug_created (app_slug, created_at),
+ KEY idx_app_errors_read (app_slug, is_read)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

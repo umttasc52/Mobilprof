@@ -196,6 +196,7 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
 </div></div><?php if($edit):?><aside class="editor-side"><div class="side-card app-links-card"><span class="side-icon">↗</span><h3>Bağlantılar</h3>
 <?php $appLinks=['API adresi'=>$base.'/api/v1/apps/'.$edit['slug'],'Privacy Policy'=>$base.'/privacy/'.$edit['slug'],'Terms of Service'=>$base.'/terms/'.$edit['slug']]; ?>
 <div class="copy-link-list"><?php foreach($appLinks as $linkLabel=>$linkUrl):?><div class="copy-link-item"><div class="copy-link-info"><span><?=h($linkLabel)?></span><code><?=h($linkUrl)?></code></div><button class="copy-link-btn" type="button" data-copy="<?=h($linkUrl)?>" aria-label="<?=h($linkLabel)?> bağlantısını kopyala">Kopyala</button></div><?php endforeach;?></div></div>
+<div class="side-card" style="border:1px solid #e4e9f1;border-radius:14px;padding:18px;margin-bottom:16px"><span class="side-icon">!</span><h3>Uygulama hata kayıtları</h3><p>Uygulamadan otomatik gelen çökmeleri, hataları ve uyarıları görüntüle.</p><a class="btn" href="error.php?app=<?=rawurlencode((string)$edit['slug'])?>">Hata sayfasını aç</a></div>
 <div class="side-card api-docs-card">
 <span class="side-icon">?</span><h3>API kullanım dokümanı</h3>
 <p>Uygulaman, MobilProf API üzerinden uygulama bilgilerini ve politika metinlerini internetten okuyabilir. İstekler GET metoduyla yapılır; API anahtarı gerekmez.</p>
