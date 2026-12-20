@@ -101,6 +101,7 @@ $termsCount = count(array_filter($pages, static fn($p) => ($p['page_type'] ?? ''
 <a href="#pages" data-nav><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v6h5M10 13h6M10 17h6"/></svg>Yayınlanan Sayfalar</a>
 <a href="apps.php?view=add#editor"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Uygulama Ekle</a>
 <a href="apps.php?view=list"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Uygulamalar</a>
+<a href="services.php"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a8 8 0 0 0 0-6l1.2-1.1-1.4-2.4-1.7.6a8 8 0 0 0-1.7-1L15.5 3h-3l-.3 2.1a8 8 0 0 0-1.7 1l-1.7-.6-1.4 2.4L8.6 9a8 8 0 0 0 0 6l-1.2 1.1 1.4 2.4 1.7-.6a8 8 0 0 0 1.7 1l.3 2.1h3l.3-2.1a8 8 0 0 0 1.7-1l1.7.6 1.4-2.4z"/></svg>Servis Ayarları</a>
 </nav>
 <div class="nav-label" style="margin-top:25px">SİSTEM</div>
 <nav class="nav">
