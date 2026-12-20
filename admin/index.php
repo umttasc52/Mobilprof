@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
-session_start();
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off','httponly'=>true,'samesite'=>'Strict']);
+    session_start();
+}
 require_once dirname(__DIR__, 2) . '/config/database.php';
 
 function h(string $v): string { return htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
@@ -20,19 +25,19 @@ try {
     $pdo = db();
     $adminCount = (int)$pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
 
-    if (isset($_GET['logout'])) {
-        $_SESSION = [];
-        if (ini_get('session.use_cookies')) {
-            $p = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
-        }
-        session_destroy();
-        header('Location: ./'); exit;
-    }
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         verify_csrf();
         $action = $_POST['action'] ?? '';
+        if ($action === 'logout' && logged_in()) {
+            $_SESSION = [];
+            if (ini_get('session.use_cookies')) {
+                $p = session_get_cookie_params();
+                setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+            }
+            session_destroy();
+            header('Location: ./'); exit;
+        }
         if ($action === 'setup' && $adminCount === 0) {
             $username = trim((string)($_POST['username'] ?? ''));
             $password = (string)($_POST['password'] ?? '');
@@ -46,16 +51,25 @@ try {
                 header('Location: ./'); exit;
             }
         } elseif ($action === 'login' && $adminCount > 0) {
-            $username = trim((string)($_POST['username'] ?? ''));
-            $password = (string)($_POST['password'] ?? '');
-            $st = $pdo->prepare('SELECT id,password_hash FROM admin_users WHERE username=? LIMIT 1');
-            $st->execute([$username]); $user = $st->fetch();
-            if ($user && password_verify($password, $user['password_hash'])) {
-                session_regenerate_id(true);
-                $_SESSION['admin_id'] = (int)$user['id'];
-                header('Location: ./'); exit;
+            $attempts = $_SESSION['login_attempts'] ?? ['count'=>0, 'started'=>time()];
+            if (time() - (int)$attempts['started'] >= 900) $attempts = ['count'=>0, 'started'=>time()];
+            if ((int)$attempts['count'] >= 5) {
+                $error = 'Çok fazla başarısız giriş denemesi. 15 dakika sonra tekrar deneyin.';
+            } else {
+                $username = trim((string)($_POST['username'] ?? ''));
+                $password = (string)($_POST['password'] ?? '');
+                $st = $pdo->prepare('SELECT id,password_hash FROM admin_users WHERE username=? LIMIT 1');
+                $st->execute([$username]); $user = $st->fetch();
+                if ($user && password_verify($password, $user['password_hash'])) {
+                    unset($_SESSION['login_attempts']);
+                    session_regenerate_id(true);
+                    $_SESSION['admin_id'] = (int)$user['id'];
+                    header('Location: ./'); exit;
+                }
+                $attempts['count'] = (int)$attempts['count'] + 1;
+                $_SESSION['login_attempts'] = $attempts;
+                $error = 'Kullanıcı adı veya şifre hatalı.';
             }
-            $error = 'Kullanıcı adı veya şifre hatalı.';
         }
     }
 
@@ -98,7 +112,7 @@ try {
 <a href="apps.php?view=list"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Uygulamalar</a>
 </nav>
 <nav class="nav">
-<a href="?logout=1"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>Oturumu Kapat</a>
+<form method="post" style="margin:0"><input type="hidden" name="csrf" value="<?=h(csrf_token())?>"><input type="hidden" name="action" value="logout"><button type="submit" style="display:flex;align-items:center;gap:12px;padding:11px 12px;border:0;background:transparent;color:#98a6bd;font:inherit;cursor:pointer"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>Oturumu Kapat</button></form>
 </nav>
 <div class="sidebar-bottom"><div class="side-status"><div class="status-line"><span class="dot"></span> Sistem aktif</div><p>Veritabanı bağlantısı kuruldu.</p></div></div>
 </aside>
