@@ -84,3 +84,4 @@ jobs:
             **/node_modules/**
             **/.env*
             **/config/**
+            **/docs/**
