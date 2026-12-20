@@ -67,7 +67,8 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    if(!preg_match('/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/',$package)) throw new RuntimeException('Geçerli bir Android paket adı girin.');
    if($version===''||$versionCode<1||!filter_var($email,FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Sürüm veya e-posta bilgilerini kontrol edin.');
    if($playStoreUrl!==''&&(!filter_var($playStoreUrl,FILTER_VALIDATE_URL)||strtolower((string)parse_url($playStoreUrl,PHP_URL_SCHEME))!=='https'||strtolower((string)parse_url($playStoreUrl,PHP_URL_HOST))!=='play.google.com')) throw new RuntimeException('Google Play bağlantısı https://play.google.com adresinden olmalıdır.');
-   foreach([$admobAppId,$admobBannerId,$admobInterstitialId,$admobRewardedId,$admobNativeId,$admobAppOpenId] as $admobValue){if(strlen($admobValue)>150)throw new RuntimeException('AdMob kimlikleri en fazla 150 karakter olabilir.');}
+   if($admobAppId!==''&&!preg_match('/^ca-app-pub-[0-9]{16}~[0-9]{10}$/',$admobAppId))throw new RuntimeException('AdMob uygulama kimliği biçimi geçersiz.');
+   foreach([$admobBannerId,$admobInterstitialId,$admobRewardedId,$admobNativeId,$admobAppOpenId] as $admobValue){if($admobValue!==''&&!preg_match('/^ca-app-pub-[0-9]{16}\/[0-9]{10}$/',$admobValue))throw new RuntimeException('AdMob reklam birimi kimliği biçimi geçersiz.');}
    $oldSlug='';$oldIcon='';
    if($id>0){$st=$pdo->prepare('SELECT slug,icon_path FROM apps WHERE id=?');$st->execute([$id]);$oldRow=$st->fetch(PDO::FETCH_ASSOC);$oldSlug=(string)($oldRow['slug']??'');$oldIcon=(string)($oldRow['icon_path']??'');if($oldSlug==='')throw new RuntimeException('Uygulama kaydı bulunamadı.');}
    $baseSlug=make_slug($name);$slug=$oldSlug!==''?$oldSlug:$baseSlug;$n=2;
@@ -204,7 +205,7 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
 <details class="editor-accordion">
 <summary>AdMob bilgileri</summary>
 <div class="editor-accordion-body">
-<div class="field"><label>ADMOB UYGULAMA KİMLİĞİ</label><input name="admob_app_id" maxlength="100" placeholder="ca-app-pub-...~..." value="<?=h((string)($edit['admob_app_id']??''))?>"></div>
+<div class="field"><label>ADMOB UYGULAMA KİMLİĞİ</label><input name="admob_app_id" maxlength="100" placeholder="ca-app-pub-...~..." value="<?=h((string)($edit['admob_app_id']??''))?>"><small>Android SDK kimliğidir; mevcut APK'ya uzaktan uygulanmaz. Manifest değişikliği ve yeni APK gerekir.</small></div>
 <div class="grid"><div class="field"><label>ADMOB BANNER REKLAM BİRİMİ</label><input name="admob_banner_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_banner_id']??''))?>"></div><div class="field"><label>ADMOB GEÇİŞ (INTERSTITIAL) REKLAMI</label><input name="admob_interstitial_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_interstitial_id']??''))?>"></div><div class="field"><label>ADMOB ÖDÜLLÜ (REWARDED) REKLAM</label><input name="admob_rewarded_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_rewarded_id']??''))?>"></div><div class="field"><label>ADMOB YEREL (NATIVE) REKLAM</label><input name="admob_native_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_native_id']??''))?>"></div><div class="field"><label>ADMOB UYGULAMA AÇILIŞ (APP OPEN) REKLAMI</label><input name="admob_app_open_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_app_open_id']??''))?>"></div></div>
 
 </div>
