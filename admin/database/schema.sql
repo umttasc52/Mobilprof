@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS apps (
   admob_native_id VARCHAR(150) NULL,
   admob_app_open_id VARCHAR(150) NULL,
   billing_product_id VARCHAR(100) NULL,
+  billing_enabled TINYINT(1) NOT NULL DEFAULT 0,
+  billing_product_name VARCHAR(120) NULL,
+  billing_price_label VARCHAR(80) NULL,
+  billing_offline_enabled TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -107,8 +111,26 @@ CREATE TABLE IF NOT EXISTS app_purchases (
   purchase_token_hash CHAR(64) NOT NULL,
   order_id VARCHAR(255) NULL,
   purchase_time_ms BIGINT UNSIGNED NULL,
+  purchase_state VARCHAR(32) NOT NULL DEFAULT 'PURCHASED',
+  acknowledgement_state VARCHAR(48) NULL,
+  last_checked_at DATETIME NULL,
+  revoked_at DATETIME NULL,
   verified_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_purchase_token_hash (purchase_token_hash),
   KEY idx_app_purchases_slug (app_slug, verified_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+CREATE TABLE IF NOT EXISTS app_purchase_events (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  app_slug VARCHAR(160) NOT NULL,
+  message_id VARCHAR(255) NOT NULL,
+  event_type VARCHAR(64) NOT NULL,
+  purchase_token_hash CHAR(64) NULL,
+  payload_hash CHAR(64) NOT NULL,
+  processed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_purchase_event_message (message_id),
+  KEY idx_purchase_events_app (app_slug, processed_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
