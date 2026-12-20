@@ -211,7 +211,7 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
 <summary>2. Uygulama bilgilerini çek</summary>
 <div class="editor-accordion-body">
 <p><strong>GET</strong> <code><?=h($base.'/api/v1/apps/'.$edit['slug'])?></code></p>
-<p>JSON yanıtında <code>success</code> true ise veriler <code>data.app</code> içindedir. Uygulama adı, paket adı, sürüm, ikon, Play Store ve AdMob kimlikleri burada bulunur. Bağlantılar <code>data.links</code> içindedir.</p>
+<p>JSON yanıtında <code>success</code> true ise veriler <code>data.app</code> içindedir. Uygulama adı, paket adı, sürüm, Play Store ve AdMob kimlikleri burada bulunur. Bağlantılar <code>data.links</code> içindedir.</p>
 <pre class="api-doc-code">{
   "success": true,
   "data": {
