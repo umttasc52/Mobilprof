@@ -60,6 +60,15 @@ CREATE TABLE IF NOT EXISTS api_requests (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
+CREATE TABLE IF NOT EXISTS api_error_rate_limits (
+  app_slug VARCHAR(160) NOT NULL,
+  ip_hash CHAR(64) NOT NULL,
+  window_started_at DATETIME NOT NULL,
+  request_count SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+  PRIMARY KEY (app_slug, ip_hash),
+  KEY idx_api_error_rate_window (window_started_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS app_errors (
  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
  app_slug VARCHAR(160) NOT NULL,
