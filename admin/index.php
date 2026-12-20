@@ -51,23 +51,41 @@ try {
                 header('Location: ./'); exit;
             }
         } elseif ($action === 'login' && $adminCount > 0) {
-            $attempts = $_SESSION['login_attempts'] ?? ['count'=>0, 'started'=>time()];
-            if (time() - (int)$attempts['started'] >= 900) $attempts = ['count'=>0, 'started'=>time()];
-            if ((int)$attempts['count'] >= 5) {
+            $username = trim((string)($_POST['username'] ?? ''));
+            $password = (string)($_POST['password'] ?? '');
+            // Enforce a server-side limit so opening a new PHP session cannot reset it.
+            $pdo->exec("CREATE TABLE IF NOT EXISTS admin_login_attempts (
+                ip_hash CHAR(64) NOT NULL,
+                username_hash CHAR(64) NOT NULL,
+                window_started_at DATETIME NOT NULL,
+                attempt_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+                PRIMARY KEY (ip_hash, username_hash),
+                KEY idx_admin_login_window (window_started_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            $ipHash = hash('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+            $usernameHash = hash('sha256', strtolower($username));
+            $rate = $pdo->prepare("INSERT INTO admin_login_attempts(ip_hash,username_hash,window_started_at,attempt_count)
+                VALUES(?,?,NOW(),0)
+                ON DUPLICATE KEY UPDATE attempt_count=IF(window_started_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE),0,attempt_count),
+                window_started_at=IF(window_started_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE),NOW(),window_started_at)");
+            $rate->execute([$ipHash, $usernameHash]);
+            $rateCheck = $pdo->prepare('SELECT attempt_count FROM admin_login_attempts WHERE ip_hash=? AND username_hash=?');
+            $rateCheck->execute([$ipHash, $usernameHash]);
+            $attemptCount = (int)$rateCheck->fetchColumn();
+            if ($attemptCount >= 5) {
                 $error = 'Çok fazla başarısız giriş denemesi. 15 dakika sonra tekrar deneyin.';
             } else {
-                $username = trim((string)($_POST['username'] ?? ''));
-                $password = (string)($_POST['password'] ?? '');
                 $st = $pdo->prepare('SELECT id,password_hash FROM admin_users WHERE username=? LIMIT 1');
                 $st->execute([$username]); $user = $st->fetch();
                 if ($user && password_verify($password, $user['password_hash'])) {
-                    unset($_SESSION['login_attempts']);
+                    $clear = $pdo->prepare('DELETE FROM admin_login_attempts WHERE ip_hash=? AND username_hash=?');
+                    $clear->execute([$ipHash, $usernameHash]);
                     session_regenerate_id(true);
                     $_SESSION['admin_id'] = (int)$user['id'];
                     header('Location: ./'); exit;
                 }
-                $attempts['count'] = (int)$attempts['count'] + 1;
-                $_SESSION['login_attempts'] = $attempts;
+                $increment = $pdo->prepare('UPDATE admin_login_attempts SET attempt_count=attempt_count+1 WHERE ip_hash=? AND username_hash=?');
+                $increment->execute([$ipHash, $usernameHash]);
                 $error = 'Kullanıcı adı veya şifre hatalı.';
             }
         }
