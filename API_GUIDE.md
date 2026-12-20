@@ -44,3 +44,50 @@ GET /api/v1/apps/{slug}/products
 ```
 
 The product catalog is intentionally separate for every app: two applications can use the same MobilProf backend while keeping their product IDs and entitlements isolated. This endpoint is a catalog/configuration step, not proof of purchase. Purchase verification and entitlement lifecycle handling must be implemented per product type before subscription or consumable products are enabled in production. The existing `purchase` endpoint currently verifies the legacy one-time non-consumable product only.
+
+
+## Multi-app purchase integration
+
+Each app is isolated by its permanent app slug and Android package name. Product IDs and entitlement keys are stored per app in `app_billing_products`; two or more apps can share this API without sharing purchase products or entitlements.
+
+### Product catalog
+
+```http
+GET /api/v1/apps/{slug}/products
+```
+
+Returns active products with `product_id`, `product_type`, `entitlement_key`, `price_label`, and `offline_enabled`. Product types are:
+- `inapp`: non-consumable one-time purchase.
+- `subscription`: auto-renewing subscription.
+- `consumable`: a consumable one-time product. The server consumes it after successful verification.
+
+### Verify or restore a purchase
+
+```http
+POST /api/v1/apps/{slug}/purchase
+Content-Type: application/json
+
+{
+  "package_name": "com.example.app",
+  "product_id": "premium_monthly",
+  "purchase_token": "GOOGLE_PLAY_PURCHASE_TOKEN"
+}
+```
+
+The server looks up the product type and entitlement from the app's own catalog; the client cannot submit its own entitlement. The response includes `verified`, `product_id`, `product_type`, `entitlement_key`, `expires_at`, and `offline_enabled`. Use the same endpoint with a previously obtained purchase token to restore and re-check an entitlement. Keep purchase tokens private and never log them.
+
+Subscriptions are checked against Google Play Subscriptions v2 state and expiry. Non-consumable products are checked against Google Play product purchase state. Consumables are checked and then consumed by the server. The legacy request without `product_id` remains supported for the original lifetime product.
+
+### Integration sequence for a new Android app
+
+1. Create the app in the MobilProf admin panel and save its exact Android package name.
+2. Open **Satın alma ürünleri** for that app and add each Play Console product ID, product type, and entitlement key.
+3. Enable purchase verification after the product catalog and Google Play service-account access are configured.
+4. In Android, connect Google Play Billing, query the product catalog from the MobilProf `/products` endpoint, and launch the matching Play Billing product flow.
+5. After Google Play returns a purchase token, send the package name, product ID, and token to `/purchase`. Grant features only after a successful server response.
+6. On app start and restore-purchases, re-check non-consumable and subscription tokens with the server. Cache only the last verified entitlement for offline use and refresh it when connectivity returns.
+7. Configure Play Console Real-time Developer Notifications to push to `https://mobilprof.store/rtdn.php` with authenticated Pub/Sub OIDC. Keep the Google service-account JSON and Pub/Sub audience/email environment variables on the server only.
+
+### Operational boundaries
+
+The product catalog and verification endpoints are shared infrastructure, but the Android client still needs its own Google Play Billing integration. The MobilProf API does not automatically add Billing Library dependencies or purchase UI to a generated Android project. Subscriptions need RTDN configured to receive renewal/cancellation/expiry changes. Offline entitlements cannot be revoked on a disconnected device until it reconnects. Do not ship production purchase flows until the migration is applied, Play Console products exist, service-account permissions are tested, and RTDN delivery has been verified.
