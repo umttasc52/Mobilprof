@@ -140,10 +140,44 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
 </div></div>
 </div></header><div class="content">
 <?php if($error):?><div class="notice err"><?=h($error)?></div><?php elseif($message):?><div class="notice"><?=h($message)?></div><?php endif;?>
-<?php if(!$showEditor): ?><section class="panel"><div class="head"><h1>Uygulamalar</h1><p>Uygulamalarını görüntüle ve yönet.</p></div><div class="body">
-<?php if(!$apps):?><p class="hint">Henüz uygulama eklenmedi.</p><?php endif;?>
-<?php foreach($apps as $a):?><div class="app"><?php if($a['icon_path']):?><img class="ico" src="<?=h($a['icon_path'])?>" alt=""><?php else:?><div class="ico"><?=h(strtoupper(substr($a['app_name'],0,1)))?></div><?php endif;?><div class="meta"><strong><a href="?edit=<?=(int)$a['id']?>"><?=h($a['app_name'])?></a></strong><small><?=h($a['package_name'])?> · v<?=h($a['version_name'])?> (<?=h((string)$a['version_code'])?>) · /<?=h($a['slug'])?></small><small><a href="<?=h($base.'/api/v1/apps/'.$a['slug'])?>" target="_blank">API: <?=h($base.'/api/v1/apps/'.$a['slug'])?></a></small><small><a href="<?=h($base.'/privacy/'.$a['slug'])?>" target="_blank">Privacy</a> · <a href="<?=h($base.'/terms/'.$a['slug'])?>" target="_blank">Terms</a></small></div><div class="actions"><a class="mini" href="?edit=<?=(int)$a['id']?>">Bilgileri düzenle</a></div></div><?php endforeach;?>
-</div></section><?php endif;?>
+<?php if(!$showEditor): ?>
+<section class="apps-dashboard">
+  <div class="apps-hero">
+    <div><div class="eyebrow">UYGULAMA MERKEZİ</div><h1>Uygulamalar</h1><p>Tüm uygulamalarını, sürümlerini ve bağlantılarını tek yerden yönet.</p></div>
+    <a class="apps-add-btn" href="apps.php?view=add"><span>＋</span> Yeni uygulama ekle</a>
+  </div>
+  <div class="apps-summary">
+    <div class="apps-summary-icon">▦</div>
+    <div><strong><?=count($apps)?></strong><span>Kayıtlı uygulama</span></div>
+    <div class="apps-summary-note">Yönetim paneli</div>
+  </div>
+  <?php if(!$apps):?>
+    <div class="apps-empty"><div class="apps-empty-icon">＋</div><h2>Henüz uygulama eklenmedi</h2><p>İlk uygulamanı ekleyerek API ve mağaza bilgilerini yönetmeye başlayabilirsin.</p><a class="apps-add-btn" href="apps.php?view=add">İlk uygulamayı ekle</a></div>
+  <?php else:?>
+    <div class="apps-list-heading"><div><h2>Uygulama listen</h2><p><?=count($apps)?> uygulama kayıtlı</p></div><span>Son güncellenenler önce</span></div>
+    <div class="apps-card-list">
+    <?php foreach($apps as $a):?>
+      <article class="app-card">
+        <div class="app-card-top">
+          <?php if($a['icon_path']):?><img class="app-card-icon" src="<?=h($a['icon_path'])?>" alt=""><?php else:?><div class="app-card-icon app-card-fallback"><?=h(strtoupper(substr($a['app_name'],0,1)))?></div><?php endif;?>
+          <div class="app-card-title"><h3><?=h($a['app_name'])?></h3><span><?=h($a['slug'])?></span></div>
+          <a class="app-edit-btn" href="?edit=<?=(int)$a['id']?>"><span>✎</span> Düzenle</a>
+        </div>
+        <div class="app-card-meta">
+          <div><span>Paket adı</span><strong><?=h($a['package_name'])?></strong></div>
+          <div><span>Sürüm</span><strong><?=h($a['version_name'])?> <small>(<?=h((string)$a['version_code'])?>)</small></strong></div>
+        </div>
+        <div class="app-card-links">
+          <a href="<?=h($base.'/api/v1/apps/'.$a['slug'])?>" target="_blank" rel="noopener">API adresi <span>↗</span></a>
+          <a href="<?=h($base.'/privacy/'.$a['slug'])?>" target="_blank" rel="noopener">Gizlilik <span>↗</span></a>
+          <a href="<?=h($base.'/terms/'.$a['slug'])?>" target="_blank" rel="noopener">Kullanım şartları <span>↗</span></a>
+        </div>
+      </article>
+    <?php endforeach;?>
+    </div>
+  <?php endif;?>
+</section>
+<?php endif;?>
 <?php if($showEditor):?><section class="editor-page"><div class="editor-top"><a class="back-link" href="apps.php">← Uygulama listesine dön</a><div class="editor-heading"><div><div class="eyebrow"><?=$edit?'UYGULAMA AYARLARI':'YENİ KAYIT'?></div><h1><?=$edit?'Uygulamayı düzenle':'Yeni uygulama oluştur'?></h1><p>Uygulama bilgilerini tek ekranda düzenle ve kaydet.</p></div><?php if($edit):?><div class="editor-app-chip"><?php if(!empty($edit['icon_path'])):?><img src="<?=h((string)$edit['icon_path'])?>" alt=""><?php else:?><span><?=h(strtoupper(substr((string)$edit['app_name'],0,1)))?></span><?php endif;?><strong><?=h((string)$edit['app_name'])?></strong></div><?php endif;?></div></div><div class="editor-layout"><div class="editor-form panel"><div class="head"><h2>Uygulama bilgileri</h2><p>Temel bilgiler, mağaza ve reklam kimlikleri ile politika metinleri.</p></div><div class="body">
 <form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?=h((string)($edit['id']??''))?>">
 <div class="grid"><div class="field"><label>UYGULAMA ADI</label><input id="app_name" name="app_name" required maxlength="160" placeholder="Örnek Uygulama" value="<?=h((string)($edit['app_name']??''))?>"><span class="hint">URL kısa adı uygulama adından otomatik oluşturulur.</span></div><div class="field"><label>ANDROID PAKET ADI</label><input name="package_name" required placeholder="com.company.ornekuygulama" value="<?=h((string)($edit['package_name']??''))?>"></div><div class="field"><label>SÜRÜM ADI</label><input name="version_name" required placeholder="1.0.0" value="<?=h((string)($edit['version_name']??'1.0.0'))?>"></div><div class="field"><label>VERSION CODE</label><input type="number" min="1" name="version_code" required value="<?=h((string)($edit['version_code']??1))?>"></div><div class="field"><label>İLETİŞİM E-POSTASI</label><input type="email" name="email" required value="<?=h((string)($edit['email']??'support@mobilprof.store'))?>"></div></div>
