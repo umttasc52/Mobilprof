@@ -64,14 +64,25 @@ try {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
             $ipHash = hash('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
             $usernameHash = hash('sha256', strtolower($username));
-            $rate = $pdo->prepare("INSERT INTO admin_login_attempts(ip_hash,username_hash,window_started_at,attempt_count)
-                VALUES(?,?,NOW(),0)
-                ON DUPLICATE KEY UPDATE attempt_count=IF(window_started_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE),0,attempt_count),
-                window_started_at=IF(window_started_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE),NOW(),window_started_at)");
-            $rate->execute([$ipHash, $usernameHash]);
-            $rateCheck = $pdo->prepare('SELECT attempt_count FROM admin_login_attempts WHERE ip_hash=? AND username_hash=?');
-            $rateCheck->execute([$ipHash, $usernameHash]);
-            $attemptCount = (int)$rateCheck->fetchColumn();
+            $pdo->beginTransaction();
+            try {
+                $rate = $pdo->prepare("INSERT INTO admin_login_attempts(ip_hash,username_hash,window_started_at,attempt_count)
+                    VALUES(?,?,NOW(),0)
+                    ON DUPLICATE KEY UPDATE window_started_at=IF(window_started_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE),NOW(),window_started_at),
+                    attempt_count=IF(window_started_at<DATE_SUB(NOW(),INTERVAL 15 MINUTE),0,attempt_count)");
+                $rate->execute([$ipHash, $usernameHash]);
+                $rateCheck = $pdo->prepare('SELECT attempt_count FROM admin_login_attempts WHERE ip_hash=? AND username_hash=? FOR UPDATE');
+                $rateCheck->execute([$ipHash, $usernameHash]);
+                $attemptCount = (int)$rateCheck->fetchColumn();
+                if ($attemptCount < 5) {
+                    $increment = $pdo->prepare('UPDATE admin_login_attempts SET attempt_count=attempt_count+1 WHERE ip_hash=? AND username_hash=?');
+                    $increment->execute([$ipHash, $usernameHash]);
+                }
+                $pdo->commit();
+            } catch (Throwable $rateError) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                throw $rateError;
+            }
             if ($attemptCount >= 5) {
                 $error = 'Çok fazla başarısız giriş denemesi. 15 dakika sonra tekrar deneyin.';
             } else {
@@ -84,8 +95,6 @@ try {
                     $_SESSION['admin_id'] = (int)$user['id'];
                     header('Location: ./'); exit;
                 }
-                $increment = $pdo->prepare('UPDATE admin_login_attempts SET attempt_count=attempt_count+1 WHERE ip_hash=? AND username_hash=?');
-                $increment->execute([$ipHash, $usernameHash]);
                 $error = 'Kullanıcı adı veya şifre hatalı.';
             }
         }
