@@ -59,7 +59,7 @@ try {
     $pdo = db();
     $st = $pdo->prepare(
         'SELECT a.app_name, a.slug, a.package_name, a.version_name, a.version_code,
-                a.icon_path, a.email, a.updated_at, a.play_store_url, a.admob_app_id,
+                a.email, a.updated_at, a.play_store_url, a.admob_app_id,
                 a.admob_banner_id, a.admob_interstitial_id, a.admob_rewarded_id,
                 a.admob_native_id, a.admob_app_open_id
          FROM apps a
@@ -80,7 +80,6 @@ try {
         'version_code' => (int)$row['version_code'],
         'email' => $row['email'],
         'updated_at' => $row['updated_at'],
-        'icon_url' => $row['icon_path'] ? $base . $row['icon_path'] : null,
         'play_store_url' => $row['play_store_url'],
         'admob' => [
             'app_id' => $row['admob_app_id'],
