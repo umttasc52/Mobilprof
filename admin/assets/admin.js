@@ -6,6 +6,22 @@
       const isOpen = sidebar.classList.toggle('open');
       toggle.setAttribute('aria-expanded', String(isOpen));
     });
+    // Close the mobile sidebar when the user taps outside it or selects a link.
+    document.addEventListener('click', event => {
+      if (!sidebar.classList.contains('open')) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (sidebar.contains(target)) {
+        if (target.closest('a')) {
+          sidebar.classList.remove('open');
+          toggle.setAttribute('aria-expanded', 'false');
+        }
+        return;
+      }
+      if (toggle.contains(target)) return;
+      sidebar.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+    });
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
         sidebar.classList.remove('open');
