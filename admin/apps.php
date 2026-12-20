@@ -165,12 +165,6 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
         </div>
         <div class="app-card-meta">
           <div><span>Paket adı</span><strong><?=h($a['package_name'])?></strong></div>
-          <div><span>Sürüm</span><strong><?=h($a['version_name'])?> <small>(<?=h((string)$a['version_code'])?>)</small></strong></div>
-        </div>
-        <div class="app-card-links">
-          <a href="<?=h($base.'/api/v1/apps/'.$a['slug'])?>" target="_blank" rel="noopener">API adresi <span>↗</span></a>
-          <a href="<?=h($base.'/privacy/'.$a['slug'])?>" target="_blank" rel="noopener">Gizlilik <span>↗</span></a>
-          <a href="<?=h($base.'/terms/'.$a['slug'])?>" target="_blank" rel="noopener">Kullanım şartları <span>↗</span></a>
         </div>
       </article>
     <?php endforeach;?>
