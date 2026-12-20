@@ -96,7 +96,7 @@ try {
         'version_name'=>$row['version_name'],'version_code'=>(int)$row['version_code'],'email'=>$row['email'],
         'icon_url'=>!empty($row['icon_path']) ? $base.(str_starts_with((string)$row['icon_path'],'/')?'':'/').$row['icon_path'] : null,
         'updated_at'=>$row['updated_at'],'play_store_url'=>$row['play_store_url'],
-        'billing'=>['enabled'=>(bool)($row['billing_enabled']??false),'product_id'=>$row['billing_product_id']?:null,'product_name'=>$row['billing_product_name']?:'Reklamsız Sürüm','price_label'=>$row['billing_price_label']?:null,'type'=>'inapp','lifetime'=>true,'offline_enabled'=>(bool)($row['billing_offline_enabled']??false)],
+        'billing'=>['enabled'=>(bool)($row['billing_enabled']??false) && !empty($row['billing_product_id']),'product_id'=>$row['billing_product_id']?:null,'product_name'=>$row['billing_product_name']?:'Reklamsız Sürüm','price_label'=>$row['billing_price_label']?:null,'type'=>'inapp','lifetime'=>true,'offline_enabled'=>(bool)($row['billing_offline_enabled']??false)],
         'admob'=>['app_id'=>$row['admob_app_id'],'banner_id'=>$row['admob_banner_id'],'interstitial_id'=>$row['admob_interstitial_id'],'rewarded_id'=>$row['admob_rewarded_id'],'native_id'=>$row['admob_native_id'],'app_open_id'=>$row['admob_app_open_id']],
         'privacy_url'=>$base.'/privacy/'.rawurlencode($slug),'terms_url'=>$base.'/terms/'.rawurlencode($slug),'api_url'=>$base.'/api/v1/apps/'.rawurlencode($slug)
     ];
