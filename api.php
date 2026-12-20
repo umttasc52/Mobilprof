@@ -16,9 +16,26 @@ $slug=$parts[1];$endpoint=$parts[2]??'app';
 function respond(int $status,array $data):never{http_response_code($status);echo json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
 try{
  $pdo=db();
+ require_once __DIR__.'/includes/google_play_billing.php';
  $st=$pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,email,icon_path,updated_at,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id,billing_product_id FROM apps WHERE slug=? LIMIT 1');
  $st->execute([$slug]);$row=$st->fetch(PDO::FETCH_ASSOC);
  if(!$row)respond(404,['success'=>false,'error'=>'app_not_found']);
+ if($endpoint==='purchase'){
+  if($method!=='POST')respond(405,['success'=>false,'error'=>'method_not_allowed']);
+  $raw=file_get_contents('php://input');
+  if(strlen((string)$raw)>8192)respond(413,['success'=>false,'error'=>'payload_too_large']);
+  $input=json_decode((string)$raw,true);
+  if(!is_array($input))respond(400,['success'=>false,'error'=>'invalid_json']);
+  try {
+   $result=verifyGooglePlayLifetimePurchase($pdo,$row,$input);
+   respond(200,['success'=>true,'data'=>$result]);
+  } catch(InvalidArgumentException $e) {
+   respond(403,['success'=>false,'error'=>'purchase_not_valid']);
+  } catch(Throwable $e) {
+   error_log('Google Play verification: '.$e->getMessage());
+   respond(503,['success'=>false,'error'=>'purchase_verification_unavailable']);
+  }
+ }
  if($endpoint==='errors'){
   if($method!=='POST')respond(405,['success'=>false,'error'=>'method_not_allowed']);
   $raw=file_get_contents('php://input');
