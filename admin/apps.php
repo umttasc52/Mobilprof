@@ -72,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    if($admobAppId!==''&&!preg_match('/^ca-app-pub-[0-9]{16}~[0-9]{10}$/',$admobAppId))throw new RuntimeException('AdMob uygulama kimliği biçimi geçersiz.');
    foreach([$admobBannerId,$admobInterstitialId,$admobRewardedId,$admobNativeId,$admobAppOpenId] as $admobValue){if($admobValue!==''&&!preg_match('/^ca-app-pub-[0-9]{16}\/[0-9]{10}$/',$admobValue))throw new RuntimeException('AdMob reklam birimi kimliği biçimi geçersiz.');}
    $oldSlug='';$oldIcon='';
-   if($id>0){$st=$pdo->prepare('SELECT slug,icon_path FROM apps WHERE id=?');$st->execute([$id]);$oldRow=$st->fetch(PDO::FETCH_ASSOC);$oldSlug=(string)($oldRow['slug']??'');$oldIcon=(string)($oldRow['icon_path']??'');if($oldSlug==='')throw new RuntimeException('Uygulama kaydı bulunamadı.');}
+   if($id>0){$st=$pdo->prepare('SELECT slug,icon_path,billing_product_id,billing_enabled,billing_product_name,billing_price_label,billing_offline_enabled FROM apps WHERE id=?');$st->execute([$id]);$oldRow=$st->fetch(PDO::FETCH_ASSOC);$oldSlug=(string)($oldRow['slug']??'');$oldIcon=(string)($oldRow['icon_path']??'');$billingProductId=(string)($oldRow['billing_product_id']??$billingProductId);$billingEnabled=(int)($oldRow['billing_enabled']??$billingEnabled);$billingProductName=(string)($oldRow['billing_product_name']??$billingProductName);$billingPriceLabel=(string)($oldRow['billing_price_label']??$billingPriceLabel);$billingOfflineEnabled=(int)($oldRow['billing_offline_enabled']??$billingOfflineEnabled);if($oldSlug==='')throw new RuntimeException('Uygulama kaydı bulunamadı.');}
    $baseSlug=make_slug($name);$slug=$oldSlug!==''?$oldSlug:$baseSlug;$n=2;
    // Slugs are permanent API identifiers. Renaming an app must not break installed clients.
    if($oldSlug===''){
