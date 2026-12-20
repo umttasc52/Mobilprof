@@ -59,7 +59,9 @@ try {
     $pdo = db();
     $st = $pdo->prepare(
         'SELECT a.app_name, a.slug, a.package_name, a.version_name, a.version_code,
-                a.icon_path, a.email, a.updated_at,
+                a.icon_path, a.email, a.updated_at, a.play_store_url, a.admob_app_id,
+                a.admob_banner_id, a.admob_interstitial_id, a.admob_rewarded_id,
+                a.admob_native_id, a.admob_app_open_id
          FROM apps a
          WHERE a.slug = ? LIMIT 1'
     );
@@ -79,6 +81,15 @@ try {
         'email' => $row['email'],
         'updated_at' => $row['updated_at'],
         'icon_url' => $row['icon_path'] ? $base . $row['icon_path'] : null,
+        'play_store_url' => $row['play_store_url'],
+        'admob' => [
+            'app_id' => $row['admob_app_id'],
+            'banner_id' => $row['admob_banner_id'],
+            'interstitial_id' => $row['admob_interstitial_id'],
+            'rewarded_id' => $row['admob_rewarded_id'],
+            'native_id' => $row['admob_native_id'],
+            'app_open_id' => $row['admob_app_open_id'],
+        ],
         'privacy_url' => $base . '/privacy/' . rawurlencode($slug),
         'terms_url' => $base . '/terms/' . rawurlencode($slug),
         'api_url' => $base . '/api/v1/apps/' . rawurlencode($slug),
