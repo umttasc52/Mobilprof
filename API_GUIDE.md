@@ -22,8 +22,13 @@ Or load the JSON policy endpoint and render the data.body value in your own scre
 
     GET https://mobilprof.store/api/v1/apps/ornek-uygulama/privacy
 
-The app detail endpoint returns package name, version, icon URL and both policy URLs. No API key is required for public read-only policy data. Never put an admin credential in an Android application.
+The app detail endpoint returns package name, version, `icon_url` (or `null` when no icon is set), and both policy URLs. No API key is required for public read-only policy data. Never put an admin credential in an Android application.
 
 ## Error report protection
 
-The public error-report endpoint validates the registered package name and applies a per-app, per-source-IP rolling limit of 60 reports per minute. The server stores only a SHA-256 hash of the source IP in `api_error_rate_limits`, not the raw address. Requests over the limit receive HTTP 429 with `error: rate_limited` and `retry_after: 60`. The package name is an app identifier, not a secret or authentication token.
+The public error-report endpoint validates the registered package name and applies a serialized per-app, per-source-IP rolling limit of 60 reports per minute. The server stores only a SHA-256 hash of the source IP in `api_error_rate_limits`, not the raw address. Requests over the limit receive HTTP 429 with `error: rate_limited` and `retry_after: 60`. The package name is public app metadata, not a secret or authentication token; this endpoint is abuse-throttled, not cryptographically authenticated. A distributed attacker can still submit reports from multiple source IPs. Do not send passwords, access tokens, personal data, or other secrets in error messages or stack traces.
+
+
+## Database maintenance
+
+Run `admin/database/schema.sql` when setting up a new database. Existing installations also create the admin login throttling table automatically when the login endpoint is used. Error-report tables must exist before the API receives reports; they are included in the schema and are no longer created on every API request.
