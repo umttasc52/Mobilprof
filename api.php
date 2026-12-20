@@ -60,12 +60,7 @@ try {
     $st = $pdo->prepare(
         'SELECT a.app_name, a.slug, a.package_name, a.version_name, a.version_code,
                 a.icon_path, a.email, a.updated_at,
-                s.latest_version_name, s.latest_version_code, s.minimum_version_code,
-                s.update_url, s.force_update, s.admob_app_id, s.admob_banner_id,
-                s.admob_interstitial_id, s.admob_rewarded_id, s.support_email,
-                s.fcm_project_id, s.notification_topic, s.updated_at AS settings_updated_at
          FROM apps a
-         LEFT JOIN app_settings s ON s.app_id = a.id
          WHERE a.slug = ? LIMIT 1'
     );
     $st->execute([$slug]);
@@ -73,26 +68,6 @@ try {
     if (!$row) {
         respond(404, ['success' => false, 'error' => 'app_not_found']);
     }
-
-    $settings = [
-        'latest_version_name' => $row['latest_version_name'] ?: $row['version_name'],
-        'latest_version_code' => (int)($row['latest_version_code'] ?: $row['version_code']),
-        'minimum_version_code' => (int)($row['minimum_version_code'] ?: 1),
-        'update_url' => $row['update_url'],
-        'force_update' => (bool)$row['force_update'],
-        'admob' => [
-            'app_id' => $row['admob_app_id'],
-            'banner_id' => $row['admob_banner_id'],
-            'interstitial_id' => $row['admob_interstitial_id'],
-            'rewarded_id' => $row['admob_rewarded_id'],
-        ],
-        'support_email' => $row['support_email'] ?: $row['email'],
-        'firebase' => [
-            'project_id' => $row['fcm_project_id'],
-            'notification_topic' => $row['notification_topic'],
-        ],
-        'updated_at' => $row['settings_updated_at'],
-    ];
 
     $base = 'https://mobilprof.store';
     $app = [
@@ -110,7 +85,7 @@ try {
     ];
 
     if (count($parts) === 2) {
-        respond(200, ['success' => true, 'data' => ['app' => $app, 'settings' => $settings, 'links' => ['privacy' => $app['privacy_url'], 'terms' => $app['terms_url']]]]);
+        respond(200, ['success' => true, 'data' => ['app' => $app, 'links' => ['privacy' => $app['privacy_url'], 'terms' => $app['terms_url']]]]);
     }
 
     if (count($parts) === 3 && in_array($parts[2], ['privacy', 'terms'], true)) {
