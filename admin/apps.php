@@ -50,8 +50,8 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    $package=trim((string)($_POST['package_name']??'')); $version=trim((string)($_POST['version_name']??'1.0.0'));
    $versionCode=(int)($_POST['version_code']??1); $email=trim((string)($_POST['email']??''));
    $privacy=trim((string)($_POST['privacy_body']??'')); $terms=trim((string)($_POST['terms_body']??''));
-   $latestVersion=trim((string)($_POST['latest_version_name']??$version));
-   $latestCode=max(1,(int)($_POST['latest_version_code']??$versionCode));
+   $latestVersion=$version;
+   $latestCode=$versionCode;
    $minimumCode=max(1,(int)($_POST['minimum_version_code']??1));
    $updateUrl=trim((string)($_POST['update_url']??''));
    $supportEmail=trim((string)($_POST['support_email']??$email));
@@ -137,8 +137,6 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
 <div class="field"><label>PRIVACY POLICY METNİ (İSTEĞE BAĞLI)</label><textarea name="privacy_body" placeholder="İstersen daha sonra ekleyebilirsin..."><?=h((string)($edit['privacy_body']??''))?></textarea></div>
 <div class="field"><label>TERMS OF SERVICE METNİ (İSTEĞE BAĞLI)</label><textarea name="terms_body" placeholder="İstersen daha sonra ekleyebilirsin..."><?=h((string)($edit['terms_body']??''))?></textarea></div>
 <h3 class="section-title">Sürüm yönetimi</h3><div class="grid">
-<div class="field"><label>GÜNCEL SÜRÜM ADI</label><input name="latest_version_name" required value="<?=h((string)($edit['latest_version_name']??$edit['version_name']??'1.0.0'))?>"></div>
-<div class="field"><label>GÜNCEL VERSION CODE</label><input type="number" min="1" name="latest_version_code" required value="<?=h((string)($edit['configured_version_code']??$edit['version_code']??1))?>"></div>
 <div class="field"><label>İZİN VERİLEN EN DÜŞÜK VERSION CODE</label><input type="number" min="1" name="minimum_version_code" required value="<?=h((string)($edit['minimum_version_code']??1))?>"></div>
 <div class="field"><label>GÜNCELLEME / PLAY STORE URL'Sİ</label><input type="url" name="update_url" value="<?=h((string)($edit['update_url']??''))?>" placeholder="https://play.google.com/store/apps/details?id=..."></div></div>
 <label class="check"><input type="checkbox" name="force_update" value="1" <?=!empty($edit['force_update'])?'checked':''?>> Minimum sürümün altındaki kullanıcılar için zorunlu güncelleme</label>
