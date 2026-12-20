@@ -1,4 +1,4 @@
 Options -Indexes
-<FilesMatch "^(?!index\.php$|apps\.php$|services\.php$|admin\.css$|admin\.js$).+">
+<FilesMatch "^(?!index\.php$|apps\.php$|services\.php$|menu\.php$|admin\.css$|admin\.js$).+">
   Require all denied
 </FilesMatch>
