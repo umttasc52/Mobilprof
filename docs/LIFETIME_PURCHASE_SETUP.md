@@ -29,7 +29,7 @@ In MobilProf > Uygulamalar > Düzenle > Satın alma yönetimi:
 - `POST /api/v1/apps/{slug}/restore`: reverify an existing purchase even when new sales are disabled.
 - `POST /api/v1/apps/{slug}/errors`: submit error telemetry.
 
-The verifier reads `purchaseStateContext.purchaseState`, validates the exact product line item and package, acknowledges non-consumable purchases, and stores only a SHA-256 token hash. Known cancelled tokens are marked revoked when checked again. Purchase/restore and telemetry have separate serialized rate limits.
+The verifier reads `purchaseStateContext.purchaseState`, validates the exact product line item and package, acknowledges non-consumable purchases, and stores only a SHA-256 token hash. Known cancelled tokens are marked revoked when checked again. Purchase/restore and telemetry have separate serialized rate limits. An authenticated Pub/Sub receiver is available at `https://mobilprof.store/rtdn.php` for one-time product lifecycle notifications.
 
 ## Test checklist
 - Add Play Console license testers and install from an internal testing track.
