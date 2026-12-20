@@ -67,8 +67,9 @@ try {
     if ($package === '') { rtdnRespond(400,['success'=>false,'error'=>'missing_package_name']); }
 
     $oneTime = $notification['oneTimeProductNotification'] ?? null;
+    $subscription = $notification['subscriptionNotification'] ?? null;
     $voided = $notification['voidedPurchaseNotification'] ?? null;
-    if (!is_array($oneTime) && !is_array($voided)) { rtdnRespond(204); }
+    if (!is_array($oneTime) && !is_array($subscription) && !is_array($voided)) { rtdnRespond(204); }
 
     $pdo = db();
     $appQuery = $pdo->prepare('SELECT app_name,slug,package_name,billing_product_id,billing_enabled,billing_offline_enabled FROM apps WHERE package_name=? LIMIT 1');
@@ -78,63 +79,55 @@ try {
 
     $token = '';
     $product = '';
-    $eventType = '';
-    $tokenHash = null;
-    $pdo->beginTransaction();
-    try {
-        if (is_array($voided)) {
-            $token = trim((string)($voided['purchaseToken'] ?? ''));
-            $productType = (int)($voided['productType'] ?? 0);
-            $refundType = (int)($voided['refundType'] ?? 0);
-            if ($token === '' || strlen($token) > 4096 || $productType !== 2 || !in_array($refundType,[1,2],true)) {
-                $pdo->rollBack();
-                rtdnRespond(204);
-            }
-            $eventType = $refundType === 1 ? 'ONE_TIME_PRODUCT_VOIDED_FULL_REFUND' : 'ONE_TIME_PRODUCT_VOIDED_PARTIAL_REFUND';
-            $tokenHash = hash('sha256',$token);
-            $event = $pdo->prepare('INSERT INTO app_purchase_events(app_slug,message_id,event_type,purchase_token_hash,payload_hash) VALUES(?,?,?,?,?)');
-            try {
-                $event->execute([$app['slug'],$messageId,$eventType,$tokenHash,hash('sha256',$raw)]);
-            } catch (PDOException $duplicate) {
-                if ((string)$duplicate->getCode() === '23000') { $pdo->rollBack(); rtdnRespond(204); }
-                throw $duplicate;
-            }
-            // This product is a single non-consumable entitlement; any voided quantity invalidates it.
-            $revoke = $pdo->prepare("UPDATE app_purchases SET purchase_state='REVOKED',revoked_at=COALESCE(revoked_at,NOW()),last_checked_at=NOW() WHERE app_slug=? AND package_name=? AND purchase_token_hash=?");
-            $revoke->execute([$app['slug'],$package,$tokenHash]);
-        } else {
+    $eventType = 'GOOGLE_PLAY_NOTIFICATION';
+    if (is_array($voided)) {
+        $token = trim((string)($voided['purchaseToken'] ?? ''));
+        $productType = (int)($voided['productType'] ?? 0);
+        $refundType = (int)($voided['refundType'] ?? 0);
+        if ($token === '' || strlen($token) > 4096) { rtdnRespond(204); }
+        $eventType = 'PURCHASE_VOIDED';
+        $tokenHash = hash('sha256',$token);
+        $event = $pdo->prepare('INSERT INTO app_purchase_events(app_slug,message_id,event_type,purchase_token_hash,payload_hash) VALUES(?,?,?,?,?)');
+        try { $event->execute([$app['slug'],$messageId,$eventType,$tokenHash,hash('sha256',$raw)]); }
+        catch (PDOException $duplicate) { if ((string)$duplicate->getCode()==='23000') { rtdnRespond(204); } throw $duplicate; }
+        $revoke = $pdo->prepare("UPDATE app_purchases SET purchase_state='REVOKED',revoked_at=COALESCE(revoked_at,NOW()),last_checked_at=NOW() WHERE app_slug=? AND package_name=? AND purchase_token_hash=?");
+        $revoke->execute([$app['slug'],$package,$tokenHash]);
+    } else {
+        if (is_array($oneTime)) {
             $product = trim((string)($oneTime['sku'] ?? ''));
             $token = trim((string)($oneTime['purchaseToken'] ?? ''));
-            $type = (int)($oneTime['notificationType'] ?? 0);
-            // Current RTDN one-time notification types: 1=purchased, 2=canceled.
-            // Refunds/revocations are delivered separately as VoidedPurchaseNotification.
-            if ($product === '' || $token === '' || strlen($token) > 4096 || !in_array($type,[1,2],true)) {
-                $pdo->rollBack();
-                rtdnRespond(204);
-            }
-            if (!hash_equals((string)($app['billing_product_id'] ?? ''),$product)) {
-                $pdo->rollBack();
-                rtdnRespond(204);
-            }
-            $eventType = $type === 1 ? 'ONE_TIME_PRODUCT_PURCHASED' : 'ONE_TIME_PRODUCT_CANCELED';
-            $tokenHash = hash('sha256',$token);
-            $event = $pdo->prepare('INSERT INTO app_purchase_events(app_slug,message_id,event_type,purchase_token_hash,payload_hash) VALUES(?,?,?,?,?)');
+            $noticeType = (int)($oneTime['notificationType'] ?? 0);
+            $eventType = 'ONE_TIME_NOTIFICATION_'.$noticeType;
+        } else {
+            $product = trim((string)($subscription['subscriptionId'] ?? ''));
+            $token = trim((string)($subscription['purchaseToken'] ?? ''));
+            $noticeType = (int)($subscription['notificationType'] ?? 0);
+            $eventType = 'SUBSCRIPTION_NOTIFICATION_'.$noticeType;
+        }
+        if ($product === '' || $token === '' || strlen($token)>4096) { rtdnRespond(204); }
+        $event = $pdo->prepare('INSERT INTO app_purchase_events(app_slug,message_id,event_type,purchase_token_hash,payload_hash) VALUES(?,?,?,?,?)');
+        try { $event->execute([$app['slug'],$messageId,$eventType,hash('sha256',$token),hash('sha256',$raw)]); }
+        catch (PDOException $duplicate) { if ((string)$duplicate->getCode()==='23000') { rtdnRespond(204); } throw $duplicate; }
+
+        $productQuery = $pdo->prepare('SELECT product_id,product_type,entitlement_key,offline_enabled,is_active FROM app_billing_products WHERE app_slug=? AND product_id=? LIMIT 1');
+        $productQuery->execute([$app['slug'],$product]);
+        $configured = $productQuery->fetch(PDO::FETCH_ASSOC);
+        if (!$configured || (int)$configured['is_active']!==1) {
+            // Legacy one-time product remains supported for existing installations.
+            if (!is_array($oneTime) || !hash_equals((string)($app['billing_product_id']??''),$product)) { rtdnRespond(204); }
+            try { verifyGooglePlayLifetimePurchase($pdo,$app,['purchase_token'=>$token,'package_name'=>$package]); }
+            catch (InvalidArgumentException $expectedLifecycleState) {}
+        } else {
+            require_once __DIR__.'/includes/google_play_products.php';
             try {
-                $event->execute([$app['slug'],$messageId,$eventType,$tokenHash,hash('sha256',$raw)]);
-            } catch (PDOException $duplicate) {
-                if ((string)$duplicate->getCode() === '23000') { $pdo->rollBack(); rtdnRespond(204); }
-                throw $duplicate;
-            }
-            try {
-                verifyGooglePlayLifetimePurchase($pdo,$app,['purchase_token'=>$token,'package_name'=>$package]);
-            } catch (InvalidArgumentException $expectedLifecycleState) {
-                // Pending/cancelled purchase states are expected lifecycle outcomes.
+                verifyGooglePlayConfiguredProduct($pdo,$app,['purchase_token'=>$token,'package_name'=>$package,'product_id'=>$product]);
+            } catch (InvalidArgumentException $inactivePurchase) {
+                if (is_array($subscription) && in_array($noticeType,[3,5,10,12,13,17],true)) {
+                    $revoke=$pdo->prepare("UPDATE app_purchases SET purchase_state='REVOKED',revoked_at=COALESCE(revoked_at,NOW()),last_checked_at=NOW() WHERE app_slug=? AND package_name=? AND product_id=? AND purchase_token_hash=?");
+                    $revoke->execute([$app['slug'],$package,$product,hash('sha256',$token)]);
+                }
             }
         }
-        $pdo->commit();
-    } catch (Throwable $error) {
-        if ($pdo->inTransaction()) { $pdo->rollBack(); }
-        throw $error;
     }
     rtdnRespond(204);
 } catch (Throwable $error) {
