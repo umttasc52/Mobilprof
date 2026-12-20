@@ -16,3 +16,7 @@ DirectoryIndex index.php
 <FilesMatch "^\.(?!well-known/)">
   Require all denied
 </FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
