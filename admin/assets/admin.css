@@ -104,3 +104,36 @@
 .delete-app-btn:hover{background:#713047}
 @media(max-width:900px){.editor-layout{grid-template-columns:minmax(0,1fr)}.editor-side{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.editor-heading{align-items:flex-start;flex-direction:column}.editor-heading h1{font-size:24px}.editor-side{grid-template-columns:1fr}.editor-form .body{padding:16px}.editor-form .head{padding:17px}.editor-top{margin-bottom:16px}}
+
+
+/* Editor layout hardening */
+.editor-page,.editor-layout,.editor-form,.editor-side{min-width:0}
+.editor-heading>div:first-child{min-width:0}
+.editor-app-chip{max-width:100%;min-width:0}
+.editor-app-chip strong{min-width:0;overflow-wrap:anywhere}
+.editor-form form{min-width:0}
+.editor-form .grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;row-gap:0}
+.editor-form .field{min-width:0}
+.editor-form .field input,.editor-form .field select,.editor-form .field textarea{display:block;width:100%;min-width:0;max-width:100%;line-height:1.45}
+.editor-form .field input[type=file]{padding:9px;background:#0b1220;color:#cbd6e8}
+.editor-form .field input[type=file]::file-selector-button{margin-right:12px;padding:8px 11px;border:1px solid #465777;border-radius:8px;background:#202c42;color:#eef2ff;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.editor-form .field input[type=file]::file-selector-button:hover{background:#302a58}
+.editor-form .field textarea{min-height:210px;resize:vertical;overflow-wrap:anywhere}
+.editor-form form>.btn{margin-top:5px}
+.editor-form form>a.btn{margin:5px 0 0 7px}
+.editor-side .side-card{min-width:0}
+.editor-side .side-card code{max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:760px){
+ .editor-form .grid{grid-template-columns:minmax(0,1fr);gap:0}
+ .editor-form .field{margin-bottom:16px}
+ .editor-form .field input,.editor-form .field select,.editor-form .field textarea{font-size:16px}
+ .editor-form .field textarea{min-height:180px}
+ .editor-form form>.btn,.editor-form form>a.btn{margin:5px 7px 0 0}
+}
+@media(max-width:390px){
+ .editor-heading h1{overflow-wrap:anywhere}
+ .back-link{margin-bottom:16px}
+ .editor-form .head{padding:15px}
+ .editor-form .body{padding:13px}
+ .editor-form .field label{line-height:1.5}
+}
