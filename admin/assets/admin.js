@@ -2,31 +2,37 @@
   const sidebar = document.getElementById('sidebar');
   const toggle = document.getElementById('menuToggle');
   if (sidebar && toggle) {
-    toggle.addEventListener('click', () => {
+    const closeSidebar = () => {
+      sidebar.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+    };
+
+    toggle.addEventListener('click', event => {
+      event.stopPropagation();
       const isOpen = sidebar.classList.toggle('open');
       toggle.setAttribute('aria-expanded', String(isOpen));
     });
-    // Close the mobile sidebar when the user taps outside it or selects a link.
-    document.addEventListener('click', event => {
+
+    // Capture outside taps before page-level handlers can stop propagation.
+    const handleOutsideTap = event => {
       if (!sidebar.classList.contains('open')) return;
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      if (sidebar.contains(target)) {
-        if (target.closest('a')) {
-          sidebar.classList.remove('open');
-          toggle.setAttribute('aria-expanded', 'false');
-        }
+      const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+      const target = event.target instanceof Element ? event.target : null;
+      const insideSidebar = path.includes(sidebar) || (target && sidebar.contains(target));
+      const insideToggle = path.includes(toggle) || (target && toggle.contains(target));
+
+      if (insideToggle) return;
+      if (insideSidebar) {
+        if (target && target.closest('a')) closeSidebar();
         return;
       }
-      if (toggle.contains(target)) return;
-      sidebar.classList.remove('open');
-      toggle.setAttribute('aria-expanded', 'false');
-    });
+      closeSidebar();
+    };
+
+    document.addEventListener('pointerdown', handleOutsideTap, true);
+    document.addEventListener('click', handleOutsideTap, true);
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') {
-        sidebar.classList.remove('open');
-        toggle.setAttribute('aria-expanded', 'false');
-      }
+      if (event.key === 'Escape') closeSidebar();
     });
   }
 
