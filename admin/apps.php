@@ -70,8 +70,11 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    foreach([$admobAppId,$admobBannerId,$admobInterstitialId,$admobRewardedId,$admobNativeId,$admobAppOpenId] as $admobValue){if(strlen($admobValue)>150)throw new RuntimeException('AdMob kimlikleri en fazla 150 karakter olabilir.');}
    $oldSlug='';$oldIcon='';
    if($id>0){$st=$pdo->prepare('SELECT slug,icon_path FROM apps WHERE id=?');$st->execute([$id]);$oldRow=$st->fetch(PDO::FETCH_ASSOC);$oldSlug=(string)($oldRow['slug']??'');$oldIcon=(string)($oldRow['icon_path']??'');if($oldSlug==='')throw new RuntimeException('Uygulama kaydı bulunamadı.');}
-   $baseSlug=make_slug($name);$slug=$baseSlug;$n=2;
-   while(true){$st=$pdo->prepare('SELECT id FROM apps WHERE slug=? AND id<>? LIMIT 1');$st->execute([$slug,$id]);if(!$st->fetchColumn())break;$slug=$baseSlug.'-'.$n++;}
+   $baseSlug=make_slug($name);$slug=$oldSlug!==''?$oldSlug:$baseSlug;$n=2;
+   // Slugs are permanent API identifiers. Renaming an app must not break installed clients.
+   if($oldSlug===''){
+    while(true){$st=$pdo->prepare('SELECT id FROM apps WHERE slug=? AND id<>? LIMIT 1');$st->execute([$slug,$id]);if(!$st->fetchColumn())break;$slug=$baseSlug.'-'.$n++;}
+   }
    $iconPath=null;
    if(!empty($_FILES['icon']['name'])){
     if($_FILES['icon']['error']!==UPLOAD_ERR_OK||$_FILES['icon']['size']>3*1024*1024)throw new RuntimeException('İkon yüklenemedi. Maksimum boyut 3 MB.');
