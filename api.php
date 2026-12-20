@@ -59,7 +59,12 @@ try {
         enforceApiRateLimit($pdo,$slug,$endpoint,20);
         if ($endpoint === 'purchase' && (int)($row['billing_enabled'] ?? 0) !== 1) { respond(403,['success'=>false,'error'=>'billing_disabled']); }
         try {
-            $result = verifyGooglePlayLifetimePurchase($pdo,$row,$input);
+            if (!empty($input['product_id'])) {
+                require_once __DIR__ . '/includes/google_play_products.php';
+                $result = verifyGooglePlayConfiguredProduct($pdo,$row,$input);
+            } else {
+                $result = verifyGooglePlayLifetimePurchase($pdo,$row,$input);
+            }
             respond(200,['success'=>true,'data'=>$result]);
         } catch (InvalidArgumentException $error) {
             respond(403,['success'=>false,'error'=>'purchase_not_valid']);
