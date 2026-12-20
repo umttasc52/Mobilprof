@@ -13,7 +13,6 @@ The migration creates the purchase table when absent and adds each missing billi
 - cURL, OpenSSL, PDO MySQL, JSON, Fileinfo; mbstring is recommended for UTF-8-safe telemetry truncation.
 - HTTPS.
 - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` set in the hosting environment.
-- `MOBILPROF_SETUP_KEY` set to a long, random secret before creating the first admin account. Enter the same value once in the initial setup screen; after an admin exists, the setup route is no longer available.
 
 Never commit service-account credentials or put them in Android assets. Grant the service account access to the relevant Play Console developer account and purchase permissions.
 
