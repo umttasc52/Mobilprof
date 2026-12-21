@@ -6,9 +6,17 @@ function googlePlayBase64Url(string $value): string {
     return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
 }
 function googlePlayAccessToken(): string {
-    $account = json_decode(getenv('GOOGLE_PLAY_SERVICE_ACCOUNT_JSON') ?: '', true);
+    $accountJson = getenv('GOOGLE_PLAY_SERVICE_ACCOUNT_JSON') ?: '';
+    if ($accountJson === '') {
+        // Hosting layout: account-root/private is a sibling of public_html.
+        $credentialsPath = dirname(__DIR__, 2) . '/private/mobilprof-play-billing-cf5db09419ee.json';
+        if (is_file($credentialsPath) && is_readable($credentialsPath)) {
+            $accountJson = (string)file_get_contents($credentialsPath);
+        }
+    }
+    $account = json_decode($accountJson, true);
     if (!is_array($account) || empty($account['client_email']) || empty($account['private_key'])) {
-        throw new RuntimeException('Google Play verification is not configured.');
+        throw new RuntimeException('Google Play verification is not configured or credentials file is unreadable/invalid.');
     }
     $now = time();
     $header = googlePlayBase64Url((string)json_encode(['alg'=>'RS256','typ'=>'JWT']));
