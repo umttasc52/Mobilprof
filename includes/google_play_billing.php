@@ -46,7 +46,13 @@ function googlePlayRequest(string $url,string $accessToken,array|object|null $pa
     curl_setopt_array($ch,$options);
     $body = curl_exec($ch); $status = (int)curl_getinfo($ch,CURLINFO_HTTP_CODE); $curlError = curl_error($ch); curl_close($ch);
     $data = json_decode((string)$body,true);
-    if ($body === false || $status < 200 || $status >= 300 || !is_array($data)) { throw new RuntimeException('Google Play API request failed (HTTP '.$status.'): '.$curlError); }
+    if ($body === false || $status < 200 || $status >= 300 || !is_array($data)) {
+        $apiMessage = is_array($data) ? (string)($data['error']['message'] ?? $data['error_description'] ?? '') : '';
+        // Keep the diagnostic useful without ever logging bearer tokens or service-account secrets.
+        $detail = $apiMessage !== '' ? $apiMessage : trim((string)$body);
+        if (strlen($detail) > 1200) { $detail = substr($detail, 0, 1200); }
+        throw new RuntimeException('Google Play API request failed (HTTP '.$status.'): '.($detail !== '' ? $detail : $curlError));
+    }
     return $data;
 }
 function verifyGooglePlayLifetimePurchase(PDO $pdo,array $app,array $input): array {
