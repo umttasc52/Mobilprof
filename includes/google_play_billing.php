@@ -45,6 +45,8 @@ function googlePlayRequest(string $url,string $accessToken,array|object|null $pa
     if ($ch === false) { throw new RuntimeException('Unable to initialize Google Play request.'); }
     curl_setopt_array($ch,$options);
     $body = curl_exec($ch); $status = (int)curl_getinfo($ch,CURLINFO_HTTP_CODE); $curlError = curl_error($ch); curl_close($ch);
+    // Google Play acknowledge endpoints legitimately return HTTP 204 with an empty body.
+    if ($body !== false && $status === 204) { return []; }
     $data = json_decode((string)$body,true);
     if ($body === false || $status < 200 || $status >= 300 || !is_array($data)) {
         $apiMessage = is_array($data) ? (string)($data['error']['message'] ?? $data['error_description'] ?? '') : '';
