@@ -501,3 +501,15 @@ tr:last-child td { border-bottom: 0; }
 .billing-app-toggle .btn{margin:0;min-height:36px}
 .billing-app-group .billing-table{min-width:760px}
 @media(max-width:760px){.billing-app-heading{align-items:flex-start;flex-direction:column;padding:16px}.billing-app-toggle{width:100%;justify-content:space-between}.billing-app-toggle .btn{margin-left:auto}}
+
+
+/* Expandable add-purchase form */
+.billing-add-details{overflow:hidden;margin:0 0 18px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}
+.billing-add-details>summary{display:flex;align-items:center;gap:11px;min-height:64px;padding:12px 19px;color:var(--text);font-size:14px;font-weight:800;cursor:pointer;list-style:none}
+.billing-add-details>summary::-webkit-details-marker{display:none}
+.billing-add-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-strong));color:#fff;font-size:24px;line-height:1;transition:transform .18s}
+.billing-add-details[open] .billing-add-icon{transform:rotate(45deg)}
+.billing-add-details>summary:hover{background:var(--surface-raised)}
+.billing-add-content{padding:19px;border-top:1px solid var(--line)}
+.billing-add-content .form-grid{margin:0}
+@media(max-width:760px){.billing-add-details>summary{min-height:58px;padding:10px 14px}.billing-add-content{padding:14px}}
