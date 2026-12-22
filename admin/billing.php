@@ -220,9 +220,9 @@ if ($editId > 0) {
                 <input type="hidden" name="product_row_id" value="<?= (int)($editingProduct['id'] ?? 0) ?>">
                 <div class="field">
                     <label for="billingApp">UYGULAMA</label>
-                    <select id="billingApp" name="app_id" required>
+                    <?php if ($editingProduct): ?><input type="hidden" name="app_id" value="<?= (int)$editingProduct['app_id'] ?>"><?php endif; ?>
+                    <select id="billingApp" name="app_id" required <?= $editingProduct ? 'disabled' : '' ?>>
                         <option value="">Uygulama seçin</option>
-                        <?php if ($editingProduct): ?><input type="hidden" name="app_id" value="<?= (int)$editingProduct['app_id'] ?>"><?php endif; ?>
                         <?php foreach ($apps as $appRow): ?>
                             <option value="<?= (int)$appRow['id'] ?>" <?= (int)($editingProduct['app_id'] ?? 0) === (int)$appRow['id'] ? 'selected' : '' ?> <?= $editingProduct ? 'disabled' : '' ?>><?= bill_h((string)$appRow['app_name']) ?> (<?= bill_h((string)$appRow['package_name']) ?>)</option>
                         <?php endforeach; ?>
