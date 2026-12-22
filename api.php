@@ -4,7 +4,7 @@ require_once dirname(__DIR__) . '/config/database.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
+header('Access-Control-Allow-Headers: Content-Type, X-MobilProf-Key');
 header('Cache-Control: no-store');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($method === 'OPTIONS') { http_response_code(204); exit; }
@@ -20,6 +20,17 @@ function respond(int $status, array $data): never {
     http_response_code($status);
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
+}
+function enforceAppApiKey(PDO $pdo, string $slug): void {
+    $configured = $pdo->prepare('SELECT COUNT(*) FROM app_api_credentials WHERE app_slug=? AND is_active=1 AND revoked_at IS NULL');
+    $configured->execute([$slug]);
+    if ((int)$configured->fetchColumn() === 0) { return; } // Preserve existing installations until keys are provisioned.
+    $provided = trim((string)($_SERVER['HTTP_X_MOBILPROF_KEY'] ?? ''));
+    if ($provided === '' || strlen($provided) > 256) { respond(401,['success'=>false,'error'=>'api_key_required']); }
+    $hash = hash('sha256', $provided);
+    $check = $pdo->prepare('SELECT id FROM app_api_credentials WHERE app_slug=? AND public_key=? AND key_prefix=? AND is_active=1 AND revoked_at IS NULL LIMIT 1');
+    $check->execute([$slug,$hash,substr($provided,0,12)]);
+    if (!$check->fetchColumn()) { respond(401,['success'=>false,'error'=>'invalid_api_key']); }
 }
 function enforceApiRateLimit(PDO $pdo, string $slug, string $endpoint, int $limit): void {
     $ipHash = hash('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
@@ -56,6 +67,7 @@ try {
         if ($raw === false || strlen($raw) > 8192) { respond(413,['success'=>false,'error'=>'payload_too_large']); }
         $input = json_decode($raw,true);
         if (!is_array($input) || json_last_error() !== JSON_ERROR_NONE) { respond(400,['success'=>false,'error'=>'invalid_json']); }
+        enforceAppApiKey($pdo,$slug);
         enforceApiRateLimit($pdo,$slug,$endpoint,20);
         if ($endpoint === 'purchase' && (int)($row['billing_enabled'] ?? 0) !== 1) { respond(403,['success'=>false,'error'=>'billing_disabled']); }
         try {
@@ -87,6 +99,7 @@ try {
         if ($raw === false || strlen($raw) > 12000) { respond(413,['success'=>false,'error'=>'payload_too_large']); }
         $input = json_decode($raw,true);
         if (!is_array($input) || json_last_error() !== JSON_ERROR_NONE) { respond(400,['success'=>false,'error'=>'invalid_json']); }
+        enforceAppApiKey($pdo,$slug);
         if (!hash_equals((string)$row['package_name'],trim((string)($input['package_name'] ?? '')))) { respond(403,['success'=>false,'error'=>'package_mismatch']); }
         enforceApiRateLimit($pdo,$slug,'errors',60);
         $level = strtolower(trim((string)($input['level'] ?? 'error')));
