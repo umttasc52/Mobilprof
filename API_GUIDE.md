@@ -282,11 +282,27 @@ Servis hesabı JSON dosyasını veya özel anahtarları APK/AAB içine koymayın
 
 ## 12. Veritabanı
 
-Mevcut veritabanında migration dosyalarını şu sırayla uygulayın:
-1. \`admin/database/migrations/20261221_reusable_multi_app_billing.sql\`
-2. \`admin/database/migrations/20261222_multi_product_entitlements.sql\`
+Mevcut veritabanında, yedek aldıktan sonra migration dosyalarını tarih sırasıyla uygulayın:
 
-Yeni kurulumlarda güncel \`admin/database/schema.sql\` kullanılmalıdır. Migration öncesinde yedek alın.
+1. `admin/database/migrations/20261220_lifetime_purchase_management.sql`
+2. `admin/database/migrations/20261221_reusable_multi_app_billing.sql`
+3. `admin/database/migrations/20261222_multi_product_entitlements.sql`
+
+İlk migration satın alma kayıtları, yönetici giriş sınırı ve API hız sınırı tablolarını oluşturur. İkinci migration ürün kataloğunu oluşturur. Üçüncü migration çoklu ürün yetkilerini ve API kimlik bilgileri tablosunu tamamlar. Yeni kurulumlarda güncel `admin/database/schema.sql` kullanılmalıdır. Her durumda migration öncesinde yedek alın.
+
+## 12.1 Uygulama API anahtarı
+
+Uygulama başına API anahtarı kullanmak için 32 baytlık rastgele bir anahtar üretin. Ham anahtarı yalnızca Android uygulamanızın güvenli yapılandırmasında saklayın; veritabanına SHA-256 özeti ve ilk 12 karakteri kaydedin. Örnek PHP üretimi:
+
+```php
+$key = bin2hex(random_bytes(32));
+$hash = hash('sha256', $key);
+$prefix = substr($key, 0, 12);
+// $hash ve $prefix değerlerini app_api_credentials tablosuna ekleyin.
+// $key değerini yalnızca bir kez güvenli biçimde uygulamanıza aktarın.
+```
+
+İsteklerde `X-MobilProf-Key: <key>` başlığını gönderin. Uygulama için en az bir aktif anahtar tanımlandığında satın alma doğrulama ve hata raporlama POST uç noktaları bu anahtarı zorunlu tutar. Hiç anahtar tanımlanmamış eski kurulumlar geriye dönük uyumluluk için mevcut davranışla çalışır. Anahtar sızarsa ilgili kaydı `is_active=0` yapın veya `revoked_at` alanını doldurun ve yeni anahtar oluşturun.
 
 ## 13. Uygulamaya özel değerler
 
