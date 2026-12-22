@@ -64,9 +64,6 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    $billingProductName=trim((string)($_POST['billing_product_name']??'Reklamsız Sürüm'));
    $billingPriceLabel=trim((string)($_POST['billing_price_label']??''));
    $billingOfflineEnabled=isset($_POST['billing_offline_enabled'])?1:0;
-   if($billingEnabled&&$billingProductId==='')throw new RuntimeException('Satın alma sistemi aktifken Google Play ürün kimliği zorunludur.');
-   if($billingProductId!==''&&!preg_match('/^[a-z][a-z0-9_]{0,99}$/',$billingProductId))throw new RuntimeException('Google Play ürün kimliği biçimi geçersiz.');
-   if(mb_strlen($billingProductName)>120||mb_strlen($billingPriceLabel)>80)throw new RuntimeException('Satın alma adı veya fiyat notu çok uzun.');
    $admobAppId=trim((string)($_POST['admob_app_id']??''));
    $admobBannerId=trim((string)($_POST['admob_banner_id']??''));
    $admobInterstitialId=trim((string)($_POST['admob_interstitial_id']??''));
