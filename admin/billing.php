@@ -170,9 +170,9 @@ foreach ($productRows as $productRow) {
 
     <?php if ($error !== ''): ?><div class="notice err"><?= bill_h($error) ?></div><?php elseif ($message !== ''): ?><div class="notice"><?= bill_h($message) ?></div><?php endif; ?>
 
-    <div class="panel billing-section-panel">
-        <div class="head"><h2>Yeni satın alma ekle</h2></div>
-        <div class="body">
+    <details class="billing-add-details">
+        <summary><span class="billing-add-icon">+</span><span>Yeni satın alma ekle</span></summary>
+        <div class="billing-add-content">
             <form method="post" class="form-grid">
                 <input type="hidden" name="csrf" value="<?= bill_h(bill_csrf()) ?>">
                 <input type="hidden" name="action" value="save_product">
@@ -217,7 +217,7 @@ foreach ($productRows as $productRow) {
                 <div class="field"><button class="btn" type="submit">Satın almayı kaydet</button></div>
             </form>
         </div>
-    </div>
+    </details>
 
     <div class="billing-products-groups">
     <?php foreach ($apps as $appRow): $appProducts = $productsByApp[(int)$appRow['id']] ?? []; ?>
