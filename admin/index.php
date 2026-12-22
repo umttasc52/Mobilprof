@@ -21,14 +21,13 @@ function verify_csrf(): void {
 function logged_in(): bool { return isset($_SESSION['admin_id']); }
 
 $error = ''; $message = ''; $fatal = null; $adminCount = 0;
-$appCount = 0; $activePurchaseCount = 0; $errorCount = 0;
+$appCount = 0; $errorCount = 0;
 try {
     $pdo = db();
     $adminCount = (int)$pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
 
     if (logged_in()) {
         $appCount = (int)$pdo->query('SELECT COUNT(*) FROM apps')->fetchColumn();
-        $activePurchaseCount = (int)$pdo->query("SELECT COUNT(*) FROM app_purchases WHERE purchase_state='PURCHASED' AND revoked_at IS NULL")->fetchColumn();
         $errorCount = (int)$pdo->query("SELECT COUNT(*) FROM app_errors WHERE level IN ('error','fatal')")->fetchColumn();
     }
 
@@ -139,7 +138,6 @@ try {
 <div class="page-heading"><div><h1>Genel Bakış</h1><p>MobilProf sistem özeti</p></div></div>
 <div class="stats">
   <a class="stat" href="apps.php?view=list"><div class="stat-top"><span>Kayıtlı uygulama</span></div><div class="stat-value"><?=number_format($appCount)?></div><div class="stat-note">Uygulama yönetimi</div></a>
-  <a class="stat" href="purchases.php"><div class="stat-top"><span>Aktif satın alma</span></div><div class="stat-value"><?=number_format($activePurchaseCount)?></div><div class="stat-note">Doğrulanmış tek seferlik satın alma</div></a>
   <a class="stat" href="apps.php?view=list"><div class="stat-top"><span>Hata kayıtları</span></div><div class="stat-value"><?=number_format($errorCount)?></div><div class="stat-note">Uygulama listesinden kayıtları aç</div></a>
 </div>
 <?php if ($error): ?><div class="notice err"><?=h($error)?></div><?php elseif ($message): ?><div class="notice"><?=h($message)?></div><?php endif; ?>
