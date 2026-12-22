@@ -25,6 +25,7 @@ if (!isset($_SESSION['admin_id'])) {
 $pdo = db();
 $error = '';
 $message = '';
+$editingProduct = null;
 $apps = $pdo->query('SELECT id, app_name, slug, package_name, billing_enabled FROM apps ORDER BY app_name')->fetchAll(PDO::FETCH_ASSOC);
 $appsById = [];
 foreach ($apps as $appRow) {
@@ -47,7 +48,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $slug = (string)$app['slug'];
 
         if ($action === 'save_product') {
+            $productRowId = (int)($_POST['product_row_id'] ?? 0);
             $productId = trim((string)($_POST['product_id'] ?? ''));
+            if ($productRowId > 0) {
+                $existing = $pdo->prepare('SELECT product_id, app_slug FROM app_billing_products WHERE id = ? LIMIT 1');
+                $existing->execute([$productRowId]);
+                $existingRow = $existing->fetch(PDO::FETCH_ASSOC);
+                if (!$existingRow || (string)$existingRow['app_slug'] !== $slug) {
+                    throw new RuntimeException('Düzenlenecek ürün bulunamadı.');
+                }
+                if ((string)$existingRow['product_id'] !== $productId) {
+                    throw new RuntimeException('Satın alma geçmişinin bozulmaması için ürün kimliği düzenleme sırasında değiştirilemez.');
+                }
+            }
             $name = trim((string)($_POST['product_name'] ?? ''));
             $type = (string)($_POST['product_type'] ?? 'inapp');
             $entitlement = trim((string)($_POST['entitlement_key'] ?? ''));
@@ -69,29 +82,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Fiyat notu çok uzun.');
             }
 
-            $stmt = $pdo->prepare(
-                'INSERT INTO app_billing_products
-                    (app_slug, product_id, product_name, product_type, entitlement_key, price_label, is_active, offline_enabled)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                 ON DUPLICATE KEY UPDATE
-                    product_name=VALUES(product_name),
-                    product_type=VALUES(product_type),
-                    entitlement_key=VALUES(entitlement_key),
-                    price_label=VALUES(price_label),
-                    is_active=VALUES(is_active),
-                    offline_enabled=VALUES(offline_enabled)'
-            );
-            $stmt->execute([
-                $slug,
-                $productId,
+            $values = [
                 $name,
                 $type,
                 $entitlement,
                 $price !== '' ? $price : null,
                 isset($_POST['is_active']) ? 1 : 0,
                 isset($_POST['offline_enabled']) ? 1 : 0
-            ]);
-            $message = $app['app_name'] . ' için satın alma ürünü kaydedildi.';
+            ];
+            if ($productRowId > 0) {
+                $stmt = $pdo->prepare(
+                    'UPDATE app_billing_products
+                     SET product_name = ?, product_type = ?, entitlement_key = ?, price_label = ?, is_active = ?, offline_enabled = ?
+                     WHERE id = ? AND app_slug = ?'
+                );
+                $stmt->execute([...$values, $productRowId, $slug]);
+                $message = $app['app_name'] . ' satın alma ürünü güncellendi.';
+            } else {
+                $stmt = $pdo->prepare(
+                    'INSERT INTO app_billing_products
+                        (app_slug, product_id, product_name, product_type, entitlement_key, price_label, is_active, offline_enabled)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                     ON DUPLICATE KEY UPDATE
+                        product_name=VALUES(product_name),
+                        product_type=VALUES(product_type),
+                        entitlement_key=VALUES(entitlement_key),
+                        price_label=VALUES(price_label),
+                        is_active=VALUES(is_active),
+                        offline_enabled=VALUES(offline_enabled)'
+                );
+                $stmt->execute([
+                    $slug, $productId, ...$values
+                ]);
+                $message = $app['app_name'] . ' için satın alma ürünü kaydedildi.';
+            }
         } elseif ($action === 'delete_product') {
             $productRowId = (int)($_POST['product_row_id'] ?? 0);
             $history = $pdo->prepare(
@@ -141,6 +165,23 @@ $productsByApp = [];
 foreach ($productRows as $productRow) {
     $productsByApp[(int)$productRow['app_id']][] = $productRow;
 }
+$editId = (int)($_GET['edit'] ?? 0);
+if ($editId > 0) {
+    $editStmt = $pdo->prepare('SELECT * FROM app_billing_products WHERE id = ? LIMIT 1');
+    $editStmt->execute([$editId]);
+    $editingProduct = $editStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    if ($editingProduct) {
+        $editingAppId = 0;
+        foreach ($apps as $appRow) {
+            if ((string)$appRow['slug'] === (string)$editingProduct['app_slug']) {
+                $editingAppId = (int)$appRow['id'];
+                break;
+            }
+        }
+        if ($editingAppId === 0) $editingProduct = null;
+        else $editingProduct['app_id'] = $editingAppId;
+    }
+}
 ?>
 <!doctype html>
 <html lang="tr">
@@ -170,51 +211,55 @@ foreach ($productRows as $productRow) {
 
     <?php if ($error !== ''): ?><div class="notice err"><?= bill_h($error) ?></div><?php elseif ($message !== ''): ?><div class="notice"><?= bill_h($message) ?></div><?php endif; ?>
 
-    <details class="billing-add-details">
-        <summary><span class="billing-add-icon">+</span><span>Yeni satın alma ekle</span></summary>
+    <details id="billing-product-form" class="billing-add-details" <?= $editingProduct ? 'open' : '' ?>>
+        <summary><span class="billing-add-icon">+</span><span><?= $editingProduct ? 'Satın alma ürününü düzenle' : 'Yeni satın alma ekle' ?></span></summary>
         <div class="billing-add-content">
             <form method="post" class="form-grid">
                 <input type="hidden" name="csrf" value="<?= bill_h(bill_csrf()) ?>">
                 <input type="hidden" name="action" value="save_product">
+                <input type="hidden" name="product_row_id" value="<?= (int)($editingProduct['id'] ?? 0) ?>">
                 <div class="field">
                     <label for="billingApp">UYGULAMA</label>
                     <select id="billingApp" name="app_id" required>
                         <option value="">Uygulama seçin</option>
+                        <?php if ($editingProduct): ?><input type="hidden" name="app_id" value="<?= (int)$editingProduct['app_id'] ?>"><?php endif; ?>
                         <?php foreach ($apps as $appRow): ?>
-                            <option value="<?= (int)$appRow['id'] ?>"><?= bill_h((string)$appRow['app_name']) ?> (<?= bill_h((string)$appRow['package_name']) ?>)</option>
+                            <option value="<?= (int)$appRow['id'] ?>" <?= (int)($editingProduct['app_id'] ?? 0) === (int)$appRow['id'] ? 'selected' : '' ?> <?= $editingProduct ? 'disabled' : '' ?>><?= bill_h((string)$appRow['app_name']) ?> (<?= bill_h((string)$appRow['package_name']) ?>)</option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="field">
                     <label for="productId">GOOGLE PLAY ÜRÜN KİMLİĞİ</label>
-                    <input id="productId" name="product_id" required maxlength="100" placeholder="premium_monthly">
+                    <input id="productId" name="product_id" required maxlength="100" placeholder="premium_monthly" value="<?= bill_h((string)($editingProduct['product_id'] ?? '')) ?>" <?= $editingProduct ? 'readonly' : '' ?>>
+                    <?php if ($editingProduct): ?><small>Satın alma geçmişi korunması için ürün kimliği sabit tutulur.</small><?php endif; ?>
                 </div>
                 <div class="field">
                     <label for="productName">ÜRÜN ADI</label>
-                    <input id="productName" name="product_name" required maxlength="120" placeholder="Premium Aylık">
+                    <input id="productName" name="product_name" required maxlength="120" placeholder="Premium Aylık" value="<?= bill_h((string)($editingProduct['product_name'] ?? '')) ?>">
                 </div>
                 <div class="field">
                     <label for="productType">ÜRÜN TÜRÜ</label>
                     <select id="productType" name="product_type">
-                        <option value="inapp">Tek seferlik · Kalıcı</option>
-                        <option value="subscription">Abonelik</option>
-                        <option value="consumable">Tüketilebilir</option>
+                        <option value="inapp" <?= ($editingProduct['product_type'] ?? 'inapp') === 'inapp' ? 'selected' : '' ?>>Tek seferlik · Kalıcı</option>
+                        <option value="subscription" <?= ($editingProduct['product_type'] ?? '') === 'subscription' ? 'selected' : '' ?>>Abonelik</option>
+                        <option value="consumable" <?= ($editingProduct['product_type'] ?? '') === 'consumable' ? 'selected' : '' ?>>Tüketilebilir</option>
                     </select>
                 </div>
                 <div class="field">
                     <label for="entitlementKey">YETKİ ANAHTARI</label>
-                    <input id="entitlementKey" name="entitlement_key" required maxlength="100" placeholder="premium_access">
+                    <input id="entitlementKey" name="entitlement_key" required maxlength="100" placeholder="premium_access" value="<?= bill_h((string)($editingProduct['entitlement_key'] ?? '')) ?>">
                     <small>Android uygulamasının açacağı özellik anahtarı.</small>
                 </div>
                 <div class="field">
                     <label for="priceLabel">FİYAT NOTU (İSTEĞE BAĞLI)</label>
-                    <input id="priceLabel" name="price_label" maxlength="80" placeholder="Tek seferlik ödeme">
+                    <input id="priceLabel" name="price_label" maxlength="80" placeholder="Tek seferlik ödeme" value="<?= bill_h((string)($editingProduct['price_label'] ?? '')) ?>">
                 </div>
                 <div class="field">
-                    <label><input type="checkbox" name="is_active" value="1" checked> Aktif ürün</label>
-                    <label><input type="checkbox" name="offline_enabled" value="1"> Çevrimdışı kullanıma izin ver</label>
+                    <label><input type="checkbox" name="is_active" value="1" <?= !isset($editingProduct['is_active']) || !empty($editingProduct['is_active']) ? 'checked' : '' ?>> Aktif ürün</label>
+                    <label><input type="checkbox" name="offline_enabled" value="1" <?= !empty($editingProduct['offline_enabled']) ? 'checked' : '' ?>> Çevrimdışı kullanıma izin ver</label>
                 </div>
-                <div class="field"><button class="btn" type="submit">Satın almayı kaydet</button></div>
+                <div class="field"><button class="btn" type="submit"><?= $editingProduct ? 'Değişiklikleri kaydet' : 'Satın almayı kaydet' ?></button>
+                    <?php if ($editingProduct): ?><a class="btn secondary" href="billing.php">Vazgeç</a><?php endif; ?></div>
             </form>
         </div>
     </details>
@@ -249,13 +294,16 @@ foreach ($productRows as $productRow) {
                             <td><?= bill_h((string)($product['price_label'] ?? '—')) ?></td>
                             <td><span class="billing-status <?= $product['is_active'] ? '' : 'is-revoked' ?>"><?= $product['is_active'] ? 'Aktif' : 'Pasif' ?></span></td>
                             <td>
-                                <form method="post" onsubmit="return confirm('Bu ürünü silmek istiyor musunuz? Satın alma geçmişi varsa ürün pasife alınır.');">
+                                <div class="billing-product-actions">
+                                    <a class="btn secondary" href="billing.php?edit=<?= (int)$product['id'] ?>#billing-product-form">Düzenle</a>
+                                    <form method="post" onsubmit="return confirm('Bu ürünü silmek istiyor musunuz? Satın alma geçmişi varsa ürün pasife alınır.');">
                                     <input type="hidden" name="csrf" value="<?= bill_h(bill_csrf()) ?>">
                                     <input type="hidden" name="action" value="delete_product">
                                     <input type="hidden" name="app_id" value="<?= (int)$appRow['id'] ?>">
                                     <input type="hidden" name="product_row_id" value="<?= (int)$product['id'] ?>">
                                     <button class="delete-app-btn" type="submit">Sil</button>
-                                </form>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; endif; ?>
