@@ -22,11 +22,17 @@ function verifyGooglePlayConfiguredProduct(PDO $pdo, array $app, array $input): 
     }
 
     $tokenHash = hash('sha256', $token);
-    $known = $pdo->prepare('SELECT app_slug,package_name,product_id FROM app_purchases WHERE purchase_token_hash=? LIMIT 1');
+    $known = $pdo->prepare('SELECT app_slug,package_name,product_id,product_type,consumed_at,purchase_state,revoked_at FROM app_purchases WHERE purchase_token_hash=? LIMIT 1');
     $known->execute([$tokenHash]);
     $owner = $known->fetch(PDO::FETCH_ASSOC);
     if ($owner && ($owner['app_slug'] !== $app['slug'] || $owner['package_name'] !== $package || $owner['product_id'] !== $productId)) {
         throw new InvalidArgumentException('Purchase token is already assigned.');
+    }
+    if ($owner && ($owner['revoked_at'] !== null || $owner['purchase_state'] === 'REVOKED')) {
+        throw new InvalidArgumentException('Purchase has been revoked.');
+    }
+    if ($owner && $product['product_type'] === 'consumable' && $owner['consumed_at'] !== null) {
+        throw new InvalidArgumentException('Consumable purchase has already been processed.');
     }
 
     $accessToken = googlePlayAccessToken();
