@@ -513,3 +513,11 @@ tr:last-child td { border-bottom: 0; }
 .billing-add-content{padding:19px;border-top:1px solid var(--line)}
 .billing-add-content .form-grid{margin:0}
 @media(max-width:760px){.billing-add-details>summary{min-height:58px;padding:10px 14px}.billing-add-content{padding:14px}}
+
+
+/* Purchase product edit actions */
+.billing-product-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.billing-product-actions form{margin:0}
+.billing-product-actions .btn{min-height:34px;padding:7px 10px;font-size:11px}
+.billing-product-actions .delete-app-btn{width:auto;min-height:34px;padding:7px 10px;font-size:11px}
+.billing-add-content .field input[readonly]{opacity:.75;cursor:not-allowed}
