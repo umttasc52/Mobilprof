@@ -390,32 +390,6 @@ tr:last-child td { border-bottom: 0; }
   .error-log-head { align-items: flex-start; flex-direction: column; }
 }
 
-/* Billing administration fields */
-.editor-accordion-body input[type=checkbox]{width:18px;height:18px;vertical-align:middle;margin-right:8px;accent-color:var(--accent,#62c8e8)}
-
-/* Purchase management */
-.billing-page{max-width:1180px;margin:0 auto}
-.billing-page .page-heading{margin:4px 0 22px}
-.billing-page .page-heading h1{margin:0;color:var(--text);font-size:27px}
-.billing-page .page-heading p{margin:7px 0 0;color:var(--muted);font-size:12px}
-.billing-filter{display:flex;align-items:center;gap:12px;max-width:460px;margin-bottom:18px}
-.billing-filter label{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.5px}
-.billing-filter select{flex:1;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-input);color:var(--text)}
-.billing-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
-.billing-table-panel{overflow:hidden}
-.billing-table-panel .head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.billing-table-panel .head span{color:var(--muted);font-size:11px}
-.billing-table-wrap{overflow:auto}
-.billing-table{width:100%;border-collapse:collapse;min-width:680px}
-.billing-table th,.billing-table td{padding:13px 15px;border-top:1px solid var(--line);text-align:left;font-size:12px;color:var(--text);vertical-align:middle}
-.billing-table th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.45px}
-.billing-table td small{display:block;margin-top:5px;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
-.billing-status{display:inline-flex;padding:5px 8px;border-radius:7px;font-size:10px;font-weight:750;background:#173c30;color:#91e2bd}
-.billing-status.is-revoked{background:#482431;color:#ffb5c3}
-.billing-empty{text-align:center!important;padding:34px!important;color:var(--muted)!important}
-.billing-note{margin-top:13px;color:var(--muted);font-size:11px;line-height:1.6}
-@media(max-width:760px){.billing-stats{grid-template-columns:1fr 1fr}.billing-stats .stat:last-child{grid-column:1/-1}.billing-filter{align-items:stretch;flex-direction:column}}
-
 /* Application-level error log shortcut */
 .app-card-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .app-error-btn{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-raised);color:var(--muted-strong);font-size:11px;font-weight:750}
@@ -472,18 +446,6 @@ tr:last-child td { border-bottom: 0; }
 @media(max-width:760px){.editor-form .body{padding:12px}.editor-section{padding:15px}.editor-section-heading{margin-bottom:16px}.editor-accordion>summary{padding:13px}.editor-accordion-body{padding:14px}.section-summary{gap:9px}.section-summary strong{font-size:12px}.section-summary small{font-size:9px}.section-state{display:none}.setting-row{align-items:flex-start;flex-direction:column}.editor-submit-bar{position:static;align-items:stretch;flex-direction:column;padding:13px}.editor-submit-bar>div:last-child{width:100%}.editor-submit-bar .btn{flex:1}.editor-side{grid-template-columns:1fr}.editor-side .danger-zone{grid-column:auto}}
 
 
-/* Reusable billing administration */
-.billing-section-panel{margin-bottom:16px}
-.billing-section-panel .body h2{margin:0 0 14px;color:var(--text);font-size:15px}
-.billing-section-panel .body form{display:grid;gap:12px}
-.billing-page .field label{display:block;margin-bottom:6px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.4px}
-.billing-page .field input:not([type=checkbox]),.billing-page .field select{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-input);color:var(--text)}
-.billing-page .field input[type=checkbox]{margin-right:7px;accent-color:var(--accent)}
-.billing-page .field small{display:block;margin-top:5px;color:var(--muted);font-size:10px}
-.billing-page .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-@media(max-width:760px){.billing-page .form-grid{grid-template-columns:1fr}}
-
-
 /* Independent editor section saves */
 .editor-section-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .editor-section-actions .btn{min-height:40px;margin:0}
@@ -491,33 +453,3 @@ tr:last-child td { border-bottom: 0; }
 @media(max-width:760px){.editor-section-actions{justify-content:stretch}.editor-section-actions .btn{width:100%;text-align:center}}
 
 
-/* Application-grouped purchase products */
-.billing-products-groups{display:grid;gap:16px;margin-top:18px}
-.billing-app-group{overflow:hidden}
-.billing-app-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 20px;border-bottom:1px solid var(--line)}
-.billing-app-heading h2{margin:0;color:var(--text);font-size:16px}
-.billing-app-heading p{margin:6px 0 0;color:var(--muted);font-size:10px}
-.billing-app-toggle{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.billing-app-toggle .btn{margin:0;min-height:36px}
-.billing-app-group .billing-table{min-width:760px}
-@media(max-width:760px){.billing-app-heading{align-items:flex-start;flex-direction:column;padding:16px}.billing-app-toggle{width:100%;justify-content:space-between}.billing-app-toggle .btn{margin-left:auto}}
-
-
-/* Expandable add-purchase form */
-.billing-add-details{overflow:hidden;margin:0 0 18px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}
-.billing-add-details>summary{display:flex;align-items:center;gap:11px;min-height:64px;padding:12px 19px;color:var(--text);font-size:14px;font-weight:800;cursor:pointer;list-style:none}
-.billing-add-details>summary::-webkit-details-marker{display:none}
-.billing-add-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-strong));color:#fff;font-size:24px;line-height:1;transition:transform .18s}
-.billing-add-details[open] .billing-add-icon{transform:rotate(45deg)}
-.billing-add-details>summary:hover{background:var(--surface-raised)}
-.billing-add-content{padding:19px;border-top:1px solid var(--line)}
-.billing-add-content .form-grid{margin:0}
-@media(max-width:760px){.billing-add-details>summary{min-height:58px;padding:10px 14px}.billing-add-content{padding:14px}}
-
-
-/* Purchase product edit actions */
-.billing-product-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.billing-product-actions form{margin:0}
-.billing-product-actions .btn{min-height:34px;padding:7px 10px;font-size:11px}
-.billing-product-actions .delete-app-btn{width:auto;min-height:34px;padding:7px 10px;font-size:11px}
-.billing-add-content .field input[readonly]{opacity:.75;cursor:not-allowed}
