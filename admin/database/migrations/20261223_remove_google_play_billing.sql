@@ -1,5 +1,7 @@
 -- Remove Google Play billing, purchase verification and entitlement storage.
 -- Back up the database before applying this migration.
+DELETE FROM api_rate_limits WHERE endpoint IN ('purchase', 'restore');
+
 DROP TABLE IF EXISTS app_purchase_events;
 DROP TABLE IF EXISTS app_purchases;
 DROP TABLE IF EXISTS app_billing_products;
