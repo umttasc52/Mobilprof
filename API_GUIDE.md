@@ -55,3 +55,20 @@ Web sayfaları: `/privacy/{slug}` ve `/terms/{slug}`. JSON cevabındaki `data.bo
 | 413 | İstek gövdesi fazla büyük |
 | 429 | İstek sınırı aşıldı |
 | 503 | Sunucu geçici olarak kullanılamıyor |
+
+
+## Satovıo BTC cüzdan girişi
+
+**POST** `/apps/{slug}/wallets`
+
+Başlıklar: `Content-Type: application/json`, `X-MobilProf-Key: UYGULAMA_API_ANAHTARI`.
+
+Gövde:
+```json
+{
+  "package_name": "com.app.satovio",
+  "address": "BTC_CUZDAN_ADRESI"
+}
+```
+
+Başarılı cevap `data.account_id` ve kayıtlı `data.address` alanlarını döndürür. Aynı uygulamada aynı BTC adresi tekrar gönderildiğinde yeni hesap açılmaz; mevcut hesaba giriş yapılır. Hesaplar `app_slug` ile ayrılır, bu nedenle farklı uygulamalarda aynı adres ayrı hesap oluşturur.
