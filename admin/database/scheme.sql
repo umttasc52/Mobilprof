@@ -180,19 +180,14 @@ CREATE TABLE `apps` (
   `admob_rewarded_id` varchar(150) DEFAULT NULL,
   `admob_native_id` varchar(150) DEFAULT NULL,
   `admob_app_open_id` varchar(150) DEFAULT NULL,
-  `billing_product_id` varchar(100) DEFAULT NULL,
-  `billing_enabled` tinyint(1) NOT NULL DEFAULT 0,
-  `billing_product_name` varchar(120) DEFAULT NULL,
-  `billing_price_label` varchar(80) DEFAULT NULL,
-  `billing_offline_enabled` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Tablo döküm verisi `apps`
 --
 
-INSERT INTO `apps` (`id`, `app_name`, `slug`, `package_name`, `version_name`, `version_code`, `icon_path`, `email`, `created_at`, `updated_at`, `play_store_url`, `admob_app_id`, `admob_banner_id`, `admob_interstitial_id`, `admob_rewarded_id`, `admob_native_id`, `admob_app_open_id`, `billing_product_id`, `billing_enabled`, `billing_product_name`, `billing_price_label`, `billing_offline_enabled`) VALUES
-(1, 'SkyStack', 'skystack', 'com.app.skytack', '1.0.0', 1, NULL, 'support@mobilprof.store', '2026-12-20 01:05:43', '2026-12-21 21:27:16', NULL, 'ca-app-pub-2680848791349501~6193862544', 'ca-app-pub-2680848791349501/6488268059', 'ca-app-pub-2680848791349501/2325982561', NULL, NULL, NULL, NULL, 1, NULL, NULL, 1);
+INSERT INTO `apps` (`id`, `app_name`, `slug`, `package_name`, `version_name`, `version_code`, `icon_path`, `email`, `created_at`, `updated_at`, `play_store_url`, `admob_app_id`, `admob_banner_id`, `admob_interstitial_id`, `admob_rewarded_id`, `admob_native_id`, `admob_app_open_id`) VALUES
+(1, 'SkyStack', 'skystack', 'com.app.skytack', '1.0.0', 1, NULL, 'support@mobilprof.store', '2026-12-20 01:05:43', '2026-12-21 21:27:16', NULL, 'ca-app-pub-2680848791349501~6193862544', 'ca-app-pub-2680848791349501/6488268059', 'ca-app-pub-2680848791349501/2325982561', NULL, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -213,33 +208,6 @@ CREATE TABLE `app_api_credentials` (
 -- --------------------------------------------------------
 
 --
--- Tablo için tablo yapısı `app_billing_products`
---
-
-CREATE TABLE `app_billing_products` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `app_slug` varchar(160) NOT NULL,
-  `product_id` varchar(100) NOT NULL,
-  `product_name` varchar(120) NOT NULL,
-  `product_type` enum('inapp','subscription','consumable') NOT NULL DEFAULT 'inapp',
-  `entitlement_key` varchar(100) NOT NULL,
-  `price_label` varchar(80) DEFAULT NULL,
-  `is_active` tinyint(1) NOT NULL DEFAULT 1,
-  `offline_enabled` tinyint(1) NOT NULL DEFAULT 0,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Tablo döküm verisi `app_billing_products`
---
-
-INSERT INTO `app_billing_products` (`id`, `app_slug`, `product_id`, `product_name`, `product_type`, `entitlement_key`, `price_label`, `is_active`, `offline_enabled`, `created_at`, `updated_at`) VALUES
-(2, 'skystack', 'skystack_no_ads', 'Remove Ads', 'inapp', 'no_ads', NULL, 1, 1, '2026-12-21 21:30:38', '2026-12-21 21:30:38');
-
--- --------------------------------------------------------
-
---
 -- Tablo için tablo yapısı `app_errors`
 --
 
@@ -254,55 +222,6 @@ CREATE TABLE `app_errors` (
   `device` varchar(180) DEFAULT NULL,
   `is_read` tinyint(1) NOT NULL DEFAULT 0,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- --------------------------------------------------------
-
---
--- Tablo için tablo yapısı `app_purchases`
---
-
-CREATE TABLE `app_purchases` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `app_slug` varchar(160) NOT NULL,
-  `package_name` varchar(255) NOT NULL,
-  `product_id` varchar(100) NOT NULL,
-  `purchase_token_hash` char(64) NOT NULL,
-  `order_id` varchar(255) DEFAULT NULL,
-  `purchase_time_ms` bigint(20) UNSIGNED DEFAULT NULL,
-  `purchase_state` varchar(32) NOT NULL DEFAULT 'PURCHASED',
-  `acknowledgement_state` varchar(48) DEFAULT NULL,
-  `last_checked_at` datetime DEFAULT NULL,
-  `revoked_at` datetime DEFAULT NULL,
-  `verified_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `product_type` varchar(24) NOT NULL DEFAULT 'inapp',
-  `entitlement_key` varchar(100) DEFAULT NULL,
-  `expires_at` datetime DEFAULT NULL,
-  `consumed_at` datetime DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Tablo döküm verisi `app_purchases`
---
-
-INSERT INTO `app_purchases` (`id`, `app_slug`, `package_name`, `product_id`, `purchase_token_hash`, `order_id`, `purchase_time_ms`, `purchase_state`, `acknowledgement_state`, `last_checked_at`, `revoked_at`, `verified_at`, `product_type`, `entitlement_key`, `expires_at`, `consumed_at`) VALUES
-(1, 'skystack', 'com.app.skytack', 'skystack_no_ads', 'd3f6879383fb4cd57ba52b493aeed6790a1c45c6173ebc892b894d268f39d46b', 'GPA.3312-0151-8654-55253', 1797894485000, 'PURCHASED', 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED', '2026-12-22 16:01:22', NULL, '2026-12-22 13:01:22', 'inapp', 'no_ads', NULL, NULL),
-(50, 'skystack', 'com.app.skytack', 'skystack_no_ads', 'cba7a37b83d598159c4185f90e543e5a997a4eee5773ebeac6d118df5214ca5f', 'GPA.3313-7918-8680-54732', 1797945236000, 'PURCHASED', 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED', '2026-12-22 18:08:38', NULL, '2026-12-22 15:08:38', 'inapp', 'no_ads', NULL, NULL);
-
--- --------------------------------------------------------
-
---
--- Tablo için tablo yapısı `app_purchase_events`
---
-
-CREATE TABLE `app_purchase_events` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `app_slug` varchar(160) NOT NULL,
-  `message_id` varchar(255) NOT NULL,
-  `event_type` varchar(64) NOT NULL,
-  `purchase_token_hash` char(64) DEFAULT NULL,
-  `payload_hash` char(64) NOT NULL,
-  `processed_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -387,36 +306,12 @@ ALTER TABLE `app_api_credentials`
   ADD KEY `idx_app_api_credentials_slug` (`app_slug`,`is_active`);
 
 --
--- Tablo için indeksler `app_billing_products`
---
-ALTER TABLE `app_billing_products`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_app_billing_product` (`app_slug`,`product_id`),
-  ADD KEY `idx_app_billing_products_active` (`app_slug`,`is_active`);
-
---
 -- Tablo için indeksler `app_errors`
 --
 ALTER TABLE `app_errors`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_app_errors_slug_created` (`app_slug`,`created_at`),
   ADD KEY `idx_app_errors_read` (`app_slug`,`is_read`);
-
---
--- Tablo için indeksler `app_purchases`
---
-ALTER TABLE `app_purchases`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_purchase_token_hash` (`purchase_token_hash`),
-  ADD KEY `idx_app_purchases_slug` (`app_slug`,`verified_at`);
-
---
--- Tablo için indeksler `app_purchase_events`
---
-ALTER TABLE `app_purchase_events`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_purchase_event_message` (`message_id`),
-  ADD KEY `idx_purchase_events_app` (`app_slug`,`processed_at`);
 
 --
 -- Tablo için indeksler `pages`
@@ -455,28 +350,10 @@ ALTER TABLE `app_api_credentials`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
--- Tablo için AUTO_INCREMENT değeri `app_billing_products`
---
-ALTER TABLE `app_billing_products`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
-
---
 -- Tablo için AUTO_INCREMENT değeri `app_errors`
 --
 ALTER TABLE `app_errors`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=254;
-
---
--- Tablo için AUTO_INCREMENT değeri `app_purchases`
---
-ALTER TABLE `app_purchases`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=119;
-
---
--- Tablo için AUTO_INCREMENT değeri `app_purchase_events`
---
-ALTER TABLE `app_purchase_events`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- Tablo için AUTO_INCREMENT değeri `pages`
