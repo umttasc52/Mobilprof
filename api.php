@@ -60,6 +60,31 @@ try {
     $row = $st->fetch(PDO::FETCH_ASSOC);
     if (!$row) { respond(404,['success'=>false,'error'=>'app_not_found']); }
 
+    if ($endpoint === 'wallets') {
+        if ($method !== 'POST') { respond(405,['success'=>false,'error'=>'method_not_allowed']); }
+        $raw = file_get_contents('php://input');
+        if ($raw === false || strlen($raw) > 4000) { respond(413,['success'=>false,'error'=>'payload_too_large']); }
+        $input = json_decode($raw,true);
+        if (!is_array($input) || json_last_error() !== JSON_ERROR_NONE) { respond(400,['success'=>false,'error'=>'invalid_json']); }
+        enforceAppApiKey($pdo,$slug);
+        if (!hash_equals((string)$row['package_name'],trim((string)($input['package_name'] ?? '')))) { respond(403,['success'=>false,'error'=>'package_mismatch']); }
+        enforceApiRateLimit($pdo,$slug,'wallets',30);
+        $address = trim((string)($input['address'] ?? ''));
+        $legacy = preg_match('/^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$/D', $address) === 1;
+        $bech32 = preg_match('/^(bc1)[ac-hj-np-z02-9]{11,71}$/iD', $address) === 1;
+        if (!$legacy && !$bech32) { respond(400,['success'=>false,'error'=>'invalid_bitcoin_address']); }
+        if (stripos($address,'bc1') === 0) { $address = strtolower($address); }
+        $addressHash = hash('sha256',$address);
+        $st = $pdo->prepare('INSERT INTO app_wallet_accounts(app_slug,address,address_hash,created_at,last_login_at) VALUES(?,?,?,?,NOW()) ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id),last_login_at=NOW()');
+        $st->execute([$slug,$address,$addressHash,date('Y-m-d H:i:s')]);
+        $id = (int)$pdo->lastInsertId();
+        $st = $pdo->prepare('SELECT id,address,created_at,last_login_at FROM app_wallet_accounts WHERE id=? AND app_slug=? LIMIT 1');
+        $st->execute([$id,$slug]);
+        $account = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$account) { respond(500,['success'=>false,'error'=>'wallet_account_error']); }
+        respond(200,['success'=>true,'data'=>['account_id'=>(int)$account['id'],'address'=>$account['address'],'created_at'=>$account['created_at'],'last_login_at'=>$account['last_login_at']]]);
+    }
+
     if ($endpoint === 'errors') {
         if ($method !== 'POST') { respond(405,['success'=>false,'error'=>'method_not_allowed']); }
         $raw = file_get_contents('php://input');
