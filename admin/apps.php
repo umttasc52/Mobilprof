@@ -59,11 +59,6 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    $package=trim((string)($_POST['package_name']??'')); $version=trim((string)($_POST['version_name']??'1.0.0'));
    $versionCode=(int)($_POST['version_code']??1); $email=trim((string)($_POST['email']??''));
    $playStoreUrl=trim((string)($_POST['play_store_url']??''));
-   $billingProductId=trim((string)($_POST['billing_product_id']??''));
-   $billingEnabled=isset($_POST['billing_enabled'])?1:0;
-   $billingProductName=trim((string)($_POST['billing_product_name']??'Reklamsız Sürüm'));
-   $billingPriceLabel=trim((string)($_POST['billing_price_label']??''));
-   $billingOfflineEnabled=isset($_POST['billing_offline_enabled'])?1:0;
    $admobAppId=trim((string)($_POST['admob_app_id']??''));
    $admobBannerId=trim((string)($_POST['admob_banner_id']??''));
    $admobInterstitialId=trim((string)($_POST['admob_interstitial_id']??''));
@@ -78,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    if($admobAppId!==''&&!preg_match('/^ca-app-pub-[0-9]{16}~[0-9]{10}$/',$admobAppId))throw new RuntimeException('AdMob uygulama kimliği biçimi geçersiz.');
    foreach([$admobBannerId,$admobInterstitialId,$admobRewardedId,$admobNativeId,$admobAppOpenId] as $admobValue){if($admobValue!==''&&!preg_match('/^ca-app-pub-[0-9]{16}\/[0-9]{10}$/',$admobValue))throw new RuntimeException('AdMob reklam birimi kimliği biçimi geçersiz.');}
    $oldSlug='';$oldIcon='';
-   if($id>0){$st=$pdo->prepare('SELECT slug,icon_path,billing_product_id,billing_enabled,billing_product_name,billing_price_label,billing_offline_enabled FROM apps WHERE id=?');$st->execute([$id]);$oldRow=$st->fetch(PDO::FETCH_ASSOC);$oldSlug=(string)($oldRow['slug']??'');$oldIcon=(string)($oldRow['icon_path']??'');$billingProductId=(string)($oldRow['billing_product_id']??$billingProductId);$billingEnabled=(int)($oldRow['billing_enabled']??$billingEnabled);$billingProductName=(string)($oldRow['billing_product_name']??$billingProductName);$billingPriceLabel=(string)($oldRow['billing_price_label']??$billingPriceLabel);$billingOfflineEnabled=(int)($oldRow['billing_offline_enabled']??$billingOfflineEnabled);if($oldSlug==='')throw new RuntimeException('Uygulama kaydı bulunamadı.');}
+   if($id>0){$st=$pdo->prepare('SELECT slug,icon_path FROM apps WHERE id=?');$st->execute([$id]);$oldRow=$st->fetch(PDO::FETCH_ASSOC);$oldSlug=(string)($oldRow['slug']??'');$oldIcon=(string)($oldRow['icon_path']??'');if($oldSlug==='')throw new RuntimeException('Uygulama kaydı bulunamadı.');}
    $baseSlug=make_slug($name);$slug=$oldSlug!==''?$oldSlug:$baseSlug;$n=2;
    // Slugs are permanent API identifiers. Renaming an app must not break installed clients.
    if($oldSlug===''){
@@ -109,15 +104,12 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
      $st->execute([$slug,$oldSlug]);
      $st=$pdo->prepare('DELETE FROM api_error_rate_limits WHERE app_slug=?');$st->execute([$oldSlug]);
      $st=$pdo->prepare('UPDATE api_rate_limits SET app_slug=? WHERE app_slug=?');$st->execute([$slug,$oldSlug]);
-     $st=$pdo->prepare('UPDATE app_purchases SET app_slug=? WHERE app_slug=?');$st->execute([$slug,$oldSlug]);
-     $st=$pdo->prepare('UPDATE app_purchase_events SET app_slug=? WHERE app_slug=?');$st->execute([$slug,$oldSlug]);
-     $st=$pdo->prepare('UPDATE app_billing_products SET app_slug=? WHERE app_slug=?');$st->execute([$slug,$oldSlug]);
     }
     $st=$pdo->prepare('UPDATE apps SET app_name=?,slug=?,package_name=?,version_name=?,version_code=?,email=?,play_store_url=?,admob_app_id=?,admob_banner_id=?,admob_interstitial_id=?,admob_rewarded_id=?,admob_native_id=?,admob_app_open_id=?,billing_product_id=?,billing_enabled=?,billing_product_name=?,billing_price_label=?,billing_offline_enabled=?'.($iconPath!==null?',icon_path=?':'').' WHERE id=?');
-    $params=[$name,$slug,$package,$version,$versionCode,$email,$playStoreUrl?:null,$admobAppId?:null,$admobBannerId?:null,$admobInterstitialId?:null,$admobRewardedId?:null,$admobNativeId?:null,$admobAppOpenId?:null,$billingProductId?:null,$billingEnabled,$billingProductName?:null,$billingPriceLabel?:null,$billingOfflineEnabled];
+    $params=[$name,$slug,$package,$version,$versionCode,$email,$playStoreUrl?:null,$admobAppId?:null,$admobBannerId?:null,$admobInterstitialId?:null,$admobRewardedId?:null,$admobNativeId?:null,$admobAppOpenId?:null];
     if($iconPath!==null)$params[]=$iconPath;
     $params[]=$id;$st->execute($params);
-   }else{$st=$pdo->prepare('INSERT INTO apps(app_name,slug,package_name,version_name,version_code,email,icon_path,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id,billing_product_id,billing_enabled,billing_product_name,billing_price_label,billing_offline_enabled) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');$st->execute([$name,$slug,$package,$version,$versionCode,$email,$iconPath,$playStoreUrl?:null,$admobAppId?:null,$admobBannerId?:null,$admobInterstitialId?:null,$admobRewardedId?:null,$admobNativeId?:null,$admobAppOpenId?:null,$billingProductId?:null,$billingEnabled,$billingProductName?:null,$billingPriceLabel?:null,$billingOfflineEnabled]);$id=(int)$pdo->lastInsertId();}
+   }else{$st=$pdo->prepare('INSERT INTO apps(app_name,slug,package_name,version_name,version_code,email,icon_path,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');$st->execute([$name,$slug,$package,$version,$versionCode,$email,$iconPath,$playStoreUrl?:null,$admobAppId?:null,$admobBannerId?:null,$admobInterstitialId?:null,$admobRewardedId?:null,$admobNativeId?:null,$admobAppOpenId?:null,$billingProductId?:null,$billingEnabled,$billingProductName?:null,$billingPriceLabel?:null,$billingOfflineEnabled]);$id=(int)$pdo->lastInsertId();}
    foreach(['privacy'=>$privacy,'terms'=>$terms] as $type=>$body){
     $st=$pdo->prepare('SELECT id FROM pages WHERE page_type=? AND slug=? LIMIT 1');
     $st->execute([$type,$slug]);
@@ -151,9 +143,6 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     $st=$pdo->prepare('DELETE FROM app_errors WHERE app_slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM api_error_rate_limits WHERE app_slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM api_rate_limits WHERE app_slug=?');$st->execute([$slug]);
-    $st=$pdo->prepare('DELETE FROM app_purchase_events WHERE app_slug=?');$st->execute([$slug]);
-    $st=$pdo->prepare('DELETE FROM app_billing_products WHERE app_slug=?');$st->execute([$slug]);
-    $st=$pdo->prepare('DELETE FROM app_purchases WHERE app_slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM apps WHERE id=?');$st->execute([$id]);
     $pdo->commit();
     $folder=dirname(__DIR__).'/applications/'.$slug;
