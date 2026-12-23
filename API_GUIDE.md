@@ -34,7 +34,7 @@ Desteklenen seviyeler: `error`, `warning`, `fatal`, `info`. Parola, erişim toke
 
 ## API anahtarı
 
-Uygulama başına 32 baytlık rastgele anahtar üretin. Ham anahtarı yalnızca güvenli biçimde uygulamaya aktarın; veritabanında SHA-256 özeti ve ilk 12 karakteri saklanır. Anahtar iptal edilirse kaydı devre dışı bırakıp yenisini oluşturun.
+Yönetim panelinde **Uygulamalar → Düzenle → API anahtarı** bölümünden anahtar oluşturun. Sistem 32 baytlık kriptografik rastgele anahtar üretir. Ham anahtar yalnızca oluşturma/yenileme işleminden sonra bir kez gösterilir; güvenli biçimde uygulamanıza kopyalayın. Veritabanında yalnızca SHA-256 özeti ve ilk 12 karakteri saklanır. Yenileme mevcut anahtarı iptal eder. İptal edilen anahtar tekrar kullanılamaz. Aktif anahtar yoksa eski kurulumlarla geriye dönük uyumluluk için API anahtar doğrulaması uygulanmaz; ilk anahtar oluşturulduğunda hata raporlama endpoint'i anahtar ister.
 
 ## Gizlilik ve kullanım koşulları
 
