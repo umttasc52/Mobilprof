@@ -55,43 +55,10 @@ function enforceApiRateLimit(PDO $pdo, string $slug, string $endpoint, int $limi
 }
 try {
     $pdo = db();
-    require_once __DIR__ . '/includes/google_play_billing.php';
-    $st = $pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,email,icon_path,updated_at,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id,billing_product_id,billing_enabled,billing_product_name,billing_price_label,billing_offline_enabled FROM apps WHERE slug=? LIMIT 1');
+    $st = $pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,email,icon_path,updated_at,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id FROM apps WHERE slug=? LIMIT 1');
     $st->execute([$slug]);
     $row = $st->fetch(PDO::FETCH_ASSOC);
     if (!$row) { respond(404,['success'=>false,'error'=>'app_not_found']); }
-
-    if (in_array($endpoint,['purchase','restore'],true)) {
-        if ($method !== 'POST') { respond(405,['success'=>false,'error'=>'method_not_allowed']); }
-        $raw = file_get_contents('php://input');
-        if ($raw === false || strlen($raw) > 8192) { respond(413,['success'=>false,'error'=>'payload_too_large']); }
-        $input = json_decode($raw,true);
-        if (!is_array($input) || json_last_error() !== JSON_ERROR_NONE) { respond(400,['success'=>false,'error'=>'invalid_json']); }
-        enforceAppApiKey($pdo,$slug);
-        enforceApiRateLimit($pdo,$slug,$endpoint,20);
-        if ($endpoint === 'purchase' && (int)($row['billing_enabled'] ?? 0) !== 1) { respond(403,['success'=>false,'error'=>'billing_disabled']); }
-        try {
-            if (!empty($input['product_id'])) {
-                require_once __DIR__ . '/includes/google_play_products.php';
-                $result = verifyGooglePlayConfiguredProduct($pdo,$row,$input);
-            } else {
-                $result = verifyGooglePlayLifetimePurchase($pdo,$row,$input);
-            }
-            respond(200,['success'=>true,'data'=>$result]);
-        } catch (InvalidArgumentException $error) {
-            respond(403,['success'=>false,'error'=>'purchase_not_valid']);
-        } catch (Throwable $error) {
-            error_log('Google Play verification failed: '.$error->getMessage());
-            respond(503,['success'=>false,'error'=>'purchase_verification_unavailable']);
-        }
-    }
-
-    if ($endpoint === 'products') {
-        if ($method !== 'GET') { respond(405,['success'=>false,'error'=>'method_not_allowed']); }
-        $products = $pdo->prepare('SELECT product_id,product_name,product_type,entitlement_key,price_label,offline_enabled FROM app_billing_products WHERE app_slug=? AND is_active=1 ORDER BY id ASC');
-        $products->execute([$slug]);
-        respond(200,['success'=>true,'data'=>['app_slug'=>$slug,'products'=>$products->fetchAll(PDO::FETCH_ASSOC)]]);
-    }
 
     if ($endpoint === 'errors') {
         if ($method !== 'POST') { respond(405,['success'=>false,'error'=>'method_not_allowed']); }
@@ -121,7 +88,6 @@ try {
         'version_name'=>$row['version_name'],'version_code'=>(int)$row['version_code'],'email'=>$row['email'],
         'icon_url'=>!empty($row['icon_path']) ? $base.(str_starts_with((string)$row['icon_path'],'/')?'':'/').$row['icon_path'] : null,
         'updated_at'=>$row['updated_at'],'play_store_url'=>$row['play_store_url'],
-        'billing'=>['enabled'=>(bool)($row['billing_enabled']??false),'product_id'=>$row['billing_product_id']?:null,'product_name'=>$row['billing_product_name']?:'Reklamsız Sürüm','price_label'=>$row['billing_price_label']?:null,'type'=>'managed','lifetime'=>false,'offline_enabled'=>(bool)($row['billing_offline_enabled']??false)],
         'admob'=>['app_id'=>$row['admob_app_id'],'banner_id'=>$row['admob_banner_id'],'interstitial_id'=>$row['admob_interstitial_id'],'rewarded_id'=>$row['admob_rewarded_id'],'native_id'=>$row['admob_native_id'],'app_open_id'=>$row['admob_app_open_id']],
         'privacy_url'=>$base.'/privacy/'.rawurlencode($slug),'terms_url'=>$base.'/terms/'.rawurlencode($slug),'api_url'=>$base.'/api/v1/apps/'.rawurlencode($slug)
     ];
