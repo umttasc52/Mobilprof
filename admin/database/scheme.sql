@@ -109,11 +109,7 @@ INSERT INTO `api_rate_limits` (`app_slug`, `endpoint`, `ip_hash`, `window_starte
 ('skystack', 'errors', 'c805eb7b3f0634e96563f42144826ff7216cf0634842e589c08e54d3e9ac0493', '2026-12-22 02:12:27', 1),
 ('skystack', 'errors', 'ceac65f0a8ea4c1910c009355d4e40fba941f7307c15a58e62eb7cfc3f2930d2', '2026-12-22 15:35:04', 2),
 ('skystack', 'errors', 'd9959250ee4da7aa3c489803810c02e0c9fd276ee56aa6025acb89d789add4b5', '2026-12-22 01:43:11', 1),
-('skystack', 'errors', 'f0273eb3e17d633aba6c77b33288eba575d50511c47b6b378f75d42f5d3c4bb7', '2026-12-22 01:40:45', 1),
-('skystack', 'purchase', '64347e33a888bffc93db3d0cea51984b9ff069e0ced5156f0ded7e25d22cfa7d', '2026-12-22 16:14:00', 1),
-('skystack', 'purchase', 'c805eb7b3f0634e96563f42144826ff7216cf0634842e589c08e54d3e9ac0493', '2026-12-22 02:08:16', 1),
-('skystack', 'restore', '64347e33a888bffc93db3d0cea51984b9ff069e0ced5156f0ded7e25d22cfa7d', '2026-12-22 17:40:23', 3),
-('skystack', 'restore', 'c805eb7b3f0634e96563f42144826ff7216cf0634842e589c08e54d3e9ac0493', '2026-12-22 18:08:38', 1);
+('skystack', 'errors', 'f0273eb3e17d633aba6c77b33288eba575d50511c47b6b378f75d42f5d3c4bb7', '2026-12-22 01:40:45', 1);
 
 -- --------------------------------------------------------
 
