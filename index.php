@@ -7,14 +7,14 @@ $assetVersion = (int)@filemtime(__DIR__ . '/assets/site.css');
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080c16">
-  <meta name="description" content="MobilProf, mobil uygulamalar için uygulama yapılandırması, hata raporlama, AdMob yönetimi ve gizlilik politikalarını tek API'de toplayan geliştirici platformudur.">
-  <meta property="og:title" content="MobilProf — Mobil Uygulamalar İçin Geliştirici Platformu">
-  <meta property="og:description" content="Uygulama yapılandırması, hata raporlama, AdMob yönetimi ve politikalar tek API'de.">
+  <meta name="description" content="MobilProf, uygulama ve oyun bilgilerini tek link ve JSON API ile sunan; hata raporlama, AdMob yönetimi ve politikaları tek panelde toplayan geliştirici platformudur.">
+  <meta property="og:title" content="MobilProf — Uygulama ve Oyun Bilgileri İçin Tek Link ve API">
+  <meta property="og:description" content="Uygulama veya oyun bilgilerini tek link ve JSON API ile alın; hata raporlayın, AdMob ve politikaları yönetin.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://mobilprof.store/">
   <link rel="canonical" href="https://mobilprof.store/">
   <link rel="stylesheet" href="/assets/site.css?v=<?= $assetVersion ?>">
-  <title>MobilProf — Mobil Uygulamalar İçin Geliştirici Platformu</title>
+  <title>MobilProf — Uygulama ve Oyun Bilgileri İçin Tek Link ve API</title>
 </head>
 <body>
 <header class="site-header">
@@ -37,24 +37,27 @@ $assetVersion = (int)@filemtime(__DIR__ . '/assets/site.css');
     <div class="container hero-grid">
       <div>
         <span class="badge"><span class="badge-dot" aria-hidden="true"></span>API v1 · Yayında</span>
-        <h1>Mobil uygulamanın arka planı <span>tek yerde.</span></h1>
-        <p class="hero-lead">Uygulama yapılandırması, hata raporlama, AdMob yönetimi, gizlilik politikaları ve cüzdan hesapları için sade, güvenilir ve genişletilebilir bir API.</p>
+        <h1>Uygulama ve oyun bilgileri <span>tek link ve API'de.</span></h1>
+        <p class="hero-lead">Sürüm, AdMob kimlikleri, özel bilgiler, politika bağlantıları ve hata raporlama; hepsi tek panelden yönetilir, uygulamanız tek link veya JSON API ile doğrudan okur.</p>
         <div class="hero-actions">
           <a class="btn" href="/docs">Dokümantasyonu Aç</a>
           <a class="btn alt" href="/admin/">Yönetim Paneline Git</a>
         </div>
         <div class="hero-meta">
+          <span>Tek linkle JSON bilgi</span>
           <span>Uygulamaya özel API anahtarları</span>
           <span>Hata ve istek sınırlama</span>
-          <span>Tek tıkla politika sayfaları</span>
         </div>
       </div>
       <div class="hero-card" aria-label="API kullanım örneği">
         <div class="hero-card-head">
           <div class="hero-card-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-          <span>GET /api/v1/apps/{slug}</span>
+          <span>GET /app/{slug}.json</span>
         </div>
-        <pre class="code-block"><span class="c"># Uygulama yapılandırmasını getir</span>
+        <pre class="code-block"><span class="c"># Uygulama / oyun bilgilerini tek linkle getir</span>
+curl https://mobilprof.store/app/ornek-uygulama.json
+
+<span class="c"># Aynı bilgiler JSON API üzerinden</span>
 curl https://mobilprof.store/api/v1/apps/ornek-uygulama
 
 <span class="c"># Hata raporu gönder</span>
@@ -77,8 +80,8 @@ curl -X POST \
       <div class="feature-grid">
         <article class="feature-card">
           <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5"/></svg></div>
-          <h3>Uzaktan yapılandırma</h3>
-          <p>Sürüm bilgisi, iletişim adresi, mağaza bağlantısı ve AdMob kimliklerini uygulamanız yeniden yayınlanmadan güncelleyin.</p>
+          <h3>Tek link ve JSON</h3>
+          <p>Sürüm, iletişim, mağaza bağlantısı, AdMob kimlikleri ve kendi özel bilgilerinizi tek linkle veya API'den okuyun.</p>
         </article>
         <article class="feature-card">
           <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 7v6c0 4.4 3.4 7.5 8 8 4.6-.5 8-3.6 8-8V7z"/><path d="M12 8v5M12 16h.01"/></svg></div>
@@ -118,8 +121,8 @@ curl -X POST \
         </div>
         <div class="steps">
           <div class="step"><span class="step-num">1</span><div><strong>Uygulamayı panelden ekleyin</strong><p>Paket adı, sürüm ve iletişim bilgilerini girin; slug değeri otomatik oluşur.</p></div></div>
-          <div class="step"><span class="step-num">2</span><div><strong>API anahtarı oluşturun</strong><p>Uygulama düzenleme ekranındaki anahtar bölümünden yeni anahtar üretip güvenle saklayın.</p></div></div>
-          <div class="step"><span class="step-num">3</span><div><strong>Uygulamanıza bağlayın</strong><p>GET ve POST isteklerini <code>https://mobilprof.store/api/v1</code> adresine gönderin.</p></div></div>
+          <div class="step"><span class="step-num">2</span><div><strong>Bilgileri doldurun</strong><p>AdMob kimliklerini, politika metinlerini ve uygulama/oyun bilgileri bölümündeki özel alanları ekleyin.</p></div></div>
+          <div class="step"><span class="step-num">3</span><div><strong>Linki veya API'yi kullanın</strong><p><code>/app/{slug}.json</code> linkini uygulamanıza ekleyin; hata raporları için isterseniz API anahtarı oluşturun.</p></div></div>
         </div>
       </div>
       <div>
@@ -128,11 +131,12 @@ curl -X POST \
           <h2>API yüzeyi</h2>
         </div>
         <div class="endpoint-list">
-          <div class="endpoint"><span class="method">GET</span><code>/api/v1/apps/{slug}</code><span>Uygulama bilgileri</span></div>
+          <div class="endpoint"><span class="method">GET</span><code>/app/{slug}.json</code><span>Doğrudan JSON linki</span></div>
+          <div class="endpoint"><span class="method">GET</span><code>/app/{slug}</code><span>Bilgi sayfası</span></div>
+          <div class="endpoint"><span class="method">GET</span><code>/api/v1/apps/{slug}</code><span>Uygulama bilgileri API</span></div>
           <div class="endpoint"><span class="method post">POST</span><code>/api/v1/apps/{slug}/errors</code><span>Hata raporlama</span></div>
           <div class="endpoint"><span class="method">GET</span><code>/api/v1/apps/{slug}/privacy</code><span>Gizlilik politikası</span></div>
           <div class="endpoint"><span class="method">GET</span><code>/api/v1/apps/{slug}/terms</code><span>Kullanım koşulları</span></div>
-          <div class="endpoint"><span class="method post">POST</span><code>/api/v1/apps/{slug}/wallets</code><span>Cüzdan hesabı</span></div>
         </div>
         <div class="hero-actions" style="margin-top:20px;margin-bottom:0">
           <a class="btn alt" href="/docs">Detaylı API rehberi</a>

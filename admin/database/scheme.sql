@@ -81,17 +81,12 @@ CREATE TABLE `app_api_credentials` (
   KEY `idx_app_api_credentials_slug` (`app_slug`,`is_active`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- One app-scoped record per Bitcoin address. Ownership proof is handled by a separate wallet-signature flow.
-CREATE TABLE `app_wallet_accounts` (
-  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+CREATE TABLE `app_info` (
   `app_slug` varchar(160) NOT NULL,
-  `address` varchar(90) NOT NULL,
-  `address_hash` char(64) NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `last_login_at` datetime NOT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_app_wallet_address` (`app_slug`,`address_hash`),
-  KEY `idx_app_wallet_created` (`app_slug`,`created_at`)
+  `info_key` varchar(64) NOT NULL,
+  `info_value` text NOT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`app_slug`,`info_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `app_errors` (

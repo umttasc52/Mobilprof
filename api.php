@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/config/database.php';
+require_once __DIR__ . '/lib/app-data.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
@@ -58,35 +59,8 @@ function enforceApiRateLimit(PDO $pdo, string $slug, string $endpoint, int $limi
 }
 try {
     $pdo = db();
-    $st = $pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,email,icon_path,updated_at,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id FROM apps WHERE slug=? LIMIT 1');
-    $st->execute([$slug]);
-    $row = $st->fetch(PDO::FETCH_ASSOC);
+    $row = mobilprof_find_app($pdo, $slug);
     if (!$row) { respond(404,['success'=>false,'error'=>'app_not_found']); }
-
-    if ($endpoint === 'wallets') {
-        if ($method !== 'POST') { respond(405,['success'=>false,'error'=>'method_not_allowed']); }
-        $raw = file_get_contents('php://input');
-        if ($raw === false || strlen($raw) > 4000) { respond(413,['success'=>false,'error'=>'payload_too_large']); }
-        $input = json_decode($raw,true);
-        if (!is_array($input) || json_last_error() !== JSON_ERROR_NONE) { respond(400,['success'=>false,'error'=>'invalid_json']); }
-        enforceAppApiKey($pdo,$slug,true);
-        if (!hash_equals((string)$row['package_name'],trim((string)($input['package_name'] ?? '')))) { respond(403,['success'=>false,'error'=>'package_mismatch']); }
-        enforceApiRateLimit($pdo,$slug,'wallets',30);
-        $address = trim((string)($input['address'] ?? ''));
-        $legacy = preg_match('/^[13][a-km-zA-HJ-NP-Z1-9]{25,34}$/D', $address) === 1;
-        $bech32 = preg_match('/^(bc1)[ac-hj-np-z02-9]{11,71}$/iD', $address) === 1;
-        if (!$legacy && !$bech32) { respond(400,['success'=>false,'error'=>'invalid_bitcoin_address']); }
-        if (stripos($address,'bc1') === 0) { $address = strtolower($address); }
-        $addressHash = hash('sha256',$address);
-        $st = $pdo->prepare('INSERT INTO app_wallet_accounts(app_slug,address,address_hash,created_at,last_login_at) VALUES(?,?,?,?,NOW()) ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id),last_login_at=NOW()');
-        $st->execute([$slug,$address,$addressHash,date('Y-m-d H:i:s')]);
-        $id = (int)$pdo->lastInsertId();
-        $st = $pdo->prepare('SELECT id,address,created_at,last_login_at FROM app_wallet_accounts WHERE id=? AND app_slug=? LIMIT 1');
-        $st->execute([$id,$slug]);
-        $account = $st->fetch(PDO::FETCH_ASSOC);
-        if (!$account) { respond(500,['success'=>false,'error'=>'wallet_account_error']); }
-        respond(200,['success'=>true,'data'=>['account_id'=>(int)$account['id'],'address'=>$account['address'],'created_at'=>$account['created_at'],'last_login_at'=>$account['last_login_at']]]);
-    }
 
     if ($endpoint === 'errors') {
         if ($method !== 'POST') { respond(405,['success'=>false,'error'=>'method_not_allowed']); }
@@ -110,22 +84,14 @@ try {
     }
 
     if ($method !== 'GET') { respond(405,['success'=>false,'error'=>'method_not_allowed']); }
-    $base = 'https://mobilprof.store';
-    $app = [
-        'app_name'=>$row['app_name'],'slug'=>$row['slug'],'package_name'=>$row['package_name'],
-        'version_name'=>$row['version_name'],'version_code'=>(int)$row['version_code'],'email'=>$row['email'],
-        'icon_url'=>!empty($row['icon_path']) ? $base.(str_starts_with((string)$row['icon_path'],'/')?'':'/').$row['icon_path'] : null,
-        'updated_at'=>$row['updated_at'],'play_store_url'=>$row['play_store_url'],
-        'admob'=>['app_id'=>$row['admob_app_id'],'banner_id'=>$row['admob_banner_id'],'interstitial_id'=>$row['admob_interstitial_id'],'rewarded_id'=>$row['admob_rewarded_id'],'native_id'=>$row['admob_native_id'],'app_open_id'=>$row['admob_app_open_id']],
-        'privacy_url'=>$base.'/privacy/'.rawurlencode($slug),'terms_url'=>$base.'/terms/'.rawurlencode($slug),'api_url'=>$base.'/api/v1/apps/'.rawurlencode($slug)
-    ];
-    if (count($parts) === 2) { respond(200,['success'=>true,'data'=>['app'=>$app,'links'=>['privacy'=>$app['privacy_url'],'terms'=>$app['terms_url']]]]); }
+    $payload = mobilprof_app_payload($pdo, $row);
+    if (count($parts) === 2) { respond(200,['success'=>true,'data'=>$payload]); }
     if (count($parts) === 3 && in_array($endpoint,['privacy','terms'],true)) {
         $st = $pdo->prepare('SELECT body,email,updated_at FROM pages WHERE slug=? AND page_type=? LIMIT 1');
         $st->execute([$slug,$endpoint]);
         $page = $st->fetch(PDO::FETCH_ASSOC);
         if (!$page) { respond(404,['success'=>false,'error'=>'policy_not_found']); }
-        respond(200,['success'=>true,'data'=>['app'=>$app,'type'=>$endpoint,'body'=>$page['body'],'email'=>$page['email'],'updated_at'=>$page['updated_at'],'web_url'=>$app[$endpoint.'_url']]]);
+        respond(200,['success'=>true,'data'=>['app'=>$payload['app'],'type'=>$endpoint,'body'=>$page['body'],'email'=>$page['email'],'updated_at'=>$page['updated_at'],'web_url'=>$payload['app'][$endpoint.'_url']]]);
     }
     respond(404,['success'=>false,'error'=>'not_found']);
 } catch (Throwable $error) {

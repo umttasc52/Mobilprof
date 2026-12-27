@@ -7,6 +7,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 require_once dirname(__DIR__, 2) . '/config/database.php';
+require_once dirname(__DIR__) . '/lib/app-data.php';
 function h(string $v): string { return htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function csrf(): string { if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32)); return $_SESSION['csrf']; }
 function make_slug(string $name): string {
@@ -63,6 +64,32 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    }elseif($section==='policy'){
     $st=$pdo->prepare('SELECT app_name,email FROM apps WHERE id=?');$st->execute([$id]);$meta=$st->fetch(PDO::FETCH_ASSOC);$name=(string)$meta['app_name'];$email=(string)$meta['email'];
     foreach(['privacy'=>'privacy_body','terms'=>'terms_body'] as $type=>$field){$body=trim((string)($_POST[$field]??''));$st=$pdo->prepare('SELECT id FROM pages WHERE page_type=? AND slug=? LIMIT 1');$st->execute([$type,$slug]);$pageId=(int)($st->fetchColumn()?:0);if($body===''){if($pageId){$st=$pdo->prepare('DELETE FROM pages WHERE id=?');$st->execute([$pageId]);}}elseif($pageId){$st=$pdo->prepare('UPDATE pages SET app_name=?,email=?,body=? WHERE id=?');$st->execute([$name,$email,$body,$pageId]);}else{$st=$pdo->prepare('INSERT INTO pages(app_name,slug,page_type,email,body) VALUES(?,?,?,?,?)');$st->execute([$name,$slug,$type,$email,$body]);}}
+   }elseif($section==='info'){
+    $keys=$_POST['info_key']??[];$values=$_POST['info_value']??[];
+    if(!is_array($keys)||!is_array($values))throw new RuntimeException('Bilgi alanları geçersiz.');
+    $pairCount=max(count($keys),count($values));
+    if($pairCount>50)throw new RuntimeException('En fazla 50 özel bilgi alanı ekleyebilirsiniz.');
+    $pairs=[];
+    for($i=0;$i<$pairCount;$i++){
+     $key=trim((string)($keys[$i]??''));$value=trim((string)($values[$i]??''));
+     if($key===''&&$value==='')continue;
+     if($key==='')throw new RuntimeException('Bilgi anahtarı boş olamaz.');
+     if(!preg_match('/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/',$key))throw new RuntimeException('Bilgi anahtarı harf ile başlamalı; harf, rakam, nokta, tire veya alt çizgi içermeli (en fazla 64 karakter).');
+     $key=strtolower($key);
+     if(isset($pairs[$key]))throw new RuntimeException('Aynı bilgi anahtarı birden fazla kez kullanılamaz: '.$key);
+     if((function_exists('mb_strlen')?mb_strlen($value,'UTF-8'):strlen($value))>2000)throw new RuntimeException('Bilgi değeri en fazla 2000 karakter olabilir: '.$key);
+     $pairs[$key]=$value;
+    }
+    $pdo->beginTransaction();
+    try{
+     $st=$pdo->prepare('DELETE FROM app_info WHERE app_slug=?');$st->execute([$slug]);
+     if($pairs){$st=$pdo->prepare('INSERT INTO app_info(app_slug,info_key,info_value) VALUES(?,?,?)');foreach($pairs as $key=>$value)$st->execute([$slug,$key,$value]);}
+     $pdo->commit();
+    }catch(Throwable $infoError){
+     if($pdo->inTransaction())$pdo->rollBack();
+     if(mobilprof_is_missing_table($infoError))throw new RuntimeException('Bilgi tablosu bulunamadı. Lütfen admin/database/migrations/20261227_app_info.sql dosyasını uygulayın.');
+     throw $infoError;
+    }
    }else{throw new RuntimeException('Kaydedilecek bölüm geçersiz.');}
    header('Location: apps.php?edit='.$id.'&section_saved='.$section);exit;
   }
@@ -128,8 +155,9 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     }
    }
    $st=$pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,email,icon_path,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id,created_at,updated_at FROM apps WHERE id=?');$st->execute([$id]);$appData=$st->fetch(PDO::FETCH_ASSOC);
+   $appData['info']=mobilprof_info($pdo,$slug);
    $dataDir=$newDir.'/data';if(!is_dir($dataDir)&&!mkdir($dataDir,0755,true)&&!is_dir($dataDir))throw new RuntimeException('Uygulama veri klasörü oluşturulamadı.');
-   $json=json_encode(['app'=>$appData,'links'=>['api'=>'/api/v1/apps/'.$slug,'privacy'=>'/privacy/'.$slug,'terms'=>'/terms/'.$slug]],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+   $json=json_encode(['app'=>$appData,'links'=>['info'=>'/app/'.$slug,'json'=>'/app/'.$slug.'.json','api'=>'/api/v1/apps/'.$slug,'privacy'=>'/privacy/'.$slug,'terms'=>'/terms/'.$slug]],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
    if($json===false||file_put_contents($dataDir.'/app.json',$json,LOCK_EX)===false)throw new RuntimeException('Uygulama JSON dosyası yazılamadı.');
    foreach(['privacy'=>$privacy,'terms'=>$terms] as $type=>$body){$st=$pdo->prepare('SELECT body FROM pages WHERE page_type=? AND slug=? LIMIT 1');$st->execute([$type,$slug]);$stored=$st->fetchColumn();if($stored!==false)$body=(string)$stored;if($body!==''){if(file_put_contents($dataDir.'/'.$type.'.txt',$body,LOCK_EX)===false)throw new RuntimeException('Politika dosyası yazılamadı.');}else{@unlink($dataDir.'/'.$type.'.txt');}}
    $pdo->commit();
@@ -143,7 +171,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     $st=$pdo->prepare('DELETE FROM pages WHERE slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM app_errors WHERE app_slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM app_api_credentials WHERE app_slug=?');$st->execute([$slug]);
-    $st=$pdo->prepare('DELETE FROM app_wallet_accounts WHERE app_slug=?');$st->execute([$slug]);
+    try{$st=$pdo->prepare('DELETE FROM app_info WHERE app_slug=?');$st->execute([$slug]);}catch(Throwable $infoError){if(!mobilprof_is_missing_table($infoError))throw $infoError;}
     $st=$pdo->prepare('DELETE FROM api_rate_limits WHERE app_slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM apps WHERE id=?');$st->execute([$id]);
     $pdo->commit();
@@ -158,7 +186,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
   }
  }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();if($newlyUploadedIcon!==null&&is_file($newlyUploadedIcon))@unlink($newlyUploadedIcon);$error=$e instanceof PDOException&&(string)$e->getCode()==='23000'?'Bu paket adı zaten kullanılıyor.':$e->getMessage();}
 }
-if(isset($_GET['edit'])){$st=$pdo->prepare('SELECT * FROM apps WHERE id=?');$st->execute([(int)$_GET['edit']]);$edit=$st->fetch()?:null;if($edit){foreach(['privacy','terms'] as $type){$st=$pdo->prepare('SELECT body FROM pages WHERE page_type=? AND slug=? LIMIT 1');$st->execute([$type,$edit['slug']]);$edit[$type.'_body']=(string)($st->fetchColumn()?:'');}}}
+if(isset($_GET['edit'])){$st=$pdo->prepare('SELECT * FROM apps WHERE id=?');$st->execute([(int)$_GET['edit']]);$edit=$st->fetch()?:null;if($edit){foreach(['privacy','terms'] as $type){$st=$pdo->prepare('SELECT body FROM pages WHERE page_type=? AND slug=? LIMIT 1');$st->execute([$type,$edit['slug']]);$edit[$type.'_body']=(string)($st->fetchColumn()?:'');}$edit['info']=mobilprof_info($pdo,(string)$edit['slug']);}}
 $apps=$pdo->query('SELECT * FROM apps ORDER BY updated_at DESC')->fetchAll();
 $shownApiKey='';
 if($edit){
@@ -171,6 +199,7 @@ if(isset($_GET['saved']))$message='Uygulama kaydedildi.';
 if(isset($_GET['section_saved']))$message='Bölüm başarıyla kaydedildi: '.(string)$_GET['section_saved'];
 if(isset($_GET['deleted']))$message='Uygulama ve ilişkili politika kayıtları silindi.';
 $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||$edit!==null);$base='https://mobilprof.store';
+$infoRows=[];foreach(($edit['info']??[]) as $infoKey=>$infoValue){$infoRows[]=[(string)$infoKey,(string)$infoValue];}if(!$infoRows){$infoRows=[['','']];}
 ?><!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Uygulama Yönetimi | MobilProf</title>
 <link rel="stylesheet" href="assets/admin.css?v=<?= (int)filemtime(__DIR__ . '/assets/admin.css') ?>"></head><body><div class="layout">
 <?php require __DIR__ . '/menu.php'; ?><main class="main"><header class="topbar"><div class="topbar-leading"><button class="mobile-menu" id="menuToggle" aria-label="Menüyü aç" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="crumb">MobilProf <span class="crumb-separator">/</span> <strong>Uygulamalar</strong></div></div><div class="top-actions">
@@ -229,8 +258,28 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
 <div class="grid"><div class="field"><label>BANNER REKLAM BİRİMİ</label><input name="admob_banner_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_banner_id']??''))?>"></div><div class="field"><label>GEÇİŞ REKLAMI · INTERSTITIAL</label><input name="admob_interstitial_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_interstitial_id']??''))?>"></div><div class="field"><label>ÖDÜLLÜ REKLAM · REWARDED</label><input name="admob_rewarded_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_rewarded_id']??''))?>"></div><div class="field"><label>YEREL REKLAM · NATIVE</label><input name="admob_native_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_native_id']??''))?>"></div><div class="field"><label>UYGULAMA AÇILIŞ REKLAMI · APP OPEN</label><input name="admob_app_open_id" maxlength="150" placeholder="ca-app-pub-.../..." value="<?=h((string)($edit['admob_app_open_id']??''))?>"></div></div>
 <div class="editor-section-actions"><button class="btn" type="submit" name="save_section" value="admob" <?=!$edit?'disabled':''?>>Reklam ayarlarını kaydet</button></div></div></details>
 <details class="editor-accordion editor-section"><summary><span class="section-summary"><span class="section-number">03</span><span><strong>Gizlilik ve kullanım koşulları</strong><small>Privacy Policy ve Terms of Service metinleri.</small></span></span><div class="section-state">İsteğe bağlı</div></summary><div class="editor-accordion-body"><div class="field"><label>GİZLİLİK POLİTİKASI · PRIVACY POLICY</label><textarea name="privacy_body" placeholder="Gizlilik politikası metnini buraya yaz..."><?=h((string)($edit['privacy_body']??''))?></textarea></div><div class="field"><label>KULLANIM KOŞULLARI · TERMS OF SERVICE</label><textarea name="terms_body" placeholder="Kullanım koşulları metnini buraya yaz..."><?=h((string)($edit['terms_body']??''))?></textarea></div><div class="editor-section-actions"><button class="btn" type="submit" name="save_section" value="policy" <?=!$edit?'disabled':''?>>Politikaları kaydet</button></div></div></details>
-<div class="editor-submit-bar"><div><strong><?= $edit?'Değişiklikleri kaydetmeye hazır':'Uygulamayı oluşturmaya hazır' ?></strong><small>Kaydettiğinde bilgiler API ve uygulama veri dosyalarına işlenir.</small></div><div><a class="btn alt" href="apps.php">Vazgeç</a><button class="btn" type="submit"><?=$edit?'Değişiklikleri kaydet':'Uygulamayı oluştur'?></button></div></div>
-</form></div></div><?php if($edit):?><aside class="editor-side"><div class="side-card app-links-card"><span class="side-icon">↗</span><h3>Uygulama bağlantıları</h3><?php $appLinks=['API adresi'=>$base.'/api/v1/apps/'.$edit['slug'],'Privacy Policy'=>$base.'/privacy/'.$edit['slug'],'Terms of Service'=>$base.'/terms/'.$edit['slug']]; ?><div class="copy-link-list"><?php foreach($appLinks as $linkLabel=>$linkUrl):?><div class="copy-link-item"><div class="copy-link-info"><span><?=h($linkLabel)?></span><code><?=h($linkUrl)?></code></div><button class="copy-link-btn" type="button" data-copy="<?=h($linkUrl)?>" aria-label="<?=h($linkLabel)?> bağlantısını kopyala">Kopyala</button></div><?php endforeach;?></div></div><div class="side-card app-api-key-card"><span class="side-icon">⌘</span><h3>API anahtarı</h3><p>Hata raporlarını doğrulamak için uygulamaya özel anahtar kullanılır. Ham anahtar yalnızca oluşturulduğunda bir kez gösterilir.</p>
+<details class="editor-accordion editor-section"><summary><span class="section-summary"><span class="section-number">04</span><span><strong>Uygulama / oyun bilgileri</strong><small>Uygulama veya oyununuzun okuyacağı özel anahtar-değer bilgileri.</small></span></span><div class="section-state">JSON + API</div></summary><div class="editor-accordion-body">
+<p class="info-section-note">Buraya eklediğin bilgiler <code>/app/<?=h((string)($edit['slug']??'slug')) ?></code> bilgi sayfasında, <code>/app/<?=h((string)($edit['slug']??'slug')) ?>.json</code> JSON linkinde ve <code>/api/v1/apps/<?=h((string)($edit['slug']??'slug')) ?></code> cevabındaki <code>info</code> alanında yayınlanır.</p>
+<div class="app-info-rows" id="appInfoRows">
+<?php foreach($infoRows as $infoRow): ?>
+<div class="app-info-row">
+<input name="info_key[]" maxlength="64" placeholder="anahtar (örn: min_version)" value="<?=h($infoRow[0])?>" aria-label="Bilgi anahtarı">
+<input name="info_value[]" maxlength="2000" placeholder="değer (örn: 1.2.0)" value="<?=h($infoRow[1])?>" aria-label="Bilgi değeri">
+<button class="delete-app-btn app-info-remove" type="button" aria-label="Bilgi satırını kaldır">Kaldır</button>
+</div>
+<?php endforeach; ?>
+</div>
+<template id="appInfoRowTemplate">
+<div class="app-info-row">
+<input name="info_key[]" maxlength="64" placeholder="anahtar (örn: min_version)" aria-label="Bilgi anahtarı">
+<input name="info_value[]" maxlength="2000" placeholder="değer (örn: 1.2.0)" aria-label="Bilgi değeri">
+<button class="delete-app-btn app-info-remove" type="button" aria-label="Bilgi satırını kaldır">Kaldır</button>
+</div>
+</template>
+<button class="btn alt add-info-btn" type="button" id="addAppInfoRow">＋ Bilgi ekle</button>
+<div class="editor-section-actions"><button class="btn" type="submit" name="save_section" value="info" <?=!$edit?'disabled':''?>>Bilgileri kaydet</button></div></div></details>
+<div class="editor-submit-bar"><div><strong><?= $edit?'Değişiklikleri kaydetmeye hazır':'Uygulamayı oluşturmaya hazır' ?></strong><small>Kaydettiğinde bilgiler bilgi sayfası, JSON linki ve API cevabına işlenir.</small></div><div><a class="btn alt" href="apps.php">Vazgeç</a><button class="btn" type="submit"><?=$edit?'Değişiklikleri kaydet':'Uygulamayı oluştur'?></button></div></div>
+</form></div></div><?php if($edit):?><aside class="editor-side"><div class="side-card app-links-card"><span class="side-icon">↗</span><h3>Uygulama bağlantıları</h3><p>Uygulama veya oyununuzda doğrudan kullanabileceğiniz hazır adresler.</p><?php $appLinks=['Bilgi sayfası'=>$base.'/app/'.$edit['slug'],'JSON linki'=>$base.'/app/'.$edit['slug'].'.json','API adresi'=>$base.'/api/v1/apps/'.$edit['slug'],'Privacy Policy'=>$base.'/privacy/'.$edit['slug'],'Terms of Service'=>$base.'/terms/'.$edit['slug']]; ?><div class="copy-link-list"><?php foreach($appLinks as $linkLabel=>$linkUrl):?><div class="copy-link-item"><div class="copy-link-info"><span><?=h($linkLabel)?></span><code><?=h($linkUrl)?></code></div><button class="copy-link-btn" type="button" data-copy="<?=h($linkUrl)?>" aria-label="<?=h($linkLabel)?> bağlantısını kopyala">Kopyala</button></div><?php endforeach;?></div></div><div class="side-card app-api-key-card"><span class="side-icon">⌘</span><h3>API anahtarı</h3><p>Hata raporlarını doğrulamak için uygulamaya özel anahtar kullanılır. Ham anahtar yalnızca oluşturulduğunda bir kez gösterilir.</p>
 <?php if($shownApiKey!==''):?><div class="field"><label>YENİ API ANAHTARI · ŞİMDİ KOPYALA</label><input type="text" readonly value="<?=h($shownApiKey)?>" id="newApiKey"><button class="copy-link-btn" type="button" data-copy="<?=h($shownApiKey)?>">Anahtarı kopyala</button></div><?php endif;?>
 <?php if(!empty($edit['api_key_status'])):?><p><strong>Aktif:</strong> <?=h((string)$edit['api_key_status']['key_prefix'])?>•••••••• <small>Oluşturulma: <?=h((string)$edit['api_key_status']['created_at'])?></small></p><?php else:?><p>Henüz aktif API anahtarı yok.</p><?php endif;?>
 <form method="post" onsubmit="return confirm('Mevcut anahtar geçersiz olacak. Yeni anahtar oluşturulsun mu?')"><input type="hidden" name="csrf" value="<?=h(csrf())?>"><input type="hidden" name="action" value="generate_api_key"><input type="hidden" name="id" value="<?=(int)$edit['id']?>"><button class="btn" type="submit"><?=!empty($edit['api_key_status'])?'Anahtarı yenile':'API anahtarı oluştur'?></button></form>

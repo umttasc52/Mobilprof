@@ -72,7 +72,7 @@ jobs:
           MYSQL_PWD: ci-root-password
         run: |
           mysql --protocol=TCP -h 127.0.0.1 -P 3306 -u root mobilprof_ci < admin/database/scheme.sql
-          for table in admin_login_attempts admin_users api_rate_limits api_requests apps app_api_credentials app_wallet_accounts app_errors pages; do
+          for table in admin_login_attempts admin_users api_rate_limits api_requests apps app_api_credentials app_info app_errors pages; do
             count=$(mysql --protocol=TCP -h 127.0.0.1 -P 3306 -u root -Nse "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='mobilprof_ci' AND table_name='$table'")
             test "$count" = "1" || { echo "::error::Missing table after schema import: $table"; exit 1; }
           done

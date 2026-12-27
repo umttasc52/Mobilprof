@@ -7,6 +7,8 @@ DirectoryIndex index.php
   RewriteRule ^terms/([a-z0-9]+(?:-[a-z0-9]+)*)/?$ policy.php?type=terms&slug=$1 [L,QSA,NC]
   RewriteRule ^docs/?$ docs.php [L,QSA]
   RewriteRule ^health/?$ health.php [L,QSA]
+  RewriteRule ^app/([a-z0-9]+(?:-[a-z0-9]+)*)\.json$ app.php?slug=$1&format=json [L,QSA,NC]
+  RewriteRule ^app/([a-z0-9]+(?:-[a-z0-9]+)*)/?$ app.php?slug=$1 [L,QSA,NC]
   RewriteRule ^api/v1/(.*)$ api.php [L,QSA]
 </IfModule>
 

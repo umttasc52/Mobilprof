@@ -102,6 +102,30 @@
     });
   }
 
+  // Add or remove custom app info rows in the editor.
+  const infoRows = document.getElementById('appInfoRows');
+  const addInfoRow = document.getElementById('addAppInfoRow');
+  const infoTemplate = document.getElementById('appInfoRowTemplate');
+  if (infoRows && addInfoRow && infoTemplate) {
+    addInfoRow.addEventListener('click', () => {
+      const row = infoTemplate.content.firstElementChild.cloneNode(true);
+      infoRows.appendChild(row);
+      const keyInput = row.querySelector('input[name="info_key[]"]');
+      if (keyInput) keyInput.focus();
+    });
+    infoRows.addEventListener('click', event => {
+      const button = event.target instanceof Element ? event.target.closest('.app-info-remove') : null;
+      if (!button) return;
+      const row = button.closest('.app-info-row');
+      if (!row) return;
+      if (infoRows.querySelectorAll('.app-info-row').length <= 1) {
+        row.querySelectorAll('input').forEach(input => { input.value = ''; });
+        return;
+      }
+      row.remove();
+    });
+  }
+
   // Copy individual application endpoints from the editor sidebar.
   document.querySelectorAll('[data-copy]').forEach(button => {
     button.addEventListener('click', async () => {

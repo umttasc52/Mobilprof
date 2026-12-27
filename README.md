@@ -1,6 +1,6 @@
 # MobilProf
 
-MobilProf, Android uygulamaları için uygulama yapılandırması, hata raporlama, AdMob yönetimi ve gizlilik/kullanım koşulları sayfalarını tek panel ve tek JSON API altında toplayan PHP tabanlı bir geliştirici platformudur.
+MobilProf, uygulama ve oyun geliştirirken ihtiyaç duyulan bilgileri tek link ve JSON API ile sunan; hata raporlama, AdMob yönetimi ve gizlilik/kullanım koşulları sayfalarını tek panel altında toplayan PHP tabanlı bir geliştirici platformudur.
 
 - Genel site: <https://mobilprof.store/>
 - API dokümantasyonu: <https://mobilprof.store/docs>
@@ -9,6 +9,8 @@ MobilProf, Android uygulamaları için uygulama yapılandırması, hata raporlam
 ## Özellikler
 
 - Uygulama başına kalıcı `slug`, paket adı, sürüm, iletişim adresi, mağaza bağlantısı ve AdMob kimlikleri
+- Panelden yönetilen özel anahtar-değer bilgileri (`app_info`) ve bunları yayınlayan bilgi sayfası: `/app/{slug}`
+- Doğrudan JSON linki `/app/{slug}.json` ve API `/api/v1/apps/{slug}`
 - Uygulamaya özel API anahtarları (oluşturma, yenileme, iptal; veritabanında yalnızca SHA-256 özeti)
 - Hata ve olay raporlama (`error`, `warning`, `fatal`, `info`) ve panelden görüntüleme
 - Uygulama başına gizlilik politikası ve kullanım koşulu web sayfaları + API uçları
@@ -33,7 +35,9 @@ MobilProf, Android uygulamaları için uygulama yapılandırması, hata raporlam
 ├── applications/                      # Çalışma zamanında oluşan uygulama ikon/verileri
 ├── assets/site.css                    # Public site ortak teması
 ├── config/database.example.php        # Veritabanı bağlantı örneği (gerçek config commit edilmez)
+├── lib/app-data.php                   # Uygulama bilgi yükleyici ve ortak JSON yapısı
 ├── api.php                            # JSON API
+├── app.php                            # /app/{slug} bilgi sayfası ve /app/{slug}.json çıktısı
 ├── docs.php                           # Public API dokümantasyonu
 ├── health.php                         # Sağlık kontrolü
 ├── index.php                          # Public açılış sayfası
@@ -75,9 +79,10 @@ MobilProf, Android uygulamaları için uygulama yapılandırması, hata raporlam
 Yeni kurulumlar `admin/database/scheme.sql` kullanır; migration çalıştırması gerekmez. Eski bir kurulumu güncellerken `admin/database/migrations/` altındaki dosyaları daha önce uygulanmamışsa uygulayın:
 
 - `20261223_app_api_credentials.sql`
-- `20261223_app_wallet_accounts.sql`
 - `20261223_remove_google_play_billing.sql`
 - `20261227_drop_legacy_api_error_rate_limits.sql`
+- `20261227_drop_wallet_accounts.sql`
+- `20261227_app_info.sql`
 
 ## Doğrulama
 
@@ -107,6 +112,6 @@ Doğrulama başarısız olursa dağıtım çalışmaz. Geliştirme dosyaları (`
 
 - `config/database.php`, veritabanı dökümleri ve üretim verileri asla depoya eklenmemelidir. `scheme.sql` yalnızca şema içerir.
 - API anahtarı Android APK içine gömülürse çıkarılabilir; bu anahtar uygulama düzeyinde erişim kontrolüdür, kullanıcı kimliğini kanıtlamaz.
-- `/wallets` uç noktası Bitcoin adresi saklar ancak imza doğrulaması yapmaz. Güvenli kullanıcı girişi için BIP-322 veya benzeri bir challenge/imza akışı eklenmeden hesap kimliği olarak kullanılmamalıdır.
+- `/app/{slug}.json` herkese açıktır; özel bilgi alanlarına parola, token veya gizli bilgi yazılmamalıdır.
 - Hata raporlarında parola, token, ödeme bilgisi veya kişisel veri tutulmamalıdır.
 - Yönetici parolası güçlü olmalı; API anahtarları sızdıysa panelden yenilenmelidir.

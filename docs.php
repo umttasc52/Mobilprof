@@ -7,7 +7,7 @@ $assetVersion = (int)@filemtime(__DIR__ . '/assets/site.css');
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080c16">
-  <meta name="description" content="MobilProf API dokümantasyonu: uygulama bilgileri, hata raporlama, API anahtarları, politika sayfaları ve hata kodları.">
+  <meta name="description" content="MobilProf API dokümantasyonu: uygulama ve oyun bilgileri, JSON linki, hata raporlama, API anahtarları, politika sayfaları ve hata kodları.">
   <link rel="canonical" href="https://mobilprof.store/docs">
   <link rel="stylesheet" href="/assets/site.css?v=<?= $assetVersion ?>">
   <title>API Dokümantasyonu | MobilProf</title>
@@ -31,7 +31,7 @@ $assetVersion = (int)@filemtime(__DIR__ . '/assets/site.css');
   <section class="doc-hero">
     <span class="badge"><span class="badge-dot" aria-hidden="true"></span>API v1</span>
     <h1>MobilProf API Dokümantasyonu</h1>
-    <p>Android ve diğer istemcilerin uygulama bilgilerini okuması, hata raporu göndermesi ve politika metinlerini alması için JSON API.</p>
+    <p>Uygulama ve oyun bilgilerini tek link veya JSON API ile alın; özel bilgileri yönetin, hata raporu gönderin ve politikaları yayınlayın.</p>
   </section>
 
   <div class="doc-layout">
@@ -39,10 +39,10 @@ $assetVersion = (int)@filemtime(__DIR__ . '/assets/site.css');
       <strong>İçindekiler</strong>
       <a href="#baslangic">Başlangıç</a>
       <a href="#uygulama">Uygulama bilgileri</a>
+      <a href="#bilgi-linki">Bilgi linki ve JSON</a>
       <a href="#hatalar">Hata raporlama</a>
       <a href="#anahtar">API anahtarı</a>
       <a href="#politika">Politikalar</a>
-      <a href="#cuzdan">Cüzdan uç noktası</a>
       <a href="#kodlar">HTTP hata kodları</a>
       <a href="#saglik">Sağlık kontrolü</a>
     </aside>
@@ -72,9 +72,52 @@ $assetVersion = (int)@filemtime(__DIR__ . '/assets/site.css');
           <li><code>app_name</code>, <code>slug</code>, <code>package_name</code>, <code>version_name</code>, <code>version_code</code></li>
           <li><code>email</code>, <code>icon_url</code>, <code>updated_at</code>, <code>play_store_url</code></li>
           <li><code>admob</code> içinde uygulama ve reklam birimi kimlikleri</li>
-          <li><code>privacy_url</code>, <code>terms_url</code>, <code>api_url</code></li>
+          <li><code>info</code> içinde panelden eklediğiniz özel anahtar-değer bilgileri</li>
+          <li><code>policies</code> içinde hangi politika metinlerinin yayınlandığı bilgisi</li>
+          <li><code>privacy_url</code>, <code>terms_url</code>, <code>info_url</code>, <code>json_url</code>, <code>api_url</code></li>
         </ul>
+        <p>Bu uç nokta API anahtarı istemez. Uygulama veya oyununuzun açılışta okuyabileceği tüm bilgiler burada döner.</p>
         <pre class="code-block">curl https://mobilprof.store/api/v1/apps/ornek-uygulama</pre>
+      </section>
+
+      <section class="doc-card" id="bilgi-linki">
+        <h2>Bilgi linki ve JSON</h2>
+        <div class="endpoint-list">
+          <div class="endpoint"><span class="method">GET</span><code>/app/{slug}</code><span>İnsan okunur bilgi sayfası</span></div>
+          <div class="endpoint"><span class="method">GET</span><code>/app/{slug}.json</code><span>Doğrudan JSON linki</span></div>
+          <div class="endpoint"><span class="method">GET</span><code>/api/v1/apps/{slug}</code><span>JSON API</span></div>
+        </div>
+        <p>Uygulama veya oyununuzun ihtiyaç duyduğu bilgileri tek bir linkle almak için <code>https://mobilprof.store/app/{slug}.json</code> adresini kullanabilirsiniz. Bu adres API ile aynı JSON yapısını döndürür ve API anahtarı gerektirmez.</p>
+        <pre class="code-block">curl https://mobilprof.store/app/ornek-uygulama.json</pre>
+        <h3>Özel bilgiler</h3>
+        <p>Yönetim panelinde uygulamayı düzenleyip <strong>Uygulama / oyun bilgileri</strong> bölümünden anahtar-değer bilgileri ekleyin. Örnekler: <code>min_version</code>, <code>maintenance</code>, <code>discord_url</code>, <code>website</code>, <code>announcement</code>.</p>
+        <pre class="code-block">{
+  "success": true,
+  "data": {
+    "app": {
+      "app_name": "Örnek Uygulama",
+      "slug": "ornek-uygulama",
+      "version_name": "1.0.0",
+      "version_code": 1,
+      "info": {
+        "discord_url": "https://discord.gg/example",
+        "maintenance": "false",
+        "min_version": "1.0.0"
+      },
+      "policies": { "privacy": true, "terms": true },
+      "json_url": "https://mobilprof.store/app/ornek-uygulama.json",
+      "api_url": "https://mobilprof.store/api/v1/apps/ornek-uygulama"
+    },
+    "links": {
+      "info": "https://mobilprof.store/app/ornek-uygulama",
+      "json": "https://mobilprof.store/app/ornek-uygulama.json",
+      "api": "https://mobilprof.store/api/v1/apps/ornek-uygulama",
+      "privacy": "https://mobilprof.store/privacy/ornek-uygulama",
+      "terms": "https://mobilprof.store/terms/ornek-uygulama"
+    }
+  }
+}</pre>
+        <div class="callout">Özel bilgi değerleri metin olarak saklanır ve yayınlanır; parola, API anahtarı veya gizli bilgi eklemeyin.</div>
       </section>
 
       <section class="doc-card" id="hatalar">
@@ -103,7 +146,7 @@ $assetVersion = (int)@filemtime(__DIR__ . '/assets/site.css');
           <li>Veritabanında yalnızca SHA-256 özeti ve ilk 12 karakterlik önek saklanır.</li>
           <li>Yenileme eski anahtarı iptal eder; iptal edilen anahtar tekrar kullanılamaz.</li>
           <li>Hata raporlama uç noktası, uygulama için anahtar oluşturulduysa anahtarı zorunlu tutar.</li>
-          <li>Cüzdan uç noktası, anahtar oluşturulmamış olsa bile isteği reddeder.</li>
+          <li>Bilgi sayfası, JSON linki ve GET uç noktaları API anahtarı istemez.</li>
         </ul>
         <div class="callout">Anahtar Android istemcisine gömülürse çıkarılabilir. Bu anahtar uygulama düzeyinde erişim kontrolü sağlar; kullanıcı kimliğini kanıtlamaz.</div>
       </section>
@@ -117,17 +160,6 @@ $assetVersion = (int)@filemtime(__DIR__ . '/assets/site.css');
         <p>Web sayfaları: <code>/privacy/{slug}</code> ve <code>/terms/{slug}</code>. JSON cevabındaki <code>data.body</code> alanı sayfa içeriğidir.</p>
       </section>
 
-      <section class="doc-card" id="cuzdan">
-        <h2>Cüzdan uç noktası</h2>
-        <div class="endpoint"><span class="method post">POST</span><code>/apps/{slug}/wallets</code></div>
-        <pre class="code-block">{
-  "package_name": "com.example.app",
-  "address": "BTC_CUZDAN_ADRESI"
-}</pre>
-        <p>Başarılı cevap <code>data.account_id</code>, <code>data.address</code>, <code>data.created_at</code> ve <code>data.last_login_at</code> döndürür. Aynı uygulamada aynı adres tekrar gönderildiğinde mevcut kayıt kullanılır; farklı uygulamalarda ayrı hesap oluşur.</p>
-        <div class="callout danger"><strong>Önemli:</strong> Bu uç nokta Bitcoin imzası doğrulamaz. Adresi bilmek cüzdan sahipliğini kanıtlamaz; dönen hesap kimliği güvenli kullanıcı girişi olarak kullanılmamalıdır. Gerçek cüzdan girişi için BIP-322 veya desteklenen cüzdanların imza biçimini doğrulayan bir challenge akışı gerekir.</div>
-      </section>
-
       <section class="doc-card" id="kodlar">
         <h2>HTTP hata kodları</h2>
         <div class="table-wrap">
@@ -135,7 +167,7 @@ $assetVersion = (int)@filemtime(__DIR__ . '/assets/site.css');
             <thead><tr><th>HTTP</th><th>Anlamı</th></tr></thead>
             <tbody>
               <tr><td>400</td><td>Geçersiz JSON veya eksik alan</td></tr>
-              <tr><td>401</td><td>API anahtarı eksik, geçersiz veya cüzdan uç noktası için henüz oluşturulmamış</td></tr>
+              <tr><td>401</td><td>API anahtarı eksik, geçersiz veya uygulama için henüz oluşturulmamış</td></tr>
               <tr><td>403</td><td>Paket adı uyuşmazlığı</td></tr>
               <tr><td>404</td><td>Uygulama veya politika bulunamadı</td></tr>
               <tr><td>405</td><td>Yanlış HTTP metodu</td></tr>
@@ -145,7 +177,7 @@ $assetVersion = (int)@filemtime(__DIR__ . '/assets/site.css');
             </tbody>
           </table>
         </div>
-        <p>Hata raporlama için uygulama ve IP başına dakikada 60, cüzdan uç noktası için dakikada 30 istek sınırı vardır.</p>
+        <p>Hata raporlama için uygulama ve IP başına dakikada 60 istek sınırı vardır.</p>
       </section>
 
       <section class="doc-card" id="saglik">
