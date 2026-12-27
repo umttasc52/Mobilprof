@@ -19,7 +19,7 @@ if (!is_logged_in()) {
 mobilprof_load_config();
 $pdo = db();
 
-// Database schema is provisioned by versioned SQL migrations, not by page requests.
+// Database schema is provisioned by database/schema.sql, not by page requests.
 $error = '';
 $message = '';
 $edit = null;
@@ -210,7 +210,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $pdo->rollBack();
                     }
                     if (mobilprof_is_missing_table($infoError)) {
-                        throw new RuntimeException('Bilgi tablosu bulunamadı. Lütfen database/migrations/20261227_app_info.sql dosyasını uygulayın.');
+                        throw new RuntimeException('Bilgi tablosu bulunamadı. Lütfen database/schema.sql içindeki app_info tablosunu veritabanına ekleyin.');
                     }
                     throw $infoError;
                 }
@@ -308,21 +308,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $newlyUploadedIcon = dirname(__DIR__) . $iconPath;
             }
 
-            $newDir = dirname(__DIR__) . '/applications/' . $slug;
-            if (!is_dir($newDir) && !mkdir($newDir, 0755, true) && !is_dir($newDir)) {
-                throw new RuntimeException('Uygulama klasörü oluşturulamadı.');
-            }
-            if ($iconPath === null && $oldIcon !== '' && strpos($oldIcon, '/applications/') !== 0) {
-                $oldFile = dirname(__DIR__) . $oldIcon;
-                $oldExt = strtolower(pathinfo($oldFile, PATHINFO_EXTENSION));
-                if (is_file($oldFile) && in_array($oldExt, ['png', 'jpg', 'webp'], true)) {
-                    if (!copy($oldFile, $newDir . '/icon.' . $oldExt)) {
-                        throw new RuntimeException('Mevcut ikon yeni klasöre kopyalanamadı.');
-                    }
-                    $iconPath = '/applications/' . $slug . '/icon.' . $oldExt;
-                }
-            }
-
             $pdo->beginTransaction();
             if ($id > 0) {
                 $st = $pdo->prepare('UPDATE apps SET app_name=?,slug=?,package_name=?,version_name=?,version_code=?,email=?,play_store_url=?,admob_app_id=?,admob_banner_id=?,admob_interstitial_id=?,admob_rewarded_id=?,admob_native_id=?,admob_app_open_id=?' . ($iconPath !== null ? ',icon_path=?' : '') . ' WHERE id=?');
@@ -358,33 +343,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            $st = $pdo->prepare('SELECT app_name,slug,package_name,version_name,version_code,email,icon_path,play_store_url,admob_app_id,admob_banner_id,admob_interstitial_id,admob_rewarded_id,admob_native_id,admob_app_open_id,created_at,updated_at FROM apps WHERE id=?');
-            $st->execute([$id]);
-            $appData = $st->fetch(PDO::FETCH_ASSOC);
-            $appData['info'] = mobilprof_info($pdo, $slug);
-            $dataDir = $newDir . '/data';
-            if (!is_dir($dataDir) && !mkdir($dataDir, 0755, true) && !is_dir($dataDir)) {
-                throw new RuntimeException('Uygulama veri klasörü oluşturulamadı.');
-            }
-            $json = json_encode(['app' => $appData, 'links' => ['info' => '/app/' . $slug, 'json' => '/app/' . $slug . '.json', 'api' => '/api/v1/apps/' . $slug, 'privacy' => '/privacy/' . $slug, 'terms' => '/terms/' . $slug]], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            if ($json === false || file_put_contents($dataDir . '/app.json', $json, LOCK_EX) === false) {
-                throw new RuntimeException('Uygulama JSON dosyası yazılamadı.');
-            }
-            foreach (['privacy' => $privacy, 'terms' => $terms] as $type => $body) {
-                $st = $pdo->prepare('SELECT body FROM pages WHERE page_type=? AND slug=? LIMIT 1');
-                $st->execute([$type, $slug]);
-                $stored = $st->fetchColumn();
-                if ($stored !== false) {
-                    $body = (string)$stored;
-                }
-                if ($body !== '') {
-                    if (file_put_contents($dataDir . '/' . $type . '.txt', $body, LOCK_EX) === false) {
-                        throw new RuntimeException('Politika dosyası yazılamadı.');
-                    }
-                } else {
-                    @unlink($dataDir . '/' . $type . '.txt');
-                }
-            }
             $pdo->commit();
 
             if ($oldIcon !== '' && $iconPath !== null && $oldIcon !== $iconPath && strpos($oldIcon, '/applications/') === 0) {

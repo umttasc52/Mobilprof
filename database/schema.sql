@@ -1,6 +1,5 @@
 -- MobilProf veritabanı şeması (yalnızca şema, veri içermez).
--- Yeni kurulum: mariadb -u KULLANICI -p VERITABANI < database/schema.sql
--- Mevcut kurulumlar için database/migrations/ altındaki dosyaları uygulayın.
+-- Kurulum: mariadb -u KULLANICI -p VERITABANI < database/schema.sql
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 SET time_zone = "+00:00";
@@ -32,17 +31,6 @@ CREATE TABLE `api_rate_limits` (
   `request_count` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (`app_slug`,`endpoint`,`ip_hash`),
   KEY `idx_api_rate_window` (`window_started_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `api_requests` (
-  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `app_slug` varchar(160) NOT NULL,
-  `endpoint` varchar(40) NOT NULL,
-  `http_status` smallint(5) UNSIGNED NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  KEY `idx_api_created` (`created_at`),
-  KEY `idx_api_slug` (`app_slug`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `apps` (

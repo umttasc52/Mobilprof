@@ -3,7 +3,10 @@
 !/config/database.example.php
 .env
 .env.*
-/admin/data/config.json
 *.log
 /vendor/
 /node_modules/
+
+# Runtime application icons and legacy data
+/applications/*
+!/applications/.htaccess

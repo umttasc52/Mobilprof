@@ -20,7 +20,7 @@ MobilProf, uygulama ve oyun geliştirirken ihtiyaç duyulan bilgileri tek link v
 
 ## Proje yapısı
 
-Root altındaki `index.php`, `docs.php`, `app.php`, `policy.php`, `api.php` ve `health.php` yalnızca ince giriş noktalarıdır; uygulama mantığı `src/` altında, şema ve migration'lar `database/` altında tutulur.
+Root altındaki `index.php`, `docs.php`, `app.php`, `policy.php`, `api.php` ve `health.php` yalnızca ince giriş noktalarıdır; uygulama mantığı `src/` altında, veritabanı şeması `database/` altında tutulur. Migration dosyaları kaldırıldı; güncel şema `database/schema.sql` içindedir.
 
 ```text
 .
@@ -34,14 +34,12 @@ Root altındaki `index.php`, `docs.php`, `app.php`, `policy.php`, `api.php` ve `
 │   ├── apps.php                       # Uygulama listesi/düzenleme
 │   ├── error.php                      # Hata kayıtları
 │   └── index.php                      # Giriş ve genel bakış
-├── applications/                      # Çalışma zamanında oluşan uygulama ikon/verileri
+├── applications/.htaccess             # Çalışma zamanı ikon klasörü (git dışı)
 ├── assets/
 │   ├── css/site.css                   # Public site ortak teması
 │   └── js/site.js                     # Mobil menü, sekmeler, kopyalama, kod blokları
 ├── config/database.example.php        # Veritabanı bağlantı örneği (gerçek config commit edilmez)
-├── database/
-│   ├── schema.sql                     # Yeni kurulumlar için veri içermeyen tam şema
-│   └── migrations/                    # Mevcut kurulumlar için SQL güncellemeleri
+├── database/schema.sql                # Veri içermeyen güncel tam şema
 ├── src/
 │   ├── bootstrap.php                  # Public site yardımcıları ve config yükleyici
 │   ├── app-data.php                   # Uygulama bilgi yükleyici ve ortak JSON yapısı
@@ -86,19 +84,9 @@ Root altındaki `index.php`, `docs.php`, `app.php`, `policy.php`, `api.php` ve `
    cp config/database.example.php ../config/database.php
    ```
 
-4. `applications/` dizininin PHP süreci tarafından yazılabilir olduğundan emin olun. `src/`, `database/` ve `admin/data/` dizinlerine web'den erişim kapalı kalmalıdır.
+4. `applications/` dizininin PHP süreci tarafından yazılabilir olduğundan emin olun (yalnızca ikon yüklemeleri için kullanılır). `src/` ve `database/` dizinlerine web'den erişim kapalı kalmalıdır.
 5. `https://mobilprof.store/admin/` adresini açın ve ilk yönetici hesabını oluşturun. Kurulum tamamlandıktan sonra güçlü bir parola kullanın ve hesabı paylaşmayın.
-6. Uygulamayı panelden ekleyip API anahtarını oluşturun. Ayrıntılar: `/docs` ve `API_GUIDE.md`.
-
-## Mevcut veritabanı güncellemeleri
-
-Yeni kurulumlar `database/schema.sql` kullanır; migration çalıştırması gerekmez. Eski bir kurulumu güncellerken `database/migrations/` altındaki dosyaları daha önce uygulanmamışsa uygulayın:
-
-- `20261223_app_api_credentials.sql`
-- `20261223_remove_google_play_billing.sql`
-- `20261227_drop_legacy_api_error_rate_limits.sql`
-- `20261227_drop_wallet_accounts.sql`
-- `20261227_app_info.sql`
+6. Uygulamayı panelden ekleyin. Ayrıntılar: `/docs`.
 
 ## Doğrulama
 

@@ -72,7 +72,7 @@ jobs:
           MYSQL_PWD: ci-root-password
         run: |
           mysql --protocol=TCP -h 127.0.0.1 -P 3306 -u root mobilprof_ci < database/schema.sql
-          for table in admin_login_attempts admin_users api_rate_limits api_requests apps app_api_credentials app_info app_errors pages; do
+          for table in admin_login_attempts admin_users api_rate_limits apps app_api_credentials app_info app_errors pages; do
             count=$(mysql --protocol=TCP -h 127.0.0.1 -P 3306 -u root -Nse "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='mobilprof_ci' AND table_name='$table'")
             test "$count" = "1" || { echo "::error::Missing table after schema import: $table"; exit 1; }
           done
@@ -143,6 +143,77 @@ jobs:
             **/*.md
             **/*.sql
             **/.gitignore
+      - name: Remove legacy server files
+        continue-on-error: true
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import ftplib, os, ssl
+
+          host = os.environ['FTP_SERVER']
+          user = os.environ['FTP_USERNAME']
+          password = os.environ['FTP_PASSWORD']
+
+          ftp = ftplib.FTP_TLS(context=ssl._create_unverified_context())
+          ftp.connect(host, 21, timeout=30)
+          ftp.login(user, password)
+          ftp.prot_p()
+          print('FTP root:', ftp.pwd())
+
+          def delete_file(path):
+              try:
+                  ftp.delete(path)
+                  print('removed file:', path)
+              except ftplib.error_perm:
+                  pass
+
+          def remove_dir(path):
+              try:
+                  entries = [(n, f.get('type', 'file')) for n, f in ftp.mlsd(path) if n not in ('.', '..')]
+              except ftplib.error_perm:
+                  # MLSD unsupported or path missing: try NLST fallback.
+                  try:
+                      names = ftp.nlst(path)
+                  except ftplib.error_perm:
+                      return
+                  entries = []
+                  for raw in names:
+                      base = raw.rstrip('/').split('/')[-1]
+                      if not base or base in ('.', '..') or raw.rstrip('/') == path.rstrip('/'):
+                          continue
+                      entries.append((base, 'file'))
+              for name, kind in entries:
+                  child = path.rstrip('/') + '/' + name
+                  if kind == 'dir':
+                      remove_dir(child)
+                  else:
+                      delete_file(child)
+              try:
+                  ftp.rmd(path)
+                  print('removed dir:', path)
+              except ftplib.error_perm:
+                  pass
+
+          for stale_file in ['admin/menu.php', 'assets/site.css', 'lib/app-data.php', 'admin/database/scheme.sql']:
+              delete_file(stale_file)
+          for stale_dir in ['lib', 'admin/database', 'admin/data', 'database/migrations']:
+              remove_dir(stale_dir)
+
+          try:
+              apps = [(n, f.get('type', '')) for n, f in ftp.mlsd('applications') if n not in ('.', '..')]
+          except ftplib.error_perm:
+              apps = []
+          print('application entries:', [name for name, kind in apps])
+          for name, kind in apps:
+              if kind == 'dir':
+                  remove_dir('applications/' + name + '/data')
+
+          ftp.quit()
+          print('Legacy cleanup finished.')
+          PY
       - name: Verify deployed site
         run: |
           for url in https://mobilprof.store/ https://mobilprof.store/docs https://mobilprof.store/health; do
