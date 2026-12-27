@@ -21,7 +21,7 @@
     </div>
     <div class="footer-col">
       <h3>Geliştiriciler</h3>
-      <a href="/docs#bilgi-linki">Bilgi linki ve JSON</a>
+      <a href="/docs#tek-link">Tek link ve JSON</a>
       <a href="/docs#hatalar">Hata raporlama</a>
       <a href="/docs#anahtar">API anahtarı</a>
       <a href="https://github.com/umttasc52/Mobilprof" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
@@ -30,7 +30,7 @@
       <h3>Servis</h3>
       <a href="/health">Sağlık kontrolü</a>
       <a href="/docs#kodlar">HTTP hata kodları</a>
-      <a href="/docs#politika">Politikalar</a>
+      <a href="/docs#sayfalar">Web sayfaları</a>
       <a href="/app-ads.txt">app-ads.txt</a>
     </div>
   </div>

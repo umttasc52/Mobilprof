@@ -269,7 +269,7 @@ $isSetup = $fatal === null && $adminCount === 0;
           <div class="empty-state">
             <span class="empty-mark" aria-hidden="true">＋</span>
             <strong>Henüz uygulama yok</strong>
-            <p>İlk uygulamanızı ekleyerek bilgi sayfası, JSON linki ve API adresini oluşturun.</p>
+            <p>İlk uygulamanızı ekleyerek bilgi sayfasını ve tek JSON linkini oluşturun.</p>
             <a class="btn btn-primary btn-small" href="apps.php?view=add">Uygulama ekle</a>
           </div>
         <?php endif; ?>

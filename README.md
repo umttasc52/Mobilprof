@@ -10,7 +10,8 @@ MobilProf, uygulama ve oyun geliştirirken ihtiyaç duyulan bilgileri tek link v
 
 - Uygulama başına kalıcı `slug`, paket adı, sürüm, iletişim adresi, mağaza bağlantısı ve AdMob kimlikleri
 - Panelden yönetilen özel anahtar-değer bilgileri (`app_info`) ve bunları yayınlayan bilgi sayfası: `/app/{slug}`
-- Doğrudan JSON linki `/app/{slug}.json` ve API `/api/v1/apps/{slug}`; tek yanıtta AdMob kimlikleri, özel bilgiler ve politika metinleri
+- Tek link `/app/{slug}.json`: uygulama bilgileri, AdMob kimlikleri, özel bilgiler ve politika metinleri tek yanıtta
+- API yüzeyi yalnızca hata raporlama için: `POST /api/v1/apps/{slug}/errors`
 - Uygulamaya özel API anahtarları (oluşturma, yenileme, iptal; veritabanında yalnızca SHA-256 özeti)
 - Hata ve olay raporlama (`error`, `warning`, `fatal`, `info`) ve panelden görüntüleme
 - Uygulama başına gizlilik politikası ve kullanım koşulu web sayfaları + API uçları

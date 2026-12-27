@@ -43,14 +43,11 @@ function mobilprof_app_payload(PDO $pdo, array $row): array
 
     $iconPath = (string)($row['icon_path'] ?? '');
     $links = [
-        'info' => $base . '/app/' . rawurlencode($slug),
         'json' => $base . '/app/' . rawurlencode($slug) . '.json',
-        'api' => $base . '/api/v1/apps/' . rawurlencode($slug),
         'privacy' => $base . '/privacy/' . rawurlencode($slug),
         'terms' => $base . '/terms/' . rawurlencode($slug),
     ];
 
-    $policies = ['privacy' => false, 'terms' => false];
     $documents = [];
     foreach (['privacy', 'terms'] as $type) {
         $documents[$type] = [
@@ -69,7 +66,6 @@ function mobilprof_app_payload(PDO $pdo, array $row): array
         if (!array_key_exists($type, $documents)) {
             continue;
         }
-        $policies[$type] = true;
         $documents[$type] = [
             'available' => true,
             'body' => (string)$page['body'],
@@ -98,14 +94,8 @@ function mobilprof_app_payload(PDO $pdo, array $row): array
             'app_open_id' => $row['admob_app_open_id'],
         ],
         'info' => mobilprof_info($pdo, $slug),
-        'policies' => $policies,
         'documents' => $documents,
-        'privacy_url' => $links['privacy'],
-        'terms_url' => $links['terms'],
-        'info_url' => $links['info'],
-        'json_url' => $links['json'],
-        'api_url' => $links['api'],
     ];
 
-    return ['app' => $app, 'links' => $links];
+    return ['app' => $app, 'url' => $links['json']];
 }

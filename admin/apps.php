@@ -495,7 +495,7 @@ if (!$infoRows) {
             <div class="empty-state apps-empty">
               <span class="empty-mark" aria-hidden="true">＋</span>
               <h2>Henüz uygulama eklenmedi</h2>
-              <p>İlk uygulamanızı ekleyin; bilgi sayfası, JSON linki ve API adresi otomatik olarak oluşsun.</p>
+              <p>İlk uygulamanızı ekleyin; bilgi sayfası ve tek JSON linki otomatik olarak oluşsun.</p>
               <a class="btn btn-primary" href="apps.php?view=add">İlk uygulamayı ekle</a>
             </div>
           <?php else: ?>
@@ -683,11 +683,11 @@ if (!$infoRows) {
                 <details class="editor-section">
                   <summary>
                     <span class="section-summary"><span class="section-number">04</span><span><strong>Uygulama / oyun bilgileri</strong><small>Uygulama veya oyununuzun okuyacağı özel anahtar-değer bilgileri.</small></span></span>
-                    <span class="section-state">JSON + API</span>
+                    <span class="section-state">Tek link</span>
                     <span class="summary-chevron" aria-hidden="true">+</span>
                   </summary>
                   <div class="editor-section-body">
-                    <p class="info-section-note">Buraya eklediğin bilgiler <code>/app/<?= h((string)($edit['slug'] ?? 'slug')) ?></code> bilgi sayfasında, <code>/app/<?= h((string)($edit['slug'] ?? 'slug')) ?>.json</code> JSON linkinde ve <code>/api/v1/apps/<?= h((string)($edit['slug'] ?? 'slug')) ?></code> cevabındaki <code>info</code> alanında yayınlanır.</p>
+                    <p class="info-section-note">Buraya eklediğin bilgiler <code>/app/<?= h((string)($edit['slug'] ?? 'slug')) ?></code> bilgi sayfasında ve <code>/app/<?= h((string)($edit['slug'] ?? 'slug')) ?>.json</code> tek linkindeki <code>info</code> alanında yayınlanır.</p>
                     <div class="app-info-rows" id="appInfoRows">
                       <?php foreach ($infoRows as $infoRow): ?>
                         <div class="app-info-row">
@@ -714,7 +714,7 @@ if (!$infoRows) {
                 <div class="editor-submit-bar">
                   <div>
                     <strong><?= $edit ? 'Değişiklikleri kaydetmeye hazır' : 'Uygulamayı oluşturmaya hazır' ?></strong>
-                    <small>Kaydettiğinde bilgiler bilgi sayfası, JSON linki ve API cevabına işlenir.</small>
+                    <small>Kaydettiğinde bilgiler bilgi sayfasına ve tek JSON linkine işlenir.</small>
                   </div>
                   <div>
                     <a class="btn btn-ghost" href="apps.php">Vazgeç</a>
@@ -732,9 +732,8 @@ if (!$infoRows) {
                   <p>Uygulama veya oyununuzda doğrudan kullanabileceğiniz hazır adresler.</p>
                   <?php
                   $appLinks = [
+                      'Tek link · JSON' => $base . '/app/' . $edit['slug'] . '.json',
                       'Bilgi sayfası' => $base . '/app/' . $edit['slug'],
-                      'JSON linki' => $base . '/app/' . $edit['slug'] . '.json',
-                      'API adresi' => $base . '/api/v1/apps/' . $edit['slug'],
                       'Privacy Policy' => $base . '/privacy/' . $edit['slug'],
                       'Terms of Service' => $base . '/terms/' . $edit['slug'],
                   ];

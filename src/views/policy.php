@@ -57,7 +57,7 @@ require __DIR__ . '/layout/header.php';
 
     <div class="policy-foot-links">
       <a class="text-link" href="/app/<?= e(rawurlencode($pageSlug)) ?>"><span aria-hidden="true">←</span> <?= e($appName) ?> bilgi sayfası</a>
-      <a class="text-link" href="/docs#politika">Politika API'si <span aria-hidden="true">→</span></a>
+      <a class="text-link" href="/docs#sayfalar">Politika sayfaları <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </main>
