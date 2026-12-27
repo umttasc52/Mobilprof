@@ -41,16 +41,6 @@ function mobilprof_app_payload(PDO $pdo, array $row): array
     $slug = (string)$row['slug'];
     $base = MOBILPROF_BASE_URL;
 
-    $policies = ['privacy' => false, 'terms' => false];
-    $st = $pdo->prepare('SELECT page_type FROM pages WHERE slug=?');
-    $st->execute([$slug]);
-    foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $type) {
-        $type = (string)$type;
-        if (array_key_exists($type, $policies)) {
-            $policies[$type] = true;
-        }
-    }
-
     $iconPath = (string)($row['icon_path'] ?? '');
     $links = [
         'info' => $base . '/app/' . rawurlencode($slug),
@@ -59,6 +49,35 @@ function mobilprof_app_payload(PDO $pdo, array $row): array
         'privacy' => $base . '/privacy/' . rawurlencode($slug),
         'terms' => $base . '/terms/' . rawurlencode($slug),
     ];
+
+    $policies = ['privacy' => false, 'terms' => false];
+    $documents = [];
+    foreach (['privacy', 'terms'] as $type) {
+        $documents[$type] = [
+            'available' => false,
+            'body' => null,
+            'email' => null,
+            'updated_at' => null,
+            'url' => $links[$type],
+        ];
+    }
+
+    $st = $pdo->prepare('SELECT page_type, body, email, updated_at FROM pages WHERE slug=?');
+    $st->execute([$slug]);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $page) {
+        $type = (string)$page['page_type'];
+        if (!array_key_exists($type, $documents)) {
+            continue;
+        }
+        $policies[$type] = true;
+        $documents[$type] = [
+            'available' => true,
+            'body' => (string)$page['body'],
+            'email' => (string)$page['email'],
+            'updated_at' => $page['updated_at'],
+            'url' => $links[$type],
+        ];
+    }
 
     $app = [
         'app_name' => $row['app_name'],
@@ -80,6 +99,7 @@ function mobilprof_app_payload(PDO $pdo, array $row): array
         ],
         'info' => mobilprof_info($pdo, $slug),
         'policies' => $policies,
+        'documents' => $documents,
         'privacy_url' => $links['privacy'],
         'terms_url' => $links['terms'],
         'info_url' => $links['info'],

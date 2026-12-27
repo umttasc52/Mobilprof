@@ -69,6 +69,7 @@ require __DIR__ . '/layout/header.php';
           <li><code>admob</code> içinde uygulama ve reklam birimi kimlikleri</li>
           <li><code>info</code> içinde panelden eklediğiniz özel anahtar-değer bilgileri</li>
           <li><code>policies</code> içinde hangi politika metinlerinin yayınlandığı bilgisi</li>
+          <li><code>documents</code> içinde gizlilik politikası ve kullanım koşullarının tam metni, e-postası, güncelleme tarihi ve adresi</li>
           <li><code>privacy_url</code>, <code>terms_url</code>, <code>info_url</code>, <code>json_url</code>, <code>api_url</code></li>
         </ul>
         <p>Bu uç nokta API anahtarı istemez. Uygulama veya oyununuzun açılışta okuyabileceği tüm bilgiler burada döner.</p>
@@ -85,10 +86,12 @@ require __DIR__ . '/layout/header.php';
           <div class="endpoint"><span class="method">GET</span><code>/app/{slug}.json</code><span>Doğrudan JSON linki</span></div>
           <div class="endpoint"><span class="method">GET</span><code>/api/v1/apps/{slug}</code><span>JSON API</span></div>
         </div>
-        <p>Uygulama veya oyununuzun ihtiyaç duyduğu bilgileri tek bir linkle almak için <code>https://mobilprof.store/app/{slug}.json</code> adresini kullanabilirsiniz. Bu adres API ile aynı JSON yapısını döndürür ve API anahtarı gerektirmez.</p>
+        <p>Uygulamanızın ihtiyaç duyduğu her şeyi tek istekle almak için <code>https://mobilprof.store/app/{slug}.json</code> adresini kullanabilirsiniz. Bu adres <code>/api/v1/apps/{slug}</code> ile aynı JSON yapısını döndürür ve API anahtarı gerektirmez. Cevapta uygulama adı, paket adı, sürüm, AdMob kimlikleri, özel bilgiler ve politika metinleri birlikte gelir.</p>
         <pre class="code-block" data-label="cURL">curl https://mobilprof.store/app/ornek-uygulama.json</pre>
         <h3>Özel bilgiler</h3>
         <p>Yönetim panelinde uygulamayı düzenleyip <strong>Uygulama / oyun bilgileri</strong> bölümünden anahtar-değer bilgileri ekleyin. Örnekler: <code>min_version</code>, <code>maintenance</code>, <code>discord_url</code>, <code>website</code>, <code>announcement</code>.</p>
+        <h3>Politikalar tek yanıtta</h3>
+        <p><code>data.app.documents.privacy</code> ve <code>data.app.documents.terms</code> alanları ilgili metnin tamamını (<code>body</code>), iletişim e-postasını (<code>email</code>), son güncelleme tarihini (<code>updated_at</code>) ve web adresini (<code>url</code>) taşır. Politika yayınlanmadıysa <code>available: false</code> ve <code>body: null</code> döner. Yalnızca politika metnini almak isterseniz <code>/api/v1/apps/{slug}/privacy</code> ve <code>/terms</code> uçları da kullanılabilir.</p>
         <pre class="code-block" data-label="JSON">{
   "success": true,
   "data": {
@@ -97,12 +100,29 @@ require __DIR__ . '/layout/header.php';
       "slug": "ornek-uygulama",
       "version_name": "1.0.0",
       "version_code": 1,
+      "admob": { "app_id": "ca-app-pub-...", "banner_id": "ca-app-pub-.../..." },
       "info": {
         "discord_url": "https://discord.gg/example",
         "maintenance": "false",
         "min_version": "1.0.0"
       },
       "policies": { "privacy": true, "terms": true },
+      "documents": {
+        "privacy": {
+          "available": true,
+          "body": "Gizlilik politikası metninin tamamı...",
+          "email": "destek@example.com",
+          "updated_at": "2026-12-27 10:00:00",
+          "url": "https://mobilprof.store/privacy/ornek-uygulama"
+        },
+        "terms": {
+          "available": true,
+          "body": "Kullanım koşulları metninin tamamı...",
+          "email": "destek@example.com",
+          "updated_at": "2026-12-27 10:00:00",
+          "url": "https://mobilprof.store/terms/ornek-uygulama"
+        }
+      },
       "json_url": "https://mobilprof.store/app/ornek-uygulama.json",
       "api_url": "https://mobilprof.store/api/v1/apps/ornek-uygulama"
     },

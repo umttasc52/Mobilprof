@@ -119,7 +119,7 @@ curl https://mobilprof.store/api/v1/apps/ornek-uygulama/privacy</pre>
           <div class="feature-copy">
             <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5"/></svg></div>
             <h3>Tek link ve JSON</h3>
-            <p>Sürüm, iletişim, mağaza bağlantısı, AdMob kimlikleri ve kendi özel bilgilerinizi tek linkle veya API'den okuyun.</p>
+            <p>Sürüm, iletişim, mağaza bağlantısı, AdMob kimlikleri, politika metinleri ve kendi özel bilgilerinizi tek linkle veya API'den okuyun.</p>
             <a class="text-link" href="/docs#bilgi-linki">Bilgi linkini keşfet <span aria-hidden="true">→</span></a>
           </div>
           <div class="mini-json" aria-hidden="true">
