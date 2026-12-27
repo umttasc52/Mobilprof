@@ -1,6 +1,6 @@
 -- MobilProf veritabanı şeması (yalnızca şema, veri içermez).
--- Yeni kurulum: mariadb -u KULLANICI -p VERITABANI < admin/database/scheme.sql
--- Mevcut kurulumlar için admin/database/migrations/ altındaki dosyaları uygulayın.
+-- Yeni kurulum: mariadb -u KULLANICI -p VERITABANI < database/schema.sql
+-- Mevcut kurulumlar için database/migrations/ altındaki dosyaları uygulayın.
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 SET time_zone = "+00:00";

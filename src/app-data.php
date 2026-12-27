@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
 
-const MOBILPROF_BASE_URL = 'https://mobilprof.store';
+if (!defined('MOBILPROF_BASE_URL')) {
+    define('MOBILPROF_BASE_URL', 'https://mobilprof.store');
+}
 
 function mobilprof_is_missing_table(Throwable $error): bool
 {

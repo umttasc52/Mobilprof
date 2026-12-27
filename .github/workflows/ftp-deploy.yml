@@ -51,16 +51,16 @@ jobs:
           fi
       - name: Verify schema has no seed or production data
         run: |
-          if grep -Eiq '^[[:space:]]*INSERT[[:space:]]+INTO' admin/database/scheme.sql; then
-            echo "::error file=admin/database/scheme.sql::scheme.sql must be schema-only; INSERT statements found."
+          if grep -Eiq '^[[:space:]]*INSERT[[:space:]]+INTO' database/schema.sql; then
+            echo "::error file=database/schema.sql::schema.sql must be schema-only; INSERT statements found."
             exit 1
           fi
-          if grep -Eq '\$2[aby]\$[0-9]{2}\$' admin/database/scheme.sql; then
-            echo "::error file=admin/database/scheme.sql::Password hash found in schema."
+          if grep -Eq '\$2[aby]\$[0-9]{2}\$' database/schema.sql; then
+            echo "::error file=database/schema.sql::Password hash found in schema."
             exit 1
           fi
-          if grep -Eq 'ca-app-pub-[0-9]{16}' admin/database/scheme.sql; then
-            echo "::error file=admin/database/scheme.sql::AdMob ID found in schema."
+          if grep -Eq 'ca-app-pub-[0-9]{16}' database/schema.sql; then
+            echo "::error file=database/schema.sql::AdMob ID found in schema."
             exit 1
           fi
       - name: Install MariaDB client
@@ -71,7 +71,7 @@ jobs:
         env:
           MYSQL_PWD: ci-root-password
         run: |
-          mysql --protocol=TCP -h 127.0.0.1 -P 3306 -u root mobilprof_ci < admin/database/scheme.sql
+          mysql --protocol=TCP -h 127.0.0.1 -P 3306 -u root mobilprof_ci < database/schema.sql
           for table in admin_login_attempts admin_users api_rate_limits api_requests apps app_api_credentials app_info app_errors pages; do
             count=$(mysql --protocol=TCP -h 127.0.0.1 -P 3306 -u root -Nse "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='mobilprof_ci' AND table_name='$table'")
             test "$count" = "1" || { echo "::error::Missing table after schema import: $table"; exit 1; }
@@ -139,7 +139,7 @@ jobs:
             **/docs/**
             **/scripts/**
             **/tests/**
-            **/admin/database/**
+            **/database/**
             **/*.md
             **/*.sql
             **/.gitignore

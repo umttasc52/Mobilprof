@@ -20,31 +20,47 @@ MobilProf, uygulama ve oyun geliştirirken ihtiyaç duyulan bilgileri tek link v
 
 ## Proje yapısı
 
+Root altındaki `index.php`, `docs.php`, `app.php`, `policy.php`, `api.php` ve `health.php` yalnızca ince giriş noktalarıdır; uygulama mantığı `src/` altında, şema ve migration'lar `database/` altında tutulur.
+
 ```text
 .
 ├── .github/workflows/ftp-deploy.yml   # PHP/şema doğrulama ve FTP dağıtımı
 ├── admin/
 │   ├── assets/                        # Yönetim paneli CSS/JS
-│   ├── database/
-│   │   ├── scheme.sql                 # Yeni kurulumlar için veri içermeyen tam şema
-│   │   └── migrations/                # Mevcut kurulumlar için SQL güncellemeleri
+│   ├── partials/
+│   │   ├── sidebar.php                # Ortak kenar menüsü
+│   │   └── topbar.php                 # Ortak üst çubuk ve profil menüsü
+│   ├── bootstrap.php                  # Oturum, CSRF ve panel yardımcıları
 │   ├── apps.php                       # Uygulama listesi/düzenleme
 │   ├── error.php                      # Hata kayıtları
-│   ├── index.php                      # Giriş ve genel bakış
-│   └── menu.php                       # Ortak kenar menüsü
+│   └── index.php                      # Giriş ve genel bakış
 ├── applications/                      # Çalışma zamanında oluşan uygulama ikon/verileri
-├── assets/site.css                    # Public site ortak teması
+├── assets/
+│   ├── css/site.css                   # Public site ortak teması
+│   └── js/site.js                     # Mobil menü, sekmeler, kopyalama, kod blokları
 ├── config/database.example.php        # Veritabanı bağlantı örneği (gerçek config commit edilmez)
-├── lib/app-data.php                   # Uygulama bilgi yükleyici ve ortak JSON yapısı
-├── api.php                            # JSON API
-├── app.php                            # /app/{slug} bilgi sayfası ve /app/{slug}.json çıktısı
-├── docs.php                           # Public API dokümantasyonu
-├── health.php                         # Sağlık kontrolü
-├── index.php                          # Public açılış sayfası
-├── policy.php                         # Gizlilik / kullanım koşulu sayfaları
+├── database/
+│   ├── schema.sql                     # Yeni kurulumlar için veri içermeyen tam şema
+│   └── migrations/                    # Mevcut kurulumlar için SQL güncellemeleri
+├── src/
+│   ├── bootstrap.php                  # Public site yardımcıları ve config yükleyici
+│   ├── app-data.php                   # Uygulama bilgi yükleyici ve ortak JSON yapısı
+│   ├── controllers/
+│   │   ├── api.php                    # JSON API (/api/v1/...)
+│   │   ├── app.php                    # /app/{slug} bilgi sayfası + .json çıktısı
+│   │   ├── health.php                 # /health
+│   │   └── policy.php                 # /privacy/{slug} ve /terms/{slug}
+│   └── views/
+│       ├── layout/{header,footer}.php # Public site ortak başlık/alt bilgi
+│       ├── home.php                   # Açılış sayfası
+│       ├── docs.php                   # API dokümantasyonu
+│       ├── app.php                    # Uygulama bilgi sayfası
+│       ├── policy.php                 # Gizlilik / kullanım koşulu sayfası
+│       └── error.php                  # 404 / 503 hata sayfası
+├── index.php / docs.php / app.php / policy.php / api.php / health.php
 ├── robots.txt / sitemap.xml
 ├── app-ads.txt
-└── .htaccess                          # Yönlendirme ve güvenlik başlıkları
+└── .htaccess                          # Yönlendirme, erişim engelleri ve güvenlik başlıkları
 ```
 
 ## Gereksinimler
@@ -60,23 +76,23 @@ MobilProf, uygulama ve oyun geliştirirken ihtiyaç duyulan bilgileri tek link v
 2. Veritabanını oluşturun ve şemayı içe aktarın:
 
    ```bash
-   mysql -u KULLANICI -p VERITABANI_ADI < admin/database/scheme.sql
+   mysql -u KULLANICI -p VERITABANI_ADI < database/schema.sql
    ```
 
-3. `config/database.example.php` dosyasını kopyalayıp **web kök dizininin bir üst seviyesindeki** `config/database.php` olarak kaydedin ve bilgilerinizi girin (değerleri doğrudan dosyaya yazabilir veya `MOBILPROF_DB_*` ortam değişkenlerini tanımlayabilirsiniz). Kökteki `api.php`, `policy.php`, `health.php` dosyaları `dirname(__DIR__) . '/config/database.php'`, `admin/` altındaki dosyalar `dirname(__DIR__, 2) . '/config/database.php'` yolunu kullanır; ikisi de aynı üst seviye `config/database.php` dosyasına işaret eder.
+3. `config/database.example.php` dosyasını kopyalayıp **web kök dizininin bir üst seviyesindeki** `config/database.php` olarak kaydedin ve bilgilerinizi girin (değerleri doğrudan dosyaya yazabilir veya `MOBILPROF_DB_*` ortam değişkenlerini tanımlayabilirsiniz). `src/bootstrap.php` içindeki `mobilprof_config_path()` ve `admin/bootstrap.php` aynı üst seviye `config/database.php` dosyasını kullanır.
 
    ```bash
    mkdir -p ../config
    cp config/database.example.php ../config/database.php
    ```
 
-4. `applications/` dizininin PHP süreci tarafından yazılabilir olduğundan emin olun. `admin/data/` dizini varsa erişimi kapalı kalmalıdır.
+4. `applications/` dizininin PHP süreci tarafından yazılabilir olduğundan emin olun. `src/`, `database/` ve `admin/data/` dizinlerine web'den erişim kapalı kalmalıdır.
 5. `https://mobilprof.store/admin/` adresini açın ve ilk yönetici hesabını oluşturun. Kurulum tamamlandıktan sonra güçlü bir parola kullanın ve hesabı paylaşmayın.
 6. Uygulamayı panelden ekleyip API anahtarını oluşturun. Ayrıntılar: `/docs` ve `API_GUIDE.md`.
 
 ## Mevcut veritabanı güncellemeleri
 
-Yeni kurulumlar `admin/database/scheme.sql` kullanır; migration çalıştırması gerekmez. Eski bir kurulumu güncellerken `admin/database/migrations/` altındaki dosyaları daha önce uygulanmamışsa uygulayın:
+Yeni kurulumlar `database/schema.sql` kullanır; migration çalıştırması gerekmez. Eski bir kurulumu güncellerken `database/migrations/` altındaki dosyaları daha önce uygulanmamışsa uygulayın:
 
 - `20261223_app_api_credentials.sql`
 - `20261223_remove_google_play_billing.sql`
@@ -95,8 +111,8 @@ find . -path ./.git -prune -o -type f -name '*.php' -print0 | xargs -0 -n1 php -
 GitHub Actions her push ve pull request'te şunları doğrular:
 
 - Tüm PHP dosyalarının sözdizimi
-- `admin/database/scheme.sql` içinde `INSERT`/parola özeti/gerçek AdMob kimliği bulunmaması
-- `scheme.sql` dosyasının geçici bir MariaDB veritabanına hatasız içe aktarılması ve beklenen tabloların oluşması
+- `database/schema.sql` içinde `INSERT`/parola özeti/gerçek AdMob kimliği bulunmaması
+- `database/schema.sql` dosyasının geçici bir MariaDB veritabanına hatasız içe aktarılması ve beklenen tabloların oluşması
 
 ## GitHub Actions ile dağıtım
 
@@ -106,11 +122,11 @@ GitHub Actions her push ve pull request'te şunları doğrular:
 - `FTP_USERNAME`
 - `FTP_PASSWORD`
 
-Doğrulama başarısız olursa dağıtım çalışmaz. Geliştirme dosyaları (`.github/`, `config/`, `admin/database/`, `*.md`, `*.sql`, test scriptleri vb.) sunucuya yüklenmez. Dağıtım sonrası `/`, `/docs` ve `/health` adresleri kontrol edilir.
+Doğrulama başarısız olursa dağıtım çalışmaz. Geliştirme dosyaları (`.github/`, `config/`, `database/`, `*.md`, `*.sql`, test scriptleri vb.) sunucuya yüklenmez. Dağıtım sonrası `/`, `/docs` ve `/health` adresleri kontrol edilir.
 
 ## Güvenlik notları
 
-- `config/database.php`, veritabanı dökümleri ve üretim verileri asla depoya eklenmemelidir. `scheme.sql` yalnızca şema içerir.
+- `config/database.php`, veritabanı dökümleri ve üretim verileri asla depoya eklenmemelidir. `database/schema.sql` yalnızca şema içerir.
 - API anahtarı Android APK içine gömülürse çıkarılabilir; bu anahtar uygulama düzeyinde erişim kontrolüdür, kullanıcı kimliğini kanıtlamaz.
 - `/app/{slug}.json` herkese açıktır; özel bilgi alanlarına parola, token veya gizli bilgi yazılmamalıdır.
 - Hata raporlarında parola, token, ödeme bilgisi veya kişisel veri tutulmamalıdır.

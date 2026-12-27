@@ -1,16 +1,20 @@
 (() => {
   const sidebar = document.getElementById('sidebar');
   const toggle = document.getElementById('menuToggle');
-  if (sidebar && toggle) {
-    const closeSidebar = () => {
-      sidebar.classList.remove('open');
-      toggle.setAttribute('aria-expanded', 'false');
-    };
+  const backdrop = document.getElementById('sidebarBackdrop');
 
+  const setSidebarOpen = open => {
+    if (!sidebar || !toggle) return;
+    sidebar.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Menüyü kapat' : 'Menüyü aç');
+    if (backdrop) backdrop.classList.toggle('is-visible', open);
+  };
+
+  if (sidebar && toggle) {
     toggle.addEventListener('click', event => {
       event.stopPropagation();
-      const isOpen = sidebar.classList.toggle('open');
-      toggle.setAttribute('aria-expanded', String(isOpen));
+      setSidebarOpen(!sidebar.classList.contains('open'));
     });
 
     // Capture outside taps before page-level handlers can stop propagation.
@@ -23,16 +27,22 @@
 
       if (insideToggle) return;
       if (insideSidebar) {
-        if (target && target.closest('a')) closeSidebar();
+        if (target && target.closest('a')) setSidebarOpen(false);
         return;
       }
-      closeSidebar();
+      setSidebarOpen(false);
     };
 
     document.addEventListener('pointerdown', handleOutsideTap, true);
     document.addEventListener('click', handleOutsideTap, true);
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') closeSidebar();
+      if (event.key === 'Escape') setSidebarOpen(false);
+    });
+    if (backdrop) {
+      backdrop.addEventListener('click', () => setSidebarOpen(false));
+    }
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 760) setSidebarOpen(false);
     });
   }
 
@@ -44,7 +54,8 @@
     menuToggle.setAttribute('aria-expanded', 'false');
   };
   if (menuToggle && dropdown) {
-    menuToggle.addEventListener('click', () => {
+    menuToggle.addEventListener('click', event => {
+      event.stopPropagation();
       const open = dropdown.hidden;
       dropdown.hidden = !open;
       menuToggle.setAttribute('aria-expanded', String(open));
@@ -74,13 +85,6 @@
       stylesheet.href = url.toString();
     });
   }
-
-  document.querySelectorAll('[data-nav]').forEach(link => {
-    link.addEventListener('click', () => {
-      document.querySelectorAll('[data-nav]').forEach(item => item.classList.remove('active'));
-      link.classList.add('active');
-    });
-  });
 
   // Filter applications by name, package or slug.
   const appSearch = document.getElementById('appSearch');
@@ -126,12 +130,17 @@
     });
   }
 
-  // Copy individual application endpoints from the editor sidebar.
+  // Copy links, keys and API identifiers.
   document.querySelectorAll('[data-copy]').forEach(button => {
+    const label = button.querySelector('[data-copy-label]') || button;
+    const idleLabel = label.textContent || 'Kopyala';
+    let resetTimer = 0;
+
     button.addEventListener('click', async () => {
       const value = button.getAttribute('data-copy') || '';
       if (!value) return;
-      const original = button.textContent;
+      window.clearTimeout(resetTimer);
+      button.classList.remove('is-copied');
       try {
         if (navigator.clipboard && window.isSecureContext) {
           await navigator.clipboard.writeText(value);
@@ -140,6 +149,7 @@
           field.value = value;
           field.setAttribute('readonly', '');
           field.style.position = 'fixed';
+          field.style.top = '-1000px';
           field.style.opacity = '0';
           document.body.appendChild(field);
           field.select();
@@ -147,16 +157,15 @@
           field.remove();
           if (!copied) throw new Error('Kopyalama başarısız');
         }
-        button.textContent = 'Kopyalandı';
+        label.textContent = 'Kopyalandı';
         button.classList.add('is-copied');
       } catch (error) {
-        button.textContent = 'Kopyalanamadı';
+        label.textContent = 'Kopyalanamadı';
       }
-      window.setTimeout(() => {
-        button.textContent = original;
+      resetTimer = window.setTimeout(() => {
+        label.textContent = idleLabel;
         button.classList.remove('is-copied');
       }, 1800);
     });
   });
-
 })();
