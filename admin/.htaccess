@@ -1,7 +1,7 @@
 Options -Indexes
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteRule ^(bootstrap\.php|partials(/|$)|database(/|$)) - [F,L]
+  RewriteRule ^(bootstrap\.php|partials(/|$)) - [F,L]
 </IfModule>
 <FilesMatch "^(error_log|.*\.log)$">
   Require all denied
