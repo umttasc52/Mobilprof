@@ -1,5 +1,9 @@
 # MobilProf Android API Rehberi
 
+Public dokümantasyon: `https://mobilprof.store/docs`
+
+Sağlık kontrolü: `https://mobilprof.store/health`
+
 API ana adresi: `https://mobilprof.store/api/v1`
 
 Her uygulamanın kalıcı bir slug değeri ve Android paket adı vardır. Yönetim panelinde uygulamayı oluşturup Android projesindeki `applicationId` ile aynı paket adını kaydedin.
@@ -34,7 +38,7 @@ Desteklenen seviyeler: `error`, `warning`, `fatal`, `info`. Parola, erişim toke
 
 ## API anahtarı
 
-Yönetim panelinde **Uygulamalar → Düzenle → API anahtarı** bölümünden anahtar oluşturun. Sistem 32 baytlık kriptografik rastgele anahtar üretir. Ham anahtar yalnızca oluşturma/yenileme işleminden sonra bir kez gösterilir; güvenli biçimde uygulamanıza kopyalayın. Veritabanında yalnızca SHA-256 özeti ve ilk 12 karakteri saklanır. Yenileme mevcut anahtarı iptal eder. İptal edilen anahtar tekrar kullanılamaz. Aktif anahtar yoksa eski kurulumlarla geriye dönük uyumluluk için API anahtar doğrulaması uygulanmaz; ilk anahtar oluşturulduğunda hata raporlama endpoint'i anahtar ister.
+Yönetim panelinde **Uygulamalar → Düzenle → API anahtarı** bölümünden anahtar oluşturun. Sistem 32 baytlık kriptografik rastgele anahtar üretir. Ham anahtar yalnızca oluşturma/yenileme işleminden sonra bir kez gösterilir; güvenli biçimde uygulamanıza kopyalayın. Veritabanında yalnızca SHA-256 özeti ve ilk 12 karakteri saklanır. Yenileme mevcut anahtarı iptal eder. İptal edilen anahtar tekrar kullanılamaz. Hata raporlama endpoint'i, uygulama için anahtar oluşturulduğunda anahtarı zorunlu tutar. Cüzdan endpoint'i ise anahtar oluşturulmamışsa da istekleri reddeder; kullanmadan önce panelden anahtar oluşturun. Anahtar Android istemcisine gömülürse çıkarılabileceğini unutmayın; bu anahtar uygulama düzeyinde erişim kontrolüdür ve cüzdan sahibinin kimliğini kanıtlamaz.
 
 ## Gizlilik ve kullanım koşulları
 
@@ -48,7 +52,7 @@ Web sayfaları: `/privacy/{slug}` ve `/terms/{slug}`. JSON cevabındaki `data.bo
 | HTTP | Anlamı |
 |---|---|
 | 400 | Geçersiz JSON veya eksik alan |
-| 401 | API anahtarı eksik veya geçersiz |
+| 401 | API anahtarı eksik, geçersiz veya cüzdan endpoint'i için henüz oluşturulmamış |
 | 403 | Paket adı uyuşmazlığı |
 | 404 | Uygulama veya politika bulunamadı |
 | 405 | Yanlış HTTP metodu |
@@ -71,4 +75,4 @@ Gövde:
 }
 ```
 
-Başarılı cevap `data.account_id` ve kayıtlı `data.address` alanlarını döndürür. Aynı uygulamada aynı BTC adresi tekrar gönderildiğinde yeni hesap açılmaz; mevcut hesaba giriş yapılır. Hesaplar `app_slug` ile ayrılır, bu nedenle farklı uygulamalarda aynı adres ayrı hesap oluşturur.
+Başarılı cevap `data.account_id` ve kayıtlı `data.address` alanlarını döndürür. Aynı uygulamada aynı adres tekrar gönderildiğinde kayıt yeniden kullanılır. Bu endpoint şu anda Bitcoin imzası doğrulamaz; adresi bilmek sahipliği kanıtlamaz ve dönen hesap kimliği güvenli kullanıcı girişi olarak kullanılmamalıdır. Gerçek cüzdan girişi için BIP-322 veya desteklenen cüzdanların imza biçimini doğrulayan bir challenge akışı eklenmelidir. Hesaplar `app_slug` ile ayrılır.

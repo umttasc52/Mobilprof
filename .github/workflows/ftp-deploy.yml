@@ -1,4 +1,4 @@
-name: PHP Validation and FTP Deploy
+name: Validate and Deploy
 
 on:
   push:
@@ -17,8 +17,22 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate PHP syntax
+    name: Validate PHP and database schema
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root-password
+          MARIADB_DATABASE: mobilprof_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,14 +40,50 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
+          extensions: pdo_mysql, mbstring, fileinfo
       - name: Validate PHP syntax
-        run: find . -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find . -path ./.git -prune -o -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Ensure local configuration is not tracked
+        run: |
+          if git ls-files --error-unmatch config/database.php >/dev/null 2>&1; then
+            echo "::error::config/database.php must never be committed to the repository."
+            exit 1
+          fi
+      - name: Verify schema has no seed or production data
+        run: |
+          if grep -Eiq '^[[:space:]]*INSERT[[:space:]]+INTO' admin/database/scheme.sql; then
+            echo "::error file=admin/database/scheme.sql::scheme.sql must be schema-only; INSERT statements found."
+            exit 1
+          fi
+          if grep -Eq '\$2[aby]\$[0-9]{2}\$' admin/database/scheme.sql; then
+            echo "::error file=admin/database/scheme.sql::Password hash found in schema."
+            exit 1
+          fi
+          if grep -Eq 'ca-app-pub-[0-9]{16}' admin/database/scheme.sql; then
+            echo "::error file=admin/database/scheme.sql::AdMob ID found in schema."
+            exit 1
+          fi
+      - name: Install MariaDB client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends default-mysql-client
+      - name: Validate database schema import
+        env:
+          MYSQL_PWD: ci-root-password
+        run: |
+          mysql --protocol=TCP -h 127.0.0.1 -P 3306 -u root mobilprof_ci < admin/database/scheme.sql
+          for table in admin_login_attempts admin_users api_rate_limits api_requests apps app_api_credentials app_wallet_accounts app_errors pages; do
+            count=$(mysql --protocol=TCP -h 127.0.0.1 -P 3306 -u root -Nse "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='mobilprof_ci' AND table_name='$table'")
+            test "$count" = "1" || { echo "::error::Missing table after schema import: $table"; exit 1; }
+          done
+          echo "Schema import and table checks passed."
 
   deploy:
     name: Deploy to hosting via FTP
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: validate
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -78,10 +128,25 @@ jobs:
           protocol: ftps
           port: 21
           server-dir: ./
+          log-level: standard
           exclude: |
             **/.git*
             **/.git*/**
+            **/.github/**
             **/node_modules/**
             **/.env*
             **/config/**
             **/docs/**
+            **/scripts/**
+            **/tests/**
+            **/admin/database/**
+            **/*.md
+            **/*.sql
+            **/.gitignore
+      - name: Verify deployed site
+        run: |
+          for url in https://mobilprof.store/ https://mobilprof.store/docs https://mobilprof.store/health; do
+            echo "Checking $url"
+            curl -fsS --retry 5 --retry-delay 5 --retry-all-errors --max-time 20 -o /dev/null "$url" \
+              || { echo "::error::Smoke check failed: $url"; exit 1; }
+          done

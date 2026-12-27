@@ -104,19 +104,8 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
    }
    $newDir=dirname(__DIR__).'/applications/'.$slug;if(!is_dir($newDir)&&!mkdir($newDir,0755,true)&&!is_dir($newDir))throw new RuntimeException('Uygulama klasörü oluşturulamadı.');
    if($iconPath===null&&$oldIcon!==''&&strpos($oldIcon,'/applications/')!==0){$oldFile=dirname(__DIR__).$oldIcon;$oldExt=strtolower(pathinfo($oldFile,PATHINFO_EXTENSION));if(is_file($oldFile)&&in_array($oldExt,['png','jpg','webp'],true)){if(!copy($oldFile,$newDir.'/icon.'.$oldExt))throw new RuntimeException('Mevcut ikon yeni klasöre kopyalanamadı.');$iconPath='/applications/'.$slug.'/icon.'.$oldExt;}}
-   if($iconPath===null&&$oldIcon!==''&&strpos($oldIcon,'/applications/')===0&&$oldSlug!==$slug){$oldFile=dirname(__DIR__).$oldIcon;$oldExt=strtolower(pathinfo($oldFile,PATHINFO_EXTENSION));if(is_file($oldFile)&&in_array($oldExt,['png','jpg','webp'],true)){if(!copy($oldFile,$newDir.'/icon.'.$oldExt))throw new RuntimeException('Mevcut ikon yeni klasöre kopyalanamadı.');$iconPath='/applications/'.$slug.'/icon.'.$oldExt;}}
    $pdo->beginTransaction();
    if($id>0){
-    if($oldSlug!==$slug){
-     $st=$pdo->prepare('UPDATE pages SET slug=? WHERE slug=?');$st->execute([$slug,$oldSlug]);
-     // Keep the app's monitoring history attached to its renamed slug.
-     $st=$pdo->prepare('UPDATE app_errors SET app_slug=? WHERE app_slug=?');$st->execute([$slug,$oldSlug]);
-     // Merge any legacy rate-limit rows without violating the composite primary key.
-     $st=$pdo->prepare('INSERT INTO api_error_rate_limits(app_slug,ip_hash,window_started_at,request_count) SELECT ?,ip_hash,window_started_at,request_count FROM api_error_rate_limits WHERE app_slug=? ON DUPLICATE KEY UPDATE window_started_at=GREATEST(window_started_at,VALUES(window_started_at)),request_count=GREATEST(request_count,VALUES(request_count))');
-     $st->execute([$slug,$oldSlug]);
-     $st=$pdo->prepare('DELETE FROM api_error_rate_limits WHERE app_slug=?');$st->execute([$oldSlug]);
-     $st=$pdo->prepare('UPDATE api_rate_limits SET app_slug=? WHERE app_slug=?');$st->execute([$slug,$oldSlug]);
-    }
     $st=$pdo->prepare('UPDATE apps SET app_name=?,slug=?,package_name=?,version_name=?,version_code=?,email=?,play_store_url=?,admob_app_id=?,admob_banner_id=?,admob_interstitial_id=?,admob_rewarded_id=?,admob_native_id=?,admob_app_open_id=?'.($iconPath!==null?',icon_path=?':'').' WHERE id=?');
     $params=[$name,$slug,$package,$version,$versionCode,$email,$playStoreUrl?:null,$admobAppId?:null,$admobBannerId?:null,$admobInterstitialId?:null,$admobRewardedId?:null,$admobNativeId?:null,$admobAppOpenId?:null];
     if($iconPath!==null)$params[]=$iconPath;
@@ -153,7 +142,8 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     $pdo->beginTransaction();
     $st=$pdo->prepare('DELETE FROM pages WHERE slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM app_errors WHERE app_slug=?');$st->execute([$slug]);
-    $st=$pdo->prepare('DELETE FROM api_error_rate_limits WHERE app_slug=?');$st->execute([$slug]);
+    $st=$pdo->prepare('DELETE FROM app_api_credentials WHERE app_slug=?');$st->execute([$slug]);
+    $st=$pdo->prepare('DELETE FROM app_wallet_accounts WHERE app_slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM api_rate_limits WHERE app_slug=?');$st->execute([$slug]);
     $st=$pdo->prepare('DELETE FROM apps WHERE id=?');$st->execute([$id]);
     $pdo->commit();
@@ -208,10 +198,10 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
   <?php if(!$apps):?>
     <div class="apps-empty"><div class="apps-empty-icon">＋</div><h2>Henüz uygulama eklenmedi</h2><a class="apps-add-btn" href="apps.php?view=add">İlk uygulamayı ekle</a></div>
   <?php else:?>
-    <div class="apps-list-heading"><div><h2>Uygulama listen</h2><p><?=count($apps)?> uygulama kayıtlı</p></div></div>
-    <div class="apps-card-list">
+    <div class="apps-list-heading"><div><h2>Uygulama listesi</h2><p><span id="appListCount"><?=count($apps)?></span> uygulama</p></div><input type="search" id="appSearch" class="apps-search" placeholder="Ad veya paket ara..." aria-label="Uygulama ara" autocomplete="off"></div>
+    <div class="apps-card-list" id="appsCardList">
     <?php foreach($apps as $a):?>
-      <article class="app-card">
+      <article class="app-card" data-search="<?=h(mb_strtolower($a['app_name'].' '.$a['package_name'].' '.$a['slug'],'UTF-8'))?>">
         <div class="app-card-top">
           <?php if($a['icon_path']):?><img class="app-card-icon" src="<?=h($a['icon_path'])?>" alt=""><?php else:?><div class="app-card-icon app-card-fallback"><?=h(strtoupper(substr($a['app_name'],0,1)))?></div><?php endif;?>
           <div class="app-card-title"><h3><?=h($a['app_name'])?></h3><span><?=h($a['slug'])?></span></div>
@@ -223,6 +213,7 @@ $view=(string)($_GET['view']??($edit?'add':'list'));$showEditor=($view==='add'||
       </article>
     <?php endforeach;?>
     </div>
+    <div class="apps-empty" id="appsNoResults" hidden><div class="apps-empty-icon">?</div><h2>Sonuç bulunamadı</h2><p>Arama terimine uyan uygulama yok.</p></div>
   <?php endif;?>
 </section>
 <?php endif;?>

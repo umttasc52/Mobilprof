@@ -1,5 +1,6 @@
 # Local secrets and environment configuration
-/config/
+/config/*
+!/config/database.example.php
 .env
 .env.*
 /admin/data/config.json

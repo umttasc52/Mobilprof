@@ -82,6 +82,26 @@
     });
   });
 
+  // Filter applications by name, package or slug.
+  const appSearch = document.getElementById('appSearch');
+  if (appSearch) {
+    const cards = Array.from(document.querySelectorAll('#appsCardList .app-card'));
+    const noResults = document.getElementById('appsNoResults');
+    const countLabel = document.getElementById('appListCount');
+    appSearch.addEventListener('input', () => {
+      const query = appSearch.value.trim().toLocaleLowerCase('tr-TR');
+      let visible = 0;
+      cards.forEach(card => {
+        const haystack = (card.getAttribute('data-search') || '').toLocaleLowerCase('tr-TR');
+        const show = !query || haystack.includes(query);
+        card.hidden = !show;
+        if (show) visible++;
+      });
+      if (noResults) noResults.hidden = visible !== 0;
+      if (countLabel) countLabel.textContent = String(visible);
+    });
+  }
+
   // Copy individual application endpoints from the editor sidebar.
   document.querySelectorAll('[data-copy]').forEach(button => {
     button.addEventListener('click', async () => {

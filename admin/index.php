@@ -21,14 +21,16 @@ function verify_csrf(): void {
 function logged_in(): bool { return isset($_SESSION['admin_id']); }
 
 $error = ''; $message = ''; $fatal = null; $adminCount = 0;
-$appCount = 0; $errorCount = 0;
+$appCount = 0; $errorCount = 0; $apiKeyCount = 0; $recentApps = [];
 try {
     $pdo = db();
     $adminCount = (int)$pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
 
     if (logged_in()) {
         $appCount = (int)$pdo->query('SELECT COUNT(*) FROM apps')->fetchColumn();
-        $errorCount = (int)$pdo->query("SELECT COUNT(*) FROM app_errors WHERE level IN ('error','fatal')")->fetchColumn();
+        $errorCount = (int)$pdo->query("SELECT COUNT(*) FROM app_errors WHERE level IN ('error','fatal') AND is_read=0")->fetchColumn();
+        $apiKeyCount = (int)$pdo->query('SELECT COUNT(DISTINCT app_slug) FROM app_api_credentials WHERE is_active=1 AND revoked_at IS NULL')->fetchColumn();
+        $recentApps = $pdo->query('SELECT id,app_name,slug,package_name,version_name,updated_at FROM apps ORDER BY updated_at DESC LIMIT 5')->fetchAll(PDO::FETCH_ASSOC);
     }
 
 
@@ -138,11 +140,35 @@ try {
 <div class="page-heading"><div><h1>Genel Bakış</h1><p>MobilProf sistem özeti</p></div></div>
 <div class="stats">
   <a class="stat" href="apps.php?view=list"><div class="stat-top"><span>Kayıtlı uygulama</span></div><div class="stat-value"><?=number_format($appCount)?></div><div class="stat-note">Uygulama yönetimi</div></a>
-  <a class="stat" href="apps.php?view=list"><div class="stat-top"><span>Hata kayıtları</span></div><div class="stat-value"><?=number_format($errorCount)?></div><div class="stat-note">Uygulama listesinden kayıtları aç</div></a>
+  <a class="stat" href="apps.php?view=list"><div class="stat-top"><span>Okunmamış hata</span></div><div class="stat-value"><?=number_format($errorCount)?></div><div class="stat-note">Hata ve kritik kayıtlar</div></a>
+  <a class="stat" href="apps.php?view=list"><div class="stat-top"><span>Aktif API anahtarı</span></div><div class="stat-value"><?=number_format($apiKeyCount)?></div><div class="stat-note">Anahtar tanımlı uygulama</div></a>
 </div>
 <?php if ($error): ?><div class="notice err"><?=h($error)?></div><?php elseif ($message): ?><div class="notice"><?=h($message)?></div><?php endif; ?>
 
-<footer class="footer"><span>© <?=date('Y')?> MobilProf Yönetim Paneli</span></footer>
+<section class="panel">
+  <div class="panel-head"><div><h2>Son güncellenen uygulamalar</h2><p>En son değiştirilen 5 uygulama</p></div><a class="btn alt" href="apps.php?view=list">Tümünü gör</a></div>
+  <?php if ($recentApps): ?>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Uygulama</th><th>Paket adı</th><th>Sürüm</th><th>Güncelleme</th><th></th></tr></thead>
+      <tbody>
+      <?php foreach ($recentApps as $a): ?>
+        <tr>
+          <td><strong><?=h((string)$a['app_name'])?></strong></td>
+          <td><?=h((string)$a['package_name'])?></td>
+          <td><?=h((string)$a['version_name'])?></td>
+          <td><?=h((string)$a['updated_at'])?></td>
+          <td class="table-actions"><a href="apps.php?edit=<?=(int)$a['id']?>">Düzenle</a><a href="error.php?app=<?=rawurlencode((string)$a['slug'])?>">Hatalar</a></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <?php else: ?>
+  <div class="empty"><strong>Henüz uygulama yok</strong><div>Uygulama ekleyerek başlayın.</div></div>
+  <?php endif; ?>
+</section>
+<footer class="footer"><span>© <?=date('Y')?> MobilProf Yönetim Paneli</span><a href="../docs.php" target="_blank" rel="noopener">API Dokümantasyonu ↗</a></footer>
 </div></main></div>
 <script src="assets/admin.js" defer></script>
 <?php endif; ?>

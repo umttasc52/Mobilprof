@@ -21,10 +21,13 @@ function respond(int $status, array $data): never {
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
-function enforceAppApiKey(PDO $pdo, string $slug): void {
+function enforceAppApiKey(PDO $pdo, string $slug, bool $required = false): void {
     $configured = $pdo->prepare('SELECT COUNT(*) FROM app_api_credentials WHERE app_slug=? AND is_active=1 AND revoked_at IS NULL');
     $configured->execute([$slug]);
-    if ((int)$configured->fetchColumn() === 0) { return; } // Preserve existing installations until keys are provisioned.
+    if ((int)$configured->fetchColumn() === 0) {
+        if ($required) { respond(401,['success'=>false,'error'=>'api_key_not_configured']); }
+        return;
+    }
     $provided = trim((string)($_SERVER['HTTP_X_MOBILPROF_KEY'] ?? ''));
     if ($provided === '' || strlen($provided) > 256) { respond(401,['success'=>false,'error'=>'api_key_required']); }
     $hash = hash('sha256', $provided);
@@ -66,7 +69,7 @@ try {
         if ($raw === false || strlen($raw) > 4000) { respond(413,['success'=>false,'error'=>'payload_too_large']); }
         $input = json_decode($raw,true);
         if (!is_array($input) || json_last_error() !== JSON_ERROR_NONE) { respond(400,['success'=>false,'error'=>'invalid_json']); }
-        enforceAppApiKey($pdo,$slug);
+        enforceAppApiKey($pdo,$slug,true);
         if (!hash_equals((string)$row['package_name'],trim((string)($input['package_name'] ?? '')))) { respond(403,['success'=>false,'error'=>'package_mismatch']); }
         enforceApiRateLimit($pdo,$slug,'wallets',30);
         $address = trim((string)($input['address'] ?? ''));

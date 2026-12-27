@@ -9,7 +9,7 @@ $csrf=$_SESSION['csrf'];
 $pdo=db();$slug=trim((string)($_GET['app']??''));
 $st=$pdo->prepare('SELECT id,app_name,slug,package_name FROM apps WHERE slug=? LIMIT 1');$st->execute([$slug]);$app=$st->fetch(PDO::FETCH_ASSOC);
 if(!$app){http_response_code(404);exit('Uygulama bulunamadı.');}
-// Error tables are provisioned by admin/database/schema.sql and migrations.
+// Error tables are provisioned by admin/database/scheme.sql and migrations.
 if($_SERVER['REQUEST_METHOD']==='POST'){
  if(!hash_equals($csrf,$_POST['csrf']??'')){http_response_code(419);exit('Oturum doğrulaması başarısız.');}
  if(($_POST['action']??'')==='logout'){

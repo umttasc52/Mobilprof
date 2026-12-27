@@ -1,107 +1,157 @@
-<!DOCTYPE html>
-<html lang="en">
+<?php
+declare(strict_types=1);
+$assetVersion = (int)@filemtime(__DIR__ . '/assets/site.css');
+?><!doctype html>
+<html lang="tr">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b0b10">
-  <meta name="description" content="MobilProf — Coming soon.">
-  <title>MobilProf — Coming Soon</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --background: #0b0b10;
-      --foreground: #f7f5ff;
-      --muted: #aaa4bb;
-      --accent: #8b6cff;
-    }
-
-    * { box-sizing: border-box; }
-
-    html, body {
-      width: 100%;
-      min-height: 100%;
-      margin: 0;
-    }
-
-    body {
-      min-height: 100vh;
-      min-height: 100svh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding:
-        max(24px, env(safe-area-inset-top))
-        max(20px, env(safe-area-inset-right))
-        max(24px, env(safe-area-inset-bottom))
-        max(20px, env(safe-area-inset-left));
-      overflow-x: hidden;
-      background:
-        radial-gradient(ellipse at 50% 45%, rgba(117, 75, 255, .18) 0%, transparent 52%),
-        var(--background);
-      color: var(--foreground);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-    }
-
-    main {
-      width: min(100%, 1100px);
-      text-align: center;
-      padding: 24px 12px;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: clamp(2.8rem, 10vw, 8rem);
-      line-height: 1.04;
-      letter-spacing: -.075em;
-      font-weight: 800;
-      overflow-wrap: anywhere;
-    }
-
-    p {
-      margin: clamp(16px, 3vw, 26px) 0 0;
-      color: var(--muted);
-      font-size: clamp(.78rem, 1.8vw, 1.15rem);
-      font-weight: 650;
-      letter-spacing: clamp(.2em, 1vw, .38em);
-      line-height: 1.6;
-      text-transform: uppercase;
-    }
-
-    .accent {
-      width: clamp(42px, 6vw, 60px);
-      height: 3px;
-      margin: clamp(22px, 4vw, 32px) auto 0;
-      border-radius: 999px;
-      background: var(--accent);
-      box-shadow: 0 0 24px rgba(139, 108, 255, .72);
-    }
-
-    @media (max-width: 480px) {
-      main { padding-inline: 4px; }
-      h1 { font-size: clamp(2.65rem, 12vw, 3.8rem); }
-      p { letter-spacing: .2em; }
-    }
-
-    @media (min-width: 900px) {
-      main { padding: 56px 32px; }
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      main { animation: appear .7s ease-out both; }
-      @keyframes appear {
-        from { opacity: 0; transform: translateY(10px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-    }
-  </style>
+  <meta name="theme-color" content="#080c16">
+  <meta name="description" content="MobilProf, mobil uygulamalar için uygulama yapılandırması, hata raporlama, AdMob yönetimi ve gizlilik politikalarını tek API'de toplayan geliştirici platformudur.">
+  <meta property="og:title" content="MobilProf — Mobil Uygulamalar İçin Geliştirici Platformu">
+  <meta property="og:description" content="Uygulama yapılandırması, hata raporlama, AdMob yönetimi ve politikalar tek API'de.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mobilprof.store/">
+  <link rel="canonical" href="https://mobilprof.store/">
+  <link rel="stylesheet" href="/assets/site.css?v=<?= $assetVersion ?>">
+  <title>MobilProf — Mobil Uygulamalar İçin Geliştirici Platformu</title>
 </head>
 <body>
-  <main>
-    <h1>MobilProf</h1>
-    <p>Coming Soon</p>
-    <div class="accent" aria-hidden="true"></div>
-  </main>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/" aria-label="MobilProf ana sayfa">
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <span style="color:var(--text)">Mobil<span>Prof</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Ana menü">
+      <a class="hide-sm" href="#features">Özellikler</a>
+      <a class="hide-sm" href="#quickstart">Hızlı Başlangıç</a>
+      <a href="/docs">Dokümantasyon</a>
+      <a class="nav-cta" href="/admin/">Yönetim Paneli</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="badge"><span class="badge-dot" aria-hidden="true"></span>API v1 · Yayında</span>
+        <h1>Mobil uygulamanın arka planı <span>tek yerde.</span></h1>
+        <p class="hero-lead">Uygulama yapılandırması, hata raporlama, AdMob yönetimi, gizlilik politikaları ve cüzdan hesapları için sade, güvenilir ve genişletilebilir bir API.</p>
+        <div class="hero-actions">
+          <a class="btn" href="/docs">Dokümantasyonu Aç</a>
+          <a class="btn alt" href="/admin/">Yönetim Paneline Git</a>
+        </div>
+        <div class="hero-meta">
+          <span>Uygulamaya özel API anahtarları</span>
+          <span>Hata ve istek sınırlama</span>
+          <span>Tek tıkla politika sayfaları</span>
+        </div>
+      </div>
+      <div class="hero-card" aria-label="API kullanım örneği">
+        <div class="hero-card-head">
+          <div class="hero-card-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span>GET /api/v1/apps/{slug}</span>
+        </div>
+        <pre class="code-block"><span class="c"># Uygulama yapılandırmasını getir</span>
+curl https://mobilprof.store/api/v1/apps/ornek-uygulama
+
+<span class="c"># Hata raporu gönder</span>
+curl -X POST \
+  -H <span class="g">"Content-Type: application/json"</span> \
+  -H <span class="g">"X-MobilProf-Key: UYGULAMA_ANAHTARI"</span> \
+  -d <span class="p">'{"package_name":"com.example.app","message":"..."}'</span> \
+  https://mobilprof.store/api/v1/apps/ornek-uygulama/errors</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Neler var?</p>
+        <h2>Uygulamanız için ihtiyacınız olan temel parçalar</h2>
+        <p>Sunucu kodu yazmadan uygulama ayarlarınızı yönetin, hataları izleyin ve mağaza politikalarınızı tek panelden güncelleyin.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4v5"/></svg></div>
+          <h3>Uzaktan yapılandırma</h3>
+          <p>Sürüm bilgisi, iletişim adresi, mağaza bağlantısı ve AdMob kimliklerini uygulamanız yeniden yayınlanmadan güncelleyin.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 7v6c0 4.4 3.4 7.5 8 8 4.6-.5 8-3.6 8-8V7z"/><path d="M12 8v5M12 16h.01"/></svg></div>
+          <h3>Hata raporlama</h3>
+          <p>Çökme, uyarı ve bilgi kayıtlarını yığın izleriyle birlikte uygulamaya özel API anahtarıyla güvenli biçimde toplayın.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 2 5-6"/></svg></div>
+          <h3>AdMob yönetimi</h3>
+          <p>Banner, geçiş, ödüllü, yerel ve uygulama açılışı reklam birimlerini panelden tanımlayın; uygulama API üzerinden okusun.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/></svg></div>
+          <h3>Gizlilik ve koşullar</h3>
+          <p>Her uygulama için gizlilik politikası ve kullanım koşullarını yazın; hem web sayfası hem JSON API olarak yayınlayın.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M17 6l2 2M14 9l2 2"/></svg></div>
+          <h3>Uygulamaya özel anahtarlar</h3>
+          <p>Her uygulama için ayrı API anahtarı üretin, yenileyin veya iptal edin. Veritabanında yalnızca güvenli özeti saklanır.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 7.9 8 9 4.6-1.1 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <h3>Sınırlama ve güvenlik</h3>
+          <p>IP başına istek sınırlama, paket adı doğrulama, parametreli SQL sorguları ve yönetim panelinde CSRF koruması.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="quickstart">
+    <div class="container split">
+      <div>
+        <div class="section-head">
+          <p class="eyebrow">3 adımda başlayın</p>
+          <h2>Kurulum dakikalar sürer</h2>
+        </div>
+        <div class="steps">
+          <div class="step"><span class="step-num">1</span><div><strong>Uygulamayı panelden ekleyin</strong><p>Paket adı, sürüm ve iletişim bilgilerini girin; slug değeri otomatik oluşur.</p></div></div>
+          <div class="step"><span class="step-num">2</span><div><strong>API anahtarı oluşturun</strong><p>Uygulama düzenleme ekranındaki anahtar bölümünden yeni anahtar üretip güvenle saklayın.</p></div></div>
+          <div class="step"><span class="step-num">3</span><div><strong>Uygulamanıza bağlayın</strong><p>GET ve POST isteklerini <code>https://mobilprof.store/api/v1</code> adresine gönderin.</p></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="section-head">
+          <p class="eyebrow">Uç noktalar</p>
+          <h2>API yüzeyi</h2>
+        </div>
+        <div class="endpoint-list">
+          <div class="endpoint"><span class="method">GET</span><code>/api/v1/apps/{slug}</code><span>Uygulama bilgileri</span></div>
+          <div class="endpoint"><span class="method post">POST</span><code>/api/v1/apps/{slug}/errors</code><span>Hata raporlama</span></div>
+          <div class="endpoint"><span class="method">GET</span><code>/api/v1/apps/{slug}/privacy</code><span>Gizlilik politikası</span></div>
+          <div class="endpoint"><span class="method">GET</span><code>/api/v1/apps/{slug}/terms</code><span>Kullanım koşulları</span></div>
+          <div class="endpoint"><span class="method post">POST</span><code>/api/v1/apps/{slug}/wallets</code><span>Cüzdan hesabı</span></div>
+        </div>
+        <div class="hero-actions" style="margin-top:20px;margin-bottom:0">
+          <a class="btn alt" href="/docs">Detaylı API rehberi</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span>© <?= date('Y') ?> MobilProf</span>
+    <div class="footer-links">
+      <a href="/docs">Dokümantasyon</a>
+      <a href="/admin/">Yönetim Paneli</a>
+      <a href="/health">Servis Durumu</a>
+      <a href="https://github.com/umttasc52/Mobilprof" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
 </body>
 </html>
