@@ -110,7 +110,12 @@
       var csrfInput = form.querySelector('input[name="csrf"]');
       var body = new URLSearchParams();
       body.set('csrf', csrfInput ? csrfInput.value : '');
-      body.set('base_url', (form.querySelector('[name="base_url"]') || {}).value || '');
+      var urlInput = form.querySelector('[name="base_url"]');
+      var chip = form.querySelector('input[name="provider_id"][type="radio"]:checked');
+      var baseUrl = urlInput ? urlInput.value.trim()
+        : ((chip && chip.getAttribute('data-base-url')) || form.getAttribute('data-fetch-base') || '');
+      if (!baseUrl) { status.textContent = 'Önce bir sağlayıcı seçin.'; return; }
+      body.set('base_url', baseUrl);
       body.set('api_key', (form.querySelector('[name="api_key"]') || {}).value || '');
       var pid = form.querySelector('input[name="provider_id"]');
       if (pid) body.set('provider_id', pid.value);

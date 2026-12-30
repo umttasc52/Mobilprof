@@ -187,6 +187,36 @@ if ($method === 'POST') {
                     flash('Sağlayıcı anahtarı şifreli olarak kaydedildi.');
                     go('/providers');
                 }
+                if ($action === 'save_catalog_models') {
+                    $providerId = (int) ($_POST['provider_id'] ?? 0);
+                    $apiKey = trim((string) ($_POST['api_key'] ?? ''));
+                    $label = trim((string) ($_POST['label'] ?? ''));
+                    $modelIds = catalog_custom_model_ids($_POST);
+                    $provider = catalog_provider($providerId, $uid);
+                    if (!$provider || (int) ($provider['owner_user_id'] ?? 0) !== 0) {
+                        flash('Katalog sağlayıcısı bulunamadı.');
+                        go('/providers');
+                    }
+                    if ($modelIds === []) {
+                        flash('En az bir model seçin veya model ID girin.');
+                        go('/providers');
+                    }
+                    $existingKey = db()->prepare('SELECT id FROM user_provider_keys WHERE user_id = ? AND provider_id = ? LIMIT 1')
+                        ->execute([$uid, $providerId])->fetch();
+                    if ($apiKey === '' && !$existingKey) {
+                        flash('API anahtarı zorunludur.');
+                        go('/providers');
+                    }
+                    if ($apiKey !== '') {
+                        vault_save_key($uid, $providerId, $apiKey, $label);
+                    } elseif ($label !== '') {
+                        db()->prepare('UPDATE user_provider_keys SET label = ? WHERE user_id = ? AND provider_id = ?')
+                            ->execute([$label === '' ? null : mb_substr($label, 0, 100), $uid, $providerId]);
+                    }
+                    $added = catalog_enable_models($providerId, $modelIds, (string) $provider['name'], 'Kullanıcı tarafından eklendi');
+                    flash("Sağlayıcı bağlandı; {$added} yeni model eklendi.");
+                    go('/providers');
+                }
                 if ($action === 'save_custom_provider') {
                     catalog_save_custom_provider($uid, $_POST);
                     flash('Custom sağlayıcı şifreli olarak eklendi.');
@@ -201,8 +231,16 @@ if ($method === 'POST') {
                         flash('Sağlayıcı bulunamadı.');
                         go('/providers');
                     }
+                    $extraModels = 0;
                     if ((int)($owned['owner_user_id'] ?? 0) === $uid) {
                         catalog_update_custom_provider($uid, $providerId, $_POST);
+                    } else {
+                        $extraModels = catalog_enable_models(
+                            $providerId,
+                            catalog_custom_model_ids($_POST),
+                            (string)$owned['name'],
+                            'Kullanıcı tarafından eklendi'
+                        );
                     }
                     if ($apiKey !== '') {
                         vault_save_key($uid, $providerId, $apiKey, $label);
@@ -210,7 +248,7 @@ if ($method === 'POST') {
                         db()->prepare('UPDATE user_provider_keys SET label = ? WHERE user_id = ? AND provider_id = ?')
                             ->execute([$label === '' ? null : mb_substr($label, 0, 100), $uid, $providerId]);
                     }
-                    flash('Sağlayıcı güncellendi.');
+                    flash($extraModels > 0 ? "Sağlayıcı güncellendi; {$extraModels} yeni model eklendi." : 'Sağlayıcı güncellendi.');
                     go('/providers');
                 }
                 if ($action === 'delete_vault_key') {

@@ -37,7 +37,7 @@ if ($editRow !== null) {
   <div class="panel-head"><h2>Düzenle: <?= h((string)$editRow['name']) ?></h2>
     <a class="btn btn-xs" href="<?= h($base) ?>/providers">İptal</a></div>
   <form method="post" action="<?= h($base) ?>/providers" class="site-form" data-custom-form="edit"
-        data-current-models="<?= h($editModelsJson) ?>">
+        data-current-models="<?= h($editModelsJson) ?>" data-fetch-base="<?= h((string)$editRow['base_url']) ?>">
     <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
     <input type="hidden" name="action" value="update_vault_key">
     <input type="hidden" name="provider_id" value="<?= (int)$editRow['provider_id'] ?>">
@@ -53,6 +53,16 @@ if ($editRow !== null) {
       </div>
       <div class="model-picker" data-model-picker></div>
       <input type="hidden" name="model_ids" data-model-ids value="<?= h(implode(',', $editModelIds)) ?>">
+    <?php endif; ?>
+    <?php if (empty($isCustomEdit)): ?>
+      <label>Model ekle / seç <span class="muted">(sağlayıcıdan çekebilir veya elle yazabilirsin)</span></label>
+      <input type="text" name="model_id" placeholder="ör. yeni-model-adı">
+      <div class="form-actions">
+        <button type="button" class="btn btn-xs" data-fetch-models>Modelleri çek</button>
+        <span class="muted small" data-fetch-status></span>
+      </div>
+      <div class="model-picker" data-model-picker></div>
+      <input type="hidden" name="model_ids" data-model-ids value="">
     <?php endif; ?>
     <label>Etiket</label><input type="text" name="label" value="<?= h((string)($editRow['label'] ?? '')) ?>" placeholder="isteğe bağlı">
     <label>Yeni API anahtarı <span class="muted">(boş bırakırsan mevcut anahtar korunur)</span></label>
@@ -100,17 +110,26 @@ if ($editRow !== null) {
   <summary>Sağlayıcı ekle <span class="accordion-sub">Katalog</span></summary>
   <div class="details-body">
     <?php if ($available !== []): ?>
-      <form method="post" action="<?= h($base) ?>/providers" class="site-form">
-        <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="action" value="save_vault_key">
+      <form method="post" action="<?= h($base) ?>/providers" class="site-form" data-custom-form="catalog">
+        <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="action" value="save_catalog_models">
         <label>Sağlayıcı seç</label>
         <div class="provider-picker" data-provider-picker>
           <?php foreach ($available as $p): ?>
-            <label class="provider-chip"><input type="radio" name="provider_id" value="<?= (int)$p['id'] ?>" required>
+            <label class="provider-chip"><input type="radio" name="provider_id" value="<?= (int)$p['id'] ?>" required
+                data-base-url="<?= h((string)$p['base_url']) ?>">
               <?= h((string)$p['name']) ?></label>
           <?php endforeach; ?>
         </div>
         <label>Etiket <span class="muted">(isteğe bağlı)</span></label><input type="text" name="label" placeholder="ör. yedek anahtar">
         <label>API anahtarı</label><input type="password" name="api_key" required autocomplete="off" placeholder="ücretsiz sağlayıcı anahtarı">
+        <label>Model ID (elle) <span class="muted">(istediğin modeli ekle)</span></label>
+        <input type="text" name="model_id" placeholder="ör. gpt-oss-120b veya openrouter/free">
+        <div class="form-actions">
+          <button type="button" class="btn btn-xs" data-fetch-models>Modelleri çek</button>
+          <span class="muted small" data-fetch-status></span>
+        </div>
+        <div class="model-picker" data-model-picker></div>
+        <input type="hidden" name="model_ids" data-model-ids value="">
         <div class="form-actions"><button type="submit" class="btn btn-sm btn-primary">Bağla</button></div>
       </form>
     <?php else: ?><p class="empty">Eklenebilecek katalog sağlayıcısı kalmadı. Custom sağlayıcı ekleyebilirsin.</p><?php endif; ?>

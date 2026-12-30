@@ -158,6 +158,30 @@ function catalog_sync_custom_models(int $userId, int $providerId, array $modelId
     }
 }
 
+function catalog_enable_models(int $providerId, array $modelIds, string $displayName = '', string $hint = ''): int
+{
+    $added = 0;
+    foreach ($modelIds as $modelId) {
+        $modelId = trim((string)$modelId);
+        if ($modelId === '' || !preg_match('/^[A-Za-z0-9_.: \/-]{1,160}$/', $modelId)) continue;
+        $found = db()->prepare('SELECT id FROM models WHERE provider_id = ? AND model_id = ? LIMIT 1')
+            ->execute([$providerId, $modelId])->fetch();
+        if ($found) {
+            db()->prepare('UPDATE models SET enabled = 1 WHERE id = ?')->execute([(int)$found['id']]);
+            continue;
+        }
+        catalog_save_model([
+            'provider_id' => $providerId,
+            'model_id' => $modelId,
+            'display_name' => $displayName !== '' ? mb_substr($displayName, 0, 160) : $modelId,
+            'quota_hint' => $hint !== '' ? mb_substr($hint, 0, 80) : null,
+            'enabled' => 1,
+        ]);
+        $added++;
+    }
+    return $added;
+}
+
 function catalog_save_custom_provider(int $userId, array $d): int
 {
     $name = trim((string)($d['name'] ?? ''));
