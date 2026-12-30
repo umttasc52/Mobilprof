@@ -13,10 +13,17 @@ $editRow = null;
 foreach ($keys as $k) {
     if ((int)$k['provider_id'] === $editId) { $editRow = $k; break; }
 }
-$editModelId = '';
-if ($editRow !== null && (int)($editRow['owner_user_id'] ?? 0) === $uid) {
-    $m = db()->prepare('SELECT model_id FROM models WHERE provider_id = ? ORDER BY id ASC LIMIT 1')->execute([$editId])->fetch();
-    $editModelId = (string)($m['model_id'] ?? '');
+$editModelIds = [];
+$editModelsJson = '[]';
+if ($editRow !== null) {
+    foreach (catalog_models($editId, true) as $m) $editModelIds[] = (string)$m['model_id'];
+    $isCustomEdit = (int)($editRow['owner_user_id'] ?? 0) === $uid;
+    if ($isCustomEdit) {
+        $editModelsJson = json_encode(array_map(
+            static fn(string $id): array => ['id' => $id, 'name' => $id, 'free' => true, 'reason' => 'mevcut'],
+            $editModelIds
+        ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '[]';
+    }
 }
 ?>
 <div class="section-head">
@@ -29,16 +36,23 @@ if ($editRow !== null && (int)($editRow['owner_user_id'] ?? 0) === $uid) {
 <section class="panel" id="edit-provider">
   <div class="panel-head"><h2>Düzenle: <?= h((string)$editRow['name']) ?></h2>
     <a class="btn btn-xs" href="<?= h($base) ?>/providers">İptal</a></div>
-  <form method="post" action="<?= h($base) ?>/providers" class="site-form">
+  <form method="post" action="<?= h($base) ?>/providers" class="site-form" data-custom-form="edit"
+        data-current-models="<?= h($editModelsJson) ?>">
     <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
     <input type="hidden" name="action" value="update_vault_key">
     <input type="hidden" name="provider_id" value="<?= (int)$editRow['provider_id'] ?>">
-    <?php if ((int)($editRow['owner_user_id'] ?? 0) === $uid): ?>
+    <?php if (!empty($isCustomEdit)): ?>
       <div class="row">
         <div><label>Ad</label><input type="text" name="name" required value="<?= h((string)$editRow['name']) ?>"></div>
-        <div><label>Model ID</label><input type="text" name="model_id" required value="<?= h($editModelId) ?>"></div>
+        <div><label>Model ID (elle)</label><input type="text" name="model_id" value="<?= h($editModelIds[0] ?? '') ?>"></div>
       </div>
       <label>Base URL</label><input type="url" name="base_url" required value="<?= h((string)$editRow['base_url']) ?>">
+      <div class="form-actions">
+        <button type="button" class="btn btn-xs" data-fetch-models>Modelleri çek</button>
+        <span class="muted small" data-fetch-status></span>
+      </div>
+      <div class="model-picker" data-model-picker></div>
+      <input type="hidden" name="model_ids" data-model-ids value="<?= h(implode(',', $editModelIds)) ?>">
     <?php endif; ?>
     <label>Etiket</label><input type="text" name="label" value="<?= h((string)($editRow['label'] ?? '')) ?>" placeholder="isteğe bağlı">
     <label>Yeni API anahtarı <span class="muted">(boş bırakırsan mevcut anahtar korunur)</span></label>
@@ -106,14 +120,20 @@ if ($editRow !== null && (int)($editRow['owner_user_id'] ?? 0) === $uid) {
 <details class="accordion panel">
   <summary>Custom sağlayıcı ekle <span class="accordion-sub">OpenAI uyumlu</span></summary>
   <div class="details-body">
-    <form method="post" action="<?= h($base) ?>/providers" class="site-form">
+    <form method="post" action="<?= h($base) ?>/providers" class="site-form" data-custom-form="add">
       <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="action" value="save_custom_provider">
       <div class="row">
         <div><label>Ad</label><input type="text" name="name" required placeholder="Benim API'im"></div>
-        <div><label>Model ID</label><input type="text" name="model_id" required placeholder="model-adı"></div>
+        <div><label>Model ID (elle)</label><input type="text" name="model_id" placeholder="modelleri çekip seçebilirsin"></div>
       </div>
       <label>Base URL</label><input type="url" name="base_url" required placeholder="https://api.example.com/v1">
       <label>API anahtarı</label><input type="password" name="api_key" required autocomplete="off" placeholder="ücretsiz sağlayıcı anahtarı">
+      <div class="form-actions">
+        <button type="button" class="btn btn-xs" data-fetch-models>Modelleri çek</button>
+        <span class="muted small" data-fetch-status></span>
+      </div>
+      <div class="model-picker" data-model-picker></div>
+      <input type="hidden" name="model_ids" data-model-ids value="">
       <div class="form-actions"><button type="submit" class="btn btn-sm btn-primary">Custom ekle</button></div>
     </form>
   </div>

@@ -104,24 +104,75 @@ function catalog_save_provider(array $d, ?int $id = null): int
     return $id;
 }
 
+function catalog_custom_model_ids(array $d): array
+{
+    $ids = [];
+    if (isset($d['model_ids']) && is_array($d['model_ids'])) {
+        $ids = $d['model_ids'];
+    } elseif (isset($d['model_ids']) && is_string($d['model_ids']) && $d['model_ids'] !== '') {
+        $ids = explode(',', $d['model_ids']);
+    }
+    if ($ids === [] && !empty($d['model_id'])) {
+        $ids = [$d['model_id']];
+    }
+    $clean = [];
+    foreach ($ids as $id) {
+        $id = trim((string)$id);
+        if ($id === '' || !preg_match('/^[A-Za-z0-9_.: \/-]{1,160}$/', $id)) continue;
+        $clean[$id] = true;
+    }
+    return array_keys($clean);
+}
+
+function catalog_sync_custom_models(int $userId, int $providerId, array $modelIds, string $displayName): void
+{
+    if ($modelIds === []) {
+        throw new RuntimeException('En az bir model seçilmelidir.');
+    }
+    $existing = [];
+    foreach (catalog_models($providerId) as $m) {
+        $existing[(string)$m['model_id']] = (int)$m['id'];
+    }
+    foreach ($modelIds as $modelId) {
+        if (isset($existing[$modelId])) {
+            db()->prepare('UPDATE models SET enabled = 1, display_name = ? WHERE id = ?')
+                ->execute([mb_substr($displayName, 0, 160), $existing[$modelId]]);
+            unset($existing[$modelId]);
+        } else {
+            catalog_save_model([
+                'provider_id' => $providerId,
+                'model_id' => $modelId,
+                'display_name' => mb_substr($displayName, 0, 160),
+                'enabled' => 1,
+            ]);
+        }
+    }
+    // Seçimden çıkarılan modelleri kaldır (kullanım kaydı varsa devre dışı bırak).
+    foreach ($existing as $modelId => $id) {
+        $used = (int) db()->prepare('SELECT COUNT(*) FROM usage_stats WHERE model_id = ?')->execute([$modelId])->fetchColumn();
+        if ($used === 0) {
+            catalog_delete_model($id);
+        } else {
+            db()->prepare('UPDATE models SET enabled = 0 WHERE id = ?')->execute([$id]);
+        }
+    }
+}
+
 function catalog_save_custom_provider(int $userId, array $d): int
 {
     $name = trim((string)($d['name'] ?? ''));
     $baseUrl = rtrim(trim((string)($d['base_url'] ?? '')), '/');
-    $modelId = trim((string)($d['model_id'] ?? ''));
+    $modelIds = catalog_custom_model_ids($d);
     $apiKey = trim((string)($d['api_key'] ?? ''));
 
-    if ($name === '' || $baseUrl === '' || $modelId === '' || $apiKey === '') {
-        throw new RuntimeException('Ad, Base URL, Model ID ve API anahtarı zorunludur.');
+    if ($name === '' || $baseUrl === '' || $modelIds === [] || $apiKey === '') {
+        throw new RuntimeException('Ad, Base URL, en az bir model ve API anahtarı zorunludur.');
     }
     if (!preg_match('#^https?://#i', $baseUrl)) {
         throw new RuntimeException('Base URL http:// veya https:// ile başlamalıdır.');
     }
-    if (!preg_match('/^[A-Za-z0-9_.: \/-]{1,160}$/', $modelId)) {
-        throw new RuntimeException('Model ID geçersiz.');
-    }
 
-    $slug = 'custom-' . $userId . '-' . substr(hash('sha256', $baseUrl . '|' . $modelId), 0, 12);
+    $slug = 'custom-' . $userId . '-' . substr(hash('sha256', $baseUrl . '|' . $modelIds[0]), 0, 12);
     $existing = db()->prepare('SELECT id FROM providers WHERE owner_user_id = ? AND slug = ? LIMIT 1')
         ->execute([$userId, $slug])->fetch();
     $providerId = $existing ? (int)$existing['id'] : catalog_save_provider([
@@ -135,16 +186,7 @@ function catalog_save_custom_provider(int $userId, array $d): int
         'enabled' => 1,
     ]);
 
-    $model = db()->prepare('SELECT id FROM models WHERE provider_id = ? AND model_id = ? LIMIT 1')
-        ->execute([$providerId, $modelId])->fetch();
-    if (!$model) {
-        catalog_save_model([
-            'provider_id' => $providerId,
-            'model_id' => $modelId,
-            'display_name' => mb_substr($name, 0, 160),
-            'enabled' => 1,
-        ]);
-    }
+    catalog_sync_custom_models($userId, $providerId, $modelIds, $name);
     vault_save_key($userId, $providerId, $apiKey, 'Custom');
     return $providerId;
 }
@@ -153,26 +195,16 @@ function catalog_update_custom_provider(int $userId, int $providerId, array $d):
 {
     $name = trim((string)($d['name'] ?? ''));
     $baseUrl = rtrim(trim((string)($d['base_url'] ?? '')), '/');
-    $modelId = trim((string)($d['model_id'] ?? ''));
-    if ($name === '' || $baseUrl === '' || $modelId === '') {
-        throw new RuntimeException('Ad, Base URL ve Model ID zorunludur.');
+    $modelIds = catalog_custom_model_ids($d);
+    if ($name === '' || $baseUrl === '' || $modelIds === []) {
+        throw new RuntimeException('Ad, Base URL ve en az bir model zorunludur.');
     }
     if (!preg_match('#^https?://#i', $baseUrl)) {
         throw new RuntimeException('Base URL http:// veya https:// ile başlamalıdır.');
     }
-    if (!preg_match('/^[A-Za-z0-9_.: \/-]{1,160}$/', $modelId)) {
-        throw new RuntimeException('Model ID geçersiz.');
-    }
     db()->prepare('UPDATE providers SET name = ?, base_url = ? WHERE id = ? AND owner_user_id = ?')
         ->execute([mb_substr($name, 0, 120), mb_substr($baseUrl, 0, 255), $providerId, $userId]);
-    $model = db()->prepare('SELECT id FROM models WHERE provider_id = ? ORDER BY id ASC LIMIT 1')
-        ->execute([$providerId])->fetch();
-    if ($model) {
-        db()->prepare('UPDATE models SET model_id = ?, display_name = ? WHERE id = ?')
-            ->execute([$modelId, mb_substr($name, 0, 160), (int)$model['id']]);
-    } else {
-        catalog_save_model(['provider_id' => $providerId, 'model_id' => $modelId, 'display_name' => $name, 'enabled' => 1]);
-    }
+    catalog_sync_custom_models($userId, $providerId, $modelIds, $name);
 }
 
 function catalog_delete_custom_provider(int $userId, int $providerId): void

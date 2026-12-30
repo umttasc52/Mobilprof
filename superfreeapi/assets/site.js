@@ -31,6 +31,111 @@
     document.body.removeChild(ta);
   }
 
+  // Custom provider: fetch /v1/models, mark free ones, select models to save
+  function syncModelIds(form) {
+    var hidden = form.querySelector('[data-model-ids]');
+    if (!hidden) return;
+    var checked = Array.prototype.slice.call(form.querySelectorAll('[data-model-picker] input[type=checkbox]:checked'))
+      .map(function (c) { return c.value; });
+    hidden.value = checked.join(',');
+    var manual = form.querySelector('input[name="model_id"]');
+    if (manual && checked.length) manual.value = checked[0];
+  }
+  function renderModelPicker(form, models, selectedSet, autoFree) {
+    var picker = form.querySelector('[data-model-picker]');
+    if (!picker) return;
+    picker.innerHTML = '';
+    var bar = document.createElement('div');
+    bar.className = 'model-picker-bar';
+    bar.innerHTML = '<button type="button" class="btn btn-xs" data-mp-free>Sadece ücretsizler</button>' +
+      '<button type="button" class="btn btn-xs" data-mp-all>Tümü</button>' +
+      '<button type="button" class="btn btn-xs" data-mp-none>Temizle</button>';
+    picker.appendChild(bar);
+    var list = document.createElement('div');
+    list.className = 'model-picker-list';
+    models.forEach(function (m) {
+      var row = document.createElement('label');
+      row.className = 'model-row';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = m.id;
+      cb.checked = selectedSet.has(m.id) || (autoFree && !!m.free);
+      var id = document.createElement('span');
+      id.className = 'model-id';
+      id.textContent = m.id;
+      var badge = document.createElement('span');
+      badge.className = 'badge' + (m.free ? ' badge-lime' : '');
+      badge.textContent = m.free ? 'FREE' : 'ücret?';
+      badge.title = m.reason || '';
+      row.appendChild(cb); row.appendChild(id); row.appendChild(badge);
+      list.appendChild(row);
+    });
+    picker.appendChild(list);
+    picker.hidden = false;
+    syncModelIds(form);
+  }
+  document.querySelectorAll('[data-custom-form]').forEach(function (form) {
+    var current = form.getAttribute('data-current-models');
+    if (current) {
+      try {
+        var initial = JSON.parse(current);
+        if (Array.isArray(initial) && initial.length) {
+          renderModelPicker(form, initial, new Set(), false);
+        }
+      } catch (e) {}
+    }
+    var picker = form.querySelector('[data-model-picker]');
+    if (picker) {
+      picker.addEventListener('change', function (e) {
+        if (e.target && e.target.type === 'checkbox') syncModelIds(form);
+      });
+      picker.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.hasAttribute('data-mp-free') && !t.hasAttribute('data-mp-all') && !t.hasAttribute('data-mp-none')) return;
+        e.preventDefault();
+        var mode = t.hasAttribute('data-mp-free') ? 'free' : (t.hasAttribute('data-mp-all') ? 'all' : 'none');
+        picker.querySelectorAll('.model-row').forEach(function (row) {
+          var cb = row.querySelector('input[type=checkbox]');
+          var badge = row.querySelector('.badge');
+          cb.checked = mode === 'all' || (mode === 'free' && badge && badge.textContent === 'FREE');
+        });
+        syncModelIds(form);
+      });
+    }
+    var fetchBtn = form.querySelector('[data-fetch-models]');
+    if (!fetchBtn) return;
+    fetchBtn.addEventListener('click', async function () {
+      var status = form.querySelector('[data-fetch-status]');
+      var base = (form.getAttribute('action') || '').replace(/\/providers$/, '');
+      var csrfInput = form.querySelector('input[name="csrf"]');
+      var body = new URLSearchParams();
+      body.set('csrf', csrfInput ? csrfInput.value : '');
+      body.set('base_url', (form.querySelector('[name="base_url"]') || {}).value || '');
+      body.set('api_key', (form.querySelector('[name="api_key"]') || {}).value || '');
+      var pid = form.querySelector('input[name="provider_id"]');
+      if (pid) body.set('provider_id', pid.value);
+      var selected = new Set(Array.prototype.slice.call(
+        form.querySelectorAll('[data-model-picker] input[type=checkbox]:checked')).map(function (c) { return c.value; }));
+      status.textContent = 'Modeller çekiliyor…';
+      fetchBtn.disabled = true;
+      try {
+        var res = await fetch(base + '/providers/fetch-models', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: body.toString()
+        });
+        var data = await res.json();
+        if (!data.ok) { status.textContent = data.error || 'Modeller çekilemedi.'; return; }
+        renderModelPicker(form, data.models, selected, selected.size === 0);
+        status.textContent = data.models.length + ' model bulundu · ' + data.free_count + ' ücretsiz';
+      } catch (err) {
+        status.textContent = 'Bağlantı hatası: ' + String(err);
+      } finally {
+        fetchBtn.disabled = false;
+      }
+    });
+  });
+
   // Custom provider chip picker (site-styled, no native widget)
   document.querySelectorAll('[data-provider-picker]').forEach(function (picker) {
     picker.addEventListener('change', function () {

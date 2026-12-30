@@ -17,6 +17,7 @@ require_once __DIR__ . '/private/catalog.php';
 require_once __DIR__ . '/private/vault.php';
 require_once __DIR__ . '/private/gateway.php';
 require_once __DIR__ . '/private/migrate.php';
+require_once __DIR__ . '/private/models_fetch.php';
 
 header('Cache-Control: no-store, no-cache, must-revalidate');
 $isAdminSide = str_starts_with(route_path(), '/admin');
@@ -100,6 +101,27 @@ if (in_array($path, ['/setup', '/admin/setup'], true)) {
         exit;
     }
     go('/admin/login');
+}
+
+if ($path === '/providers/fetch-models' && $method === 'POST') {
+    check_csrf();
+    $apiUserForFetch = require_login();
+    $apiKey = trim((string) ($_POST['api_key'] ?? ''));
+    $authHeader = 'Authorization';
+    $authPrefix = 'Bearer';
+    $providerIdForFetch = (int) ($_POST['provider_id'] ?? 0);
+    if ($apiKey === '' && $providerIdForFetch > 0) {
+        $stored = db()->prepare('SELECT key_ciphertext, key_iv, key_tag FROM user_provider_keys WHERE user_id = ? AND provider_id = ? LIMIT 1')
+            ->execute([(int)$apiUserForFetch['id'], $providerIdForFetch])->fetch();
+        $prov = catalog_provider($providerIdForFetch, (int)$apiUserForFetch['id']);
+        if ($stored && $prov) {
+            $apiKey = vault_decrypt($stored);
+            $authHeader = (string)$prov['auth_header'];
+            $authPrefix = (string)$prov['auth_prefix'];
+        }
+    }
+    $result = sfapi_fetch_provider_models((string) ($_POST['base_url'] ?? ''), $apiKey, $authHeader, $authPrefix);
+    json_out($result, $result['ok'] ? 200 : 422);
 }
 
 if ($method === 'POST') {
