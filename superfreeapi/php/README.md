@@ -28,3 +28,13 @@ Chat requests use the OpenAI-compatible JSON format. Use `model: "auto"` for fal
 - Provider API keys and database credentials belong only in `config.php`; never upload that file to a public repository.
 - The hosting account must allow outbound HTTPS requests and have cURL enabled.
 - Free-tier quotas and provider limits remain controlled by each AI provider.
+
+
+## Browser dashboard
+The same deployment includes a browser interface:
+- `/` — SuperFreeAPI landing page
+- `/register` — one-time first-admin setup; requires the exact `admin_key` from private `config.php`
+- `/login` — administrator sign-in
+- `/dashboard` — API-key creation/revocation and provider request statistics
+
+These routes are relative to the installed directory. For this installation, open `https://example.com/superfreeapi/php/`. The admin user table (`sf_admin_users`) is created automatically on first page load. Registration closes after the first admin account is created. Use a unique password of at least 12 characters. Do not share the setup key or admin credentials.
