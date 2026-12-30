@@ -103,12 +103,6 @@ if (in_array($path, ['/setup', '/admin/setup'], true)) {
     go('/admin/login');
 }
 
-// Playground: oturumdaki kullanıcı adına doğrudan gateway çalıştır (tarayıcıda API anahtarı yok).
-if ($path === '/playground/run' && $method === 'POST') {
-    check_csrf();
-    gateway_handle(require_login(), '/v1/chat/completions', 'POST');
-}
-
 if ($path === '/providers/fetch-models' && $method === 'POST') {
     check_csrf();
     $apiUserForFetch = require_login();
@@ -401,7 +395,6 @@ $pages = [
     '/providers' => ['providers', 'Sağlayıcılar'],
     '/profile' => ['profile', 'Profil'],
     '/models' => ['models', 'Model Kataloğu'],
-    '/playground' => ['playground', 'Playground'],
     '/docs' => ['docs', 'API Dokümantasyonu'],
     '/admin' => ['admin', 'Katalog Yönetimi'],
 ];
@@ -414,7 +407,7 @@ if (!isset($pages[$path])) {
     [$page, $title] = $pages[$path];
     if (in_array($path, ['/register', '/login'], true) && $user !== null) go('/dashboard');
     if ($path === '/admin/login' && $admin !== null) go('/admin');
-    if (in_array($path, ['/dashboard', '/keys', '/providers', '/profile', '/playground'], true)) require_login();
+    if (in_array($path, ['/dashboard', '/keys', '/providers', '/profile'], true)) require_login();
     if ($path === '/admin') $user = require_admin();
 }
 
