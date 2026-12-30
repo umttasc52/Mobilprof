@@ -33,3 +33,22 @@ export const providers: ProviderConfig[] = [
 export function findProviderForModel(model: string): ProviderConfig | undefined {
   return providers.find((provider) => provider.models.includes(model));
 }
+
+export function getConfiguredRoutes(model: string): Array<{ provider: ProviderConfig; upstreamModel: string }> {
+  if (model === "auto") {
+    return providers
+      .filter((provider) => Boolean(process.env[provider.apiKeyEnv]) && provider.models.length > 0)
+      .flatMap((provider) => provider.models.map((upstreamModel) => ({ provider, upstreamModel })));
+  }
+
+  const provider = findProviderForModel(model);
+  if (provider) return [{ provider, upstreamModel: model }];
+
+  // OpenRouter model IDs are provider/model strings and can be routed directly.
+  if (model.includes("/")) {
+    const openrouter = providers.find((item) => item.id === "openrouter");
+    if (openrouter) return [{ provider: openrouter, upstreamModel: model }];
+  }
+
+  return [];
+}
