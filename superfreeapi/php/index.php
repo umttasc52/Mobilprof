@@ -92,6 +92,12 @@ if ($scriptDir !== '' && $scriptDir !== '/' && str_starts_with($path, $scriptDir
 $path = '/' . ltrim($path, '/');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
+// Browser interface lives alongside the API; API routes remain unchanged.
+if (in_array($path, ['/', '/login', '/register', '/logout', '/dashboard'], true)) {
+    require __DIR__ . '/web.php';
+    exit;
+}
+
 if ($path === '/health' && $method === 'GET') {
     try { db()->query('SELECT 1'); $database='connected'; } catch (Throwable $e) { $database='error'; }
     respond(['status'=>'ok','service'=>'SuperFreeAPI','database'=>$database]);
