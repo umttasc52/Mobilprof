@@ -2,11 +2,15 @@
 
 OpenAI-compatible API gateway that routes requests to configured AI providers.
 
-## MVP scope
-- One OpenAI-compatible endpoint: `POST /v1/chat/completions`
-- Model discovery: `GET /v1/models`
-- Provider credentials stored only in environment variables
-- Explicit model-to-provider routing
+## Current features
+- `GET /health` health check
+- `GET /v1/models` model discovery, including the `auto` route
+- `POST /v1/chat/completions` OpenAI-compatible chat endpoint
+- Explicit model routing and automatic ordered fallback with `model: "auto"`
+- Temporary cooldown after rate-limit and upstream server errors
+- Basic in-memory provider request/failure counters
+- Optional bearer-key authentication; required in production
+- Provider credentials are read from environment variables and are never returned by the API
 
 ## Requirements
 - Node.js 20+
@@ -16,13 +20,20 @@ OpenAI-compatible API gateway that routes requests to configured AI providers.
 2. Run `npm install`.
 3. Run `npm run dev`.
 
-The initial version is a foundation. Provider availability, rate limits, and free-tier quotas are controlled by each upstream provider; this project does not bypass them.
+For production, set `NODE_ENV=production` and configure one or more strong, comma-separated `SUPERFREEAPI_API_KEYS`.
 
-## API
-`GET /health`
+## Endpoints
+- `GET /health` (public)
+- `GET /v1/models`
+- `GET /v1/providers/status`
+- `POST /v1/chat/completions`
 
-`GET /v1/models`
+Send `Authorization: Bearer YOUR_SUPERFREEAPI_KEY` when client-key authentication is enabled.
 
-`POST /v1/chat/completions` with an OpenAI-compatible request body.
+Use `model: "auto"` to try configured providers in their configured order. A provider returning HTTP 429 or 5xx is temporarily cooled down and the gateway tries the next route. Explicit model requests use that model's configured provider only. OpenRouter model IDs can be sent as `provider/model`.
 
-For the MVP, configure providers and model IDs in `src/config/providers.ts`.
+## Limitations
+- Provider quotas and free-tier availability are controlled by upstream providers; this gateway does not bypass them.
+- Usage counters and cooldowns are in memory and reset when the process restarts.
+- Streaming is not implemented yet.
+- Client keys are configured through environment variables; self-service key creation and persistent usage accounting are planned.
