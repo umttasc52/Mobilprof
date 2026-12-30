@@ -112,7 +112,7 @@ $isSetup = $fatal === null && $adminCount === 0;
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#060913">
-  <title><?= $isAuthPage ? 'Yönetici Girişi' : 'Genel Bakış' ?> | MobilProf</title>
+  <title><?= $isSetup ? 'Yönetici Kaydı' : ($isAuthPage ? 'Yönetici Girişi' : 'Genel Bakış') ?> | MobilProf</title>
   <link rel="stylesheet" href="<?= h(admin_asset('assets/admin.css')) ?>">
 </head>
 <body<?= $isAuthPage ? ' class="auth-mode"' : '' ?>>
@@ -153,8 +153,8 @@ $isSetup = $fatal === null && $adminCount === 0;
         <a class="btn btn-ghost auth-submit" href="./">Tekrar dene</a>
       <?php elseif ($isSetup): ?>
         <span class="auth-card-icon" aria-hidden="true">✦</span>
-        <h1>Yönetici hesabını oluştur</h1>
-        <p>MobilProf yönetim paneli için ilk hesabını tanımla.</p>
+        <h1>Yönetici kaydı oluştur</h1>
+        <p>MobilProf yönetim panelini kullanmak için ilk yönetici hesabını kaydet. Güvenlik için kayıt yalnızca sistemde henüz yönetici yokken açıktır.</p>
         <?php if ($error !== ''): ?><div class="notice err"><?= h($error) ?></div><?php endif; ?>
         <form method="post" class="auth-form">
           <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
@@ -168,11 +168,11 @@ $isSetup = $fatal === null && $adminCount === 0;
             <input id="setup-password" type="password" name="password" minlength="12" autocomplete="new-password" placeholder="En az 12 karakter" required>
             <span class="hint">En az 12 karakter kullan.</span>
           </div>
-          <button class="btn btn-primary auth-submit" type="submit">Yönetici hesabını oluştur</button>
+          <button class="btn btn-primary auth-submit" type="submit">Yönetici kaydını oluştur</button>
         </form>
       <?php else: ?>
         <span class="auth-card-icon" aria-hidden="true">→</span>
-        <h1>Tekrar hoş geldin</h1>
+        <h1>Yönetici girişi</h1>
         <p>Devam etmek için yönetici hesabınla giriş yap.</p>
         <?php if ($error !== ''): ?><div class="notice err"><?= h($error) ?></div><?php endif; ?>
         <form method="post" class="auth-form">
