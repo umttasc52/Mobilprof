@@ -21,19 +21,44 @@ $parts = array_values(array_filter(explode('/', trim((string)$path, '/')), 'strl
 
 // Application information is served from the single link /app/{slug}.json.
 // The API surface is kept only for error reporting.
-if (count($parts) !== 3 || $parts[0] !== 'apps' || $parts[2] !== 'errors' || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $parts[1])) {
+if (count($parts) < 2 || count($parts) > 3 || $parts[0] !== 'apps' || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $parts[1])) {
     http_response_code(404);
     echo json_encode(['success' => false, 'error' => 'not_found']);
     exit;
 }
 
 $slug = $parts[1];
+$endpoint = $parts[2] ?? 'app';
 
 function respond(int $status, array $data): never
 {
     http_response_code($status);
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
+}
+
+// Backward-compatible read endpoint used by existing Android builds.
+// The canonical new endpoint remains /app/{slug}.json.
+if ($endpoint === 'app') {
+    if ($method !== 'GET') {
+        respond(405, ['success' => false, 'error' => 'method_not_allowed']);
+    }
+    try {
+        mobilprof_load_config();
+        $pdo = db();
+        $row = mobilprof_find_app($pdo, $slug);
+        if (!$row) {
+            respond(404, ['success' => false, 'error' => 'app_not_found']);
+        }
+        respond(200, ['success' => true, 'data' => mobilprof_app_payload($pdo, $row)]);
+    } catch (Throwable $error) {
+        error_log('MobilProf legacy app API: ' . $error->getMessage());
+        respond(503, ['success' => false, 'error' => 'service_unavailable']);
+    }
+}
+
+if ($endpoint !== 'errors') {
+    respond(404, ['success' => false, 'error' => 'not_found']);
 }
 
 function enforceAppApiKey(PDO $pdo, string $slug): void
