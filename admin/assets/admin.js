@@ -17,20 +17,8 @@
       setSidebarOpen(!sidebar.classList.contains('open'));
     });
 
-    // Capture outside taps before page-level handlers can stop propagation.
-    const handleOutsideTap = event => {
-      if (!sidebar.classList.contains('open')) return;
-      const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
-      const target = event.target instanceof Element ? event.target : null;
-      const insideSidebar = path.includes(sidebar) || (target && sidebar.contains(target));
-      const insideToggle = path.includes(toggle) || (target && toggle.contains(target));
-
-      if (insideToggle || insideSidebar) return;
-      setSidebarOpen(false);
-    };
-
-    document.addEventListener('pointerdown', handleOutsideTap, true);
-    document.addEventListener('click', handleOutsideTap, true);
+    // The backdrop handles outside taps. Do not listen globally for pointerdown/click:
+    // mobile browsers can dispatch both and prematurely close the drawer during navigation.
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') setSidebarOpen(false);
     });
