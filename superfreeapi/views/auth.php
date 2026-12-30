@@ -1,18 +1,21 @@
 <?php
 declare(strict_types=1);
-$isRegister = route_path() === '/register';
+$path = route_path();
+$isAdminLogin = $path === '/admin/login';
+$isRegister = $path === '/register';
 $errors = $errors ?? [];
+$formAction = $isAdminLogin ? '/admin/login' : ($isRegister ? '/register' : '/login');
 ?>
 <section class="form-card card">
-  <span class="eyebrow"><?= $isRegister ? 'Hesap oluştur' : 'Tekrar hoş geldin' ?></span>
-  <h1 style="font-size:32px"><?= $isRegister ? 'Başlayın' : 'Giriş yapın' ?></h1>
-  <p class="muted small"><?= $isRegister ? 'İlk kayıt yapan kullanıcı yönetici olur ve katalogu tanımlayabilir.' : 'Birleşik API anahtarınıza ve sağlayıcı kasanıza erişin.' ?></p>
+  <span class="eyebrow"><?= $isAdminLogin ? 'Yönetici tarafı' : ($isRegister ? 'Kullanıcı kaydı' : 'Kullanıcı tarafı') ?></span>
+  <h1 style="font-size:32px"><?= $isAdminLogin ? 'Yönetici girişi' : ($isRegister ? 'Hesap oluştur' : 'Giriş yapın') ?></h1>
+  <p class="muted small"><?= $isAdminLogin ? 'Katalog ve kullanıcı yönetimi için yönetici hesabınızla giriş yapın.' : ($isRegister ? 'Normal kullanıcı hesabı oluşturun; yönetici yetkisi bu sayfadan verilmez.' : 'Birleşik API anahtarınıza ve sağlayıcı kasanıza erişin.') ?></p>
 
   <?php foreach ($errors as $err): ?>
     <div class="notice notice-key" role="alert"><?= h((string)$err) ?></div>
   <?php endforeach; ?>
 
-  <form method="post" action="<?= h($base . ($isRegister ? '/register' : '/login')) ?>">
+  <form method="post" action="<?= h($base . $formAction) ?>">
     <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
     <input type="hidden" name="action" value="<?= $isRegister ? 'register' : 'login' ?>">
     <label for="username">Kullanıcı adı</label>
@@ -21,7 +24,9 @@ $errors = $errors ?? [];
     <input id="password" name="password" type="password" required minlength="<?= $isRegister ? 12 : 1 ?>" autocomplete="<?= $isRegister ? 'new-password' : 'current-password' ?>" placeholder="<?= $isRegister ? 'En az 12 karakter' : 'Parolanız' ?>">
     <div class="form-actions">
       <button type="submit" class="btn"><?= $isRegister ? 'Hesap oluştur' : 'Giriş yap' ?></button>
-      <a class="btn btn-ghost" href="<?= h($base . ($isRegister ? '/login' : '/register')) ?>"><?= $isRegister ? 'Zaten hesabım var' : 'Yeni hesap' ?></a>
+      <?php if (!$isAdminLogin): ?>
+        <a class="btn btn-ghost" href="<?= h($base . ($isRegister ? '/login' : '/register')) ?>"><?= $isRegister ? 'Zaten hesabım var' : 'Yeni hesap' ?></a>
+      <?php endif; ?>
     </div>
   </form>
 </section>

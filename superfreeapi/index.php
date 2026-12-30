@@ -88,6 +88,15 @@ if (str_starts_with($path, '/v1/')) {
     gateway_handle($apiUser, $path, $method);
 }
 
+// Tek seferlik ilk yönetici kurulumu (setup.php başarıyla kurulunca kendini siler).
+if (in_array($path, ['/setup', '/admin/setup'], true)) {
+    if (is_file(__DIR__ . '/setup.php')) {
+        require __DIR__ . '/setup.php';
+        exit;
+    }
+    go('/admin/login');
+}
+
 if ($method === 'POST') {
     check_csrf();
     $action = (string) ($_POST['action'] ?? '');
@@ -99,23 +108,32 @@ if ($method === 'POST') {
             $_SESSION['new_api_key'] = auth_issue_key((int) $newUser['id']);
             session_regenerate_id(true);
             $_SESSION['sf_user_id'] = (int) $newUser['id'];
-            $_SESSION['sf_admin'] = (int) $newUser['is_admin'] === 1;
             flash('Hesabınız oluşturuldu. Birleşik API anahtarınız hazır.');
             go('/dashboard');
         }
         if ($path === '/login') {
-            $username = trim((string) ($_POST['username'] ?? ''));
-            $password = (string) ($_POST['password'] ?? '');
-            $logged = auth_login($username, $password);
+            $logged = auth_login((string) ($_POST['username'] ?? ''), (string) ($_POST['password'] ?? ''), false);
             if ($logged === null) {
                 flash('Kullanıcı adı veya parola hatalı.');
                 go('/login');
             }
             go('/dashboard');
         }
+        if ($path === '/admin/login') {
+            $logged = auth_login((string) ($_POST['username'] ?? ''), (string) ($_POST['password'] ?? ''), true);
+            if ($logged === null) {
+                flash('Yönetici kullanıcı adı veya parola hatalı.');
+                go('/admin/login');
+            }
+            go('/admin');
+        }
         if ($path === '/logout') {
             auth_logout();
             go('/');
+        }
+        if ($path === '/admin/logout') {
+            auth_logout();
+            go('/admin/login');
         }
         if ($path === '/dashboard') {
             $user = require_login();
@@ -227,12 +245,19 @@ if ($path === '/logout' && $method === 'GET') {
     auth_logout();
     go('/');
 }
+if ($path === '/admin/logout' && $method === 'GET') {
+    auth_logout();
+    go('/admin/login');
+}
 
 $user = auth_user();
+$admin = admin_user();
+$isAdminSide = str_starts_with($path, '/admin');
 $pages = [
     '/' => ['home', 'Tek API, Tüm Ücretsiz Modeller'],
-    '/register' => ['auth', 'Kayıt Ol'],
-    '/login' => ['auth', 'Giriş Yap'],
+    '/register' => ['auth', 'Kullanıcı Kaydı'],
+    '/login' => ['auth', 'Kullanıcı Girişi'],
+    '/admin/login' => ['auth', 'Yönetici Girişi'],
     '/dashboard' => ['dashboard', 'Kontrol Paneli'],
     '/models' => ['models', 'Model Kataloğu'],
     '/playground' => ['playground', 'Playground'],
@@ -247,8 +272,9 @@ if (!isset($pages[$path])) {
 } else {
     [$page, $title] = $pages[$path];
     if (in_array($path, ['/register', '/login'], true) && $user !== null) go('/dashboard');
+    if ($path === '/admin/login' && $admin !== null) go('/admin');
     if (in_array($path, ['/dashboard', '/playground'], true)) require_login();
-    if ($path === '/admin') require_admin();
+    if ($path === '/admin') $user = require_admin();
 }
 
 $errors = $_SESSION['form_errors'] ?? [];

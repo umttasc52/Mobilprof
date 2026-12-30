@@ -29,7 +29,7 @@
 - **Test:** `php -l`; yerel MariaDB'ye `schema.sql` yükle; `db()` ile CRUD/fetchColumn/rowCount/lastInsertId doğrula.
 
 ### 2. Kimlik doğrulama + tek birleşik API anahtarı
-- `private/auth.php`: ilk kayıt admin, `password_hash`, oturum + CSRF, `sfapi_…` anahtar üretimi (SHA-256 hash, prefix) ve yenileme.
+- `private/auth.php`: ayrı kullanıcı/yönetici oturumu ve girişi, `password_hash`, CSRF, `sfapi_…` anahtar üretimi (SHA-256 hash, prefix) ve yenileme; `setup.php` ile tek seferlik ilk yönetici kurulumu (self-delete).
 - `views/layout.php`, `views/auth.php`, `index.php` auth rotaları.
 - **Test:** kayıt → giriş → anahtar oluşturma/yenileme → CSRF reddi → oturum kapanışı (curl + cookie jar).
 

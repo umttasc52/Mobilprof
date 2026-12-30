@@ -52,7 +52,7 @@ Mevcut `php/` ve Node sürümü (`src/`, `package.json`, `db/`) silinmez; yeni u
 ## Görünüm (FreeLLMAPI'den farklı)
 Koyu lacivert/zümrüt + turkuaz vurgu (`#0b1f2a`, `#22d3ee`, `#a3e635`), ızgara dokulu arka plan, kart tabanlı düzen, Türkçe ilk dil.
 - `/` tanıtım + canlı sayaçlar + nasıl çalışır + başlangıç adımları
-- `/register`, `/login` (ilk kayıt isteğe bağlı admin)
+- `/register`, `/login` yalnızca kullanıcı; `/admin/setup` (tek seferlik, self-delete), `/admin/login`, `/admin` yönetici tarafı
 - `/dashboard`: tek API anahtarı, sağlayıcı anahtar kasası (ekleme/test/silme), model kataloğu arama/filtre, kullanım istatistikleri, playground
 - `/admin`: sağlayıcı ve model ekleme/düzenleme (manuel katalog), kullanıcı listesi
 

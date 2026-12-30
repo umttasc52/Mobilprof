@@ -22,10 +22,32 @@ function auth_user(): ?array
     if ($id <= 0) {
         return null;
     }
-    $row = db()->prepare('SELECT id, username, password_hash, api_key_hash, api_key_prefix, is_admin, created_at FROM users WHERE id = ? LIMIT 1')
+    $row = db()->prepare('SELECT id, username, password_hash, api_key_hash, api_key_prefix, is_admin, created_at FROM users WHERE id = ? AND is_admin = 0 LIMIT 1')
         ->execute([$id])
         ->fetch();
     return $row ?: null;
+}
+
+function admin_user(): ?array
+{
+    auth_ensure_session();
+    $id = $_SESSION['sf_admin_id'] ?? null;
+    if (!is_int($id) && !(is_string($id) && ctype_digit($id))) {
+        return null;
+    }
+    $id = (int)$id;
+    if ($id <= 0) {
+        return null;
+    }
+    $row = db()->prepare('SELECT id, username, password_hash, api_key_hash, api_key_prefix, is_admin, created_at FROM users WHERE id = ? AND is_admin = 1 LIMIT 1')
+        ->execute([$id])
+        ->fetch();
+    return $row ?: null;
+}
+
+function admin_count(): int
+{
+    return (int)db()->query('SELECT COUNT(*) FROM users WHERE is_admin = 1')->fetchColumn();
 }
 
 function require_login(): array
@@ -39,14 +61,14 @@ function require_login(): array
 
 function require_admin(): array
 {
-    $user = require_login();
-    if ((int)($user['is_admin'] ?? 0) !== 1) {
-        go('/dashboard');
+    $admin = admin_user();
+    if ($admin === null) {
+        go('/admin/login');
     }
-    return $user;
+    return $admin;
 }
 
-function auth_register(string $username, string $password): array
+function auth_create_account(string $username, string $password, bool $isAdmin): array
 {
     $username = trim($username);
     if (!preg_match('/^[a-zA-Z0-9_.-]{3,60}$/', $username)) {
@@ -63,13 +85,9 @@ function auth_register(string $username, string $password): array
         throw new RuntimeException('Bu kullanıcı adı zaten kullanılıyor.');
     }
 
-    $countRow = db()->query('SELECT COUNT(*) AS c FROM users')->fetch();
-    $isFirst = ((int)($countRow['c'] ?? 0)) === 0;
-    $isAdmin = $isFirst ? 1 : 0;
     $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-
     db()->prepare('INSERT INTO users (username, password_hash, is_admin, created_at) VALUES (?, ?, ?, NOW())')
-        ->execute([$username, $passwordHash, $isAdmin]);
+        ->execute([$username, $passwordHash, $isAdmin ? 1 : 0]);
 
     $id = db()->lastInsertId();
     $user = db()->prepare('SELECT id, username, password_hash, api_key_hash, api_key_prefix, is_admin, created_at FROM users WHERE id = ? LIMIT 1')
@@ -81,21 +99,33 @@ function auth_register(string $username, string $password): array
     return $user;
 }
 
-function auth_login(string $username, string $password): ?array
+function auth_register(string $username, string $password): array
+{
+    return auth_create_account($username, $password, false);
+}
+
+function auth_setup_admin(string $username, string $password): array
+{
+    if (admin_count() > 0) {
+        throw new RuntimeException('İlk yönetici zaten oluşturulmuş.');
+    }
+    return auth_create_account($username, $password, true);
+}
+
+function auth_login(string $username, string $password, bool $admin = false): ?array
 {
     auth_ensure_session();
     $username = trim($username);
-    $row = db()->prepare('SELECT id, username, password_hash, api_key_hash, api_key_prefix, is_admin, created_at FROM users WHERE username = ? LIMIT 1')
-        ->execute([$username])
+    $role = $admin ? 1 : 0;
+    $row = db()->prepare('SELECT id, username, password_hash, api_key_hash, api_key_prefix, is_admin, created_at FROM users WHERE username = ? AND is_admin = ? LIMIT 1')
+        ->execute([$username, $role])
         ->fetch();
-    if (!$row) {
-        return null;
-    }
-    if (!password_verify($password, (string)$row['password_hash'])) {
+    if (!$row || !password_verify($password, (string)$row['password_hash'])) {
         return null;
     }
     session_regenerate_id(true);
-    $_SESSION['sf_user_id'] = (int)$row['id'];
+    $_SESSION = [];
+    $_SESSION[$admin ? 'sf_admin_id' : 'sf_user_id'] = (int)$row['id'];
     return $row;
 }
 

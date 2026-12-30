@@ -16,9 +16,11 @@ Kendi ücretsiz sağlayıcı anahtarlarını **tek bir OpenAI-uyumlu API** altı
 ## Kurulum
 1. MySQL'de bir veritabanı ve kullanıcı oluşturun.
 2. `schema.sql` dosyasını phpMyAdmin veya `mysql` ile içe aktarın (ilk sayfa açılışında tablolar otomatik de oluşturulur).
-3. `config.example.php` dosyasını `config.php` olarak kopyalayın; `db_*` ve uzun rastgele bir `app_secret` girin.
+3. `config.example.php` dosyasını `config.php` olarak kopyalayın; `db_*`, uzun rastgele bir `app_secret` ve tek seferlik bir `setup_key` girin.
 4. `superfreeapi/` klasörünü web köküne veya bir alt dizine yükleyin. `.htaccess` tüm yolları `index.php` içine yönlendirir, `config.php` ve `private/` erişime kapatılır.
-5. Siteyi açın: **ilk kayıt olan kullanıcı yönetici olur.**
+5. **Yönetici ve kullanıcı tarafı ayrıdır:**
+   - `/admin/setup` (veya `/setup`) adresini açıp `setup_key` ile **ilk yöneticiyi** oluşturun. Başarılı kurulumda `setup.php` dosyası **kendini otomatik olarak siler** ve sayfa bir daha açılamaz.
+   - `/admin/login` → yalnızca yönetici oturumu; `/register` ve `/login` → yalnızca normal kullanıcı oturumu (kullanıcı kaydı asla yönetici yetkisi vermez).
 6. Yönetim panelinden sağlayıcı (ör. `https://api.groq.com/openai/v1`) ve modellerini ekleyin.
 7. Kullanıcı panelinden kendi ücretsiz sağlayıcı anahtarlarını ekleyip test edin; birleşik `sfapi_…` anahtarınızı kopyalayın.
 

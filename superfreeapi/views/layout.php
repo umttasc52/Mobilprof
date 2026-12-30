@@ -5,6 +5,8 @@ $allowedPages = ['home', 'auth', 'dashboard', 'admin', 'models', 'playground', '
 $page = isset($page) && in_array((string)$page, $allowedPages, true) ? (string)$page : 'home';
 $title = isset($title) ? (string)$title : 'SuperFreeAPI';
 $user = $user ?? null;
+$admin = $admin ?? null;
+$isAdminSide = $isAdminSide ?? false;
 $base = $base ?? base_path();
 $path = route_path();
 $flash = flash_pop();
@@ -25,31 +27,46 @@ $appName = (string)($config['app_name'] ?? 'SuperFreeAPI');
   <div class="grid-bg" aria-hidden="true"></div>
   <header class="topbar">
     <div class="container nav">
-      <a class="brand" href="<?= h($base) ?>/"><span class="brand-mark" aria-hidden="true"></span><span><?= h($appName) ?></span></a>
-      <nav class="nav-links" aria-label="Ana menü">
-        <a href="<?= h($base) ?>/models" <?= $path === '/models' ? 'class="active"' : '' ?>>Modeller</a>
-        <a href="<?= h($base) ?>/docs" <?= $path === '/docs' ? 'class="active"' : '' ?>>Doküman</a>
-        <?php if ($user !== null): ?>
-          <a href="<?= h($base) ?>/dashboard" <?= $path === '/dashboard' ? 'class="active"' : '' ?>>Panel</a>
-          <a href="<?= h($base) ?>/playground" <?= $path === '/playground' ? 'class="active"' : '' ?>>Playground</a>
-          <?php if ((int)($user['is_admin'] ?? 0) === 1): ?>
-            <a href="<?= h($base) ?>/admin" <?= $path === '/admin' ? 'class="active"' : '' ?>>Yönetim</a>
+      <a class="brand" href="<?= h($base . ($isAdminSide ? '/admin' : '/')) ?>"><span class="brand-mark" aria-hidden="true"></span><span><?= h($appName) ?><?= $isAdminSide ? ' <small class="muted">Yönetim</small>' : '' ?></span></a>
+      <?php if ($isAdminSide): ?>
+        <nav class="nav-links" aria-label="Yönetim menüsü">
+          <a href="<?= h($base) ?>/admin" <?= $path === '/admin' ? 'class="active"' : '' ?>>Katalog Yönetimi</a>
+        </nav>
+        <div class="nav-actions">
+          <?php if ($admin !== null): ?>
+            <span class="user-chip">@<?= h((string)$admin['username']) ?></span>
+            <form method="post" action="<?= h($base) ?>/admin/logout" class="inline-form">
+              <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+              <input type="hidden" name="action" value="logout">
+              <button type="submit" class="btn btn-ghost btn-sm">Çıkış</button>
+            </form>
+          <?php else: ?>
+            <a class="btn btn-ghost btn-sm" href="<?= h($base) ?>/admin/login">Yönetici Girişi</a>
           <?php endif; ?>
-        <?php endif; ?>
-      </nav>
-      <div class="nav-actions">
-        <?php if ($user !== null): ?>
-          <span class="user-chip">@<?= h((string)$user['username']) ?></span>
-          <form method="post" action="<?= h($base) ?>/logout" class="inline-form">
-            <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-            <input type="hidden" name="action" value="logout">
-            <button type="submit" class="btn btn-ghost btn-sm">Çıkış</button>
-          </form>
-        <?php else: ?>
-          <a class="btn btn-ghost btn-sm" href="<?= h($base) ?>/login">Giriş</a>
-          <a class="btn btn-sm" href="<?= h($base) ?>/register">Başla</a>
-        <?php endif; ?>
-      </div>
+        </div>
+      <?php else: ?>
+        <nav class="nav-links" aria-label="Ana menü">
+          <a href="<?= h($base) ?>/models" <?= $path === '/models' ? 'class="active"' : '' ?>>Modeller</a>
+          <a href="<?= h($base) ?>/docs" <?= $path === '/docs' ? 'class="active"' : '' ?>>Doküman</a>
+          <?php if ($user !== null): ?>
+            <a href="<?= h($base) ?>/dashboard" <?= $path === '/dashboard' ? 'class="active"' : '' ?>>Panel</a>
+            <a href="<?= h($base) ?>/playground" <?= $path === '/playground' ? 'class="active"' : '' ?>>Playground</a>
+          <?php endif; ?>
+        </nav>
+        <div class="nav-actions">
+          <?php if ($user !== null): ?>
+            <span class="user-chip">@<?= h((string)$user['username']) ?></span>
+            <form method="post" action="<?= h($base) ?>/logout" class="inline-form">
+              <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+              <input type="hidden" name="action" value="logout">
+              <button type="submit" class="btn btn-ghost btn-sm">Çıkış</button>
+            </form>
+          <?php else: ?>
+            <a class="btn btn-ghost btn-sm" href="<?= h($base) ?>/login">Giriş</a>
+            <a class="btn btn-sm" href="<?= h($base) ?>/register">Başla</a>
+          <?php endif; ?>
+        </div>
+      <?php endif; ?>
     </div>
   </header>
 
