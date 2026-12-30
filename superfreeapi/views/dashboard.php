@@ -38,7 +38,8 @@ foreach ($usage as $u) {
 <section class="panel">
   <div class="panel-head"><h2>Hızlı erişim</h2></div>
   <div class="notice-list">
-    <div class="list-row"><span class="title">Keys</span><span class="sub">Birleşik ve sağlayıcı anahtarlarını yönet</span><a class="btn btn-xs btn-primary" href="<?= h($base) ?>/keys">Aç</a></div>
+    <div class="list-row"><span class="title">Keys</span><span class="sub">Birleşik API anahtarın</span><a class="btn btn-xs btn-primary" href="<?= h($base) ?>/keys">Aç</a></div>
+    <div class="list-row"><span class="title">Providers</span><span class="sub">Sağlayıcı ekle ve düzenle</span><a class="btn btn-xs" href="<?= h($base) ?>/providers">Aç</a></div>
     <div class="list-row"><span class="title">Test</span><span class="sub">superfreeapi modelini canlı dene</span><a class="btn btn-xs" href="<?= h($base) ?>/playground">Aç</a></div>
     <div class="list-row"><span class="title">Döküman</span><span class="sub">Base URL ve istek örnekleri</span><a class="btn btn-xs" href="<?= h($base) ?>/docs">Aç</a></div>
   </div>

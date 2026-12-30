@@ -22,7 +22,7 @@ declare(strict_types=1);
     <textarea id="pg-message" rows="4" required placeholder="Bir şey sor…">Merhaba! Hangi sağlayıcı üzerinden yanıt veriyorsun?</textarea>
     <div class="form-actions">
       <button id="playground-run" type="submit" class="btn">İsteği gönder</button>
-      <a class="btn btn-ghost" href="<?= h($base) ?>/keys">Sağlayıcı anahtarı ekle</a>
+      <a class="btn btn-ghost" href="<?= h($base) ?>/providers">Sağlayıcı anahtarı ekle</a>
     </div>
   </form>
   <div style="margin-top:20px">

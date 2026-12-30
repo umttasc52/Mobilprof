@@ -140,67 +140,90 @@ if ($method === 'POST') {
             auth_logout();
             go('/admin/login');
         }
-        if ($path === '/dashboard' || $path === '/keys') {
+        if (in_array($path, ['/keys', '/providers'], true)) {
             $user = require_login();
             $uid = (int) $user['id'];
-            if ($action === 'rotate_key') {
+            if ($path === '/keys' && $action === 'rotate_key') {
                 $_SESSION['new_api_key'] = auth_issue_key($uid);
                 flash('Yeni birleşik API anahtarı oluşturuldu. Eski anahtar artık geçersiz.');
                 go('/keys');
             }
-            if ($action === 'save_vault_key') {
-                $providerId = (int) ($_POST['provider_id'] ?? 0);
-                $apiKey = trim((string) ($_POST['api_key'] ?? ''));
-                $label = trim((string) ($_POST['label'] ?? ''));
-                if ($providerId <= 0 || $apiKey === '') {
-                    flash('Sağlayıcı ve API anahtarı zorunludur.');
-                    go('/keys');
+            if ($path === '/providers') {
+                if ($action === 'save_vault_key') {
+                    $providerId = (int) ($_POST['provider_id'] ?? 0);
+                    $apiKey = trim((string) ($_POST['api_key'] ?? ''));
+                    $label = trim((string) ($_POST['label'] ?? ''));
+                    if ($providerId <= 0 || $apiKey === '') {
+                        flash('Sağlayıcı ve API anahtarı zorunludur.');
+                        go('/providers');
+                    }
+                    if (catalog_provider($providerId, $uid) === null) {
+                        flash('Sağlayıcı bulunamadı.');
+                        go('/providers');
+                    }
+                    vault_save_key($uid, $providerId, $apiKey, $label);
+                    flash('Sağlayıcı anahtarı şifreli olarak kaydedildi.');
+                    go('/providers');
                 }
-                if (catalog_provider($providerId, $uid) === null) {
-                    flash('Sağlayıcı bulunamadı.');
-                    go('/keys');
+                if ($action === 'save_custom_provider') {
+                    catalog_save_custom_provider($uid, $_POST);
+                    flash('Custom sağlayıcı şifreli olarak eklendi.');
+                    go('/providers');
                 }
-                vault_save_key($uid, $providerId, $apiKey, $label);
-                flash('Sağlayıcı anahtarı şifreli olarak kaydedildi.');
-                go('/keys');
-            }
-            if ($action === 'save_custom_provider') {
-                catalog_save_custom_provider($uid, $_POST);
-                flash('Custom sağlayıcı şifreli olarak eklendi.');
-                go('/keys');
-            }
-            if ($action === 'delete_vault_key') {
-                $providerId = (int) ($_POST['provider_id'] ?? 0);
-                vault_delete_key($uid, $providerId);
-                $owned = catalog_provider($providerId, $uid);
-                if ($owned !== null && (int)($owned['owner_user_id'] ?? 0) === $uid) {
-                    catalog_delete_custom_provider($uid, $providerId);
+                if ($action === 'update_vault_key') {
+                    $providerId = (int) ($_POST['provider_id'] ?? 0);
+                    $apiKey = trim((string) ($_POST['api_key'] ?? ''));
+                    $label = trim((string) ($_POST['label'] ?? ''));
+                    $owned = catalog_provider($providerId, $uid);
+                    if (!$owned) {
+                        flash('Sağlayıcı bulunamadı.');
+                        go('/providers');
+                    }
+                    if ((int)($owned['owner_user_id'] ?? 0) === $uid) {
+                        catalog_update_custom_provider($uid, $providerId, $_POST);
+                    }
+                    if ($apiKey !== '') {
+                        vault_save_key($uid, $providerId, $apiKey, $label);
+                    } else {
+                        db()->prepare('UPDATE user_provider_keys SET label = ? WHERE user_id = ? AND provider_id = ?')
+                            ->execute([$label === '' ? null : mb_substr($label, 0, 100), $uid, $providerId]);
+                    }
+                    flash('Sağlayıcı güncellendi.');
+                    go('/providers');
                 }
-                flash('Sağlayıcı anahtarı kaldırıldı.');
-                go('/keys');
-            }
-            if ($action === 'test_vault_key') {
-                $providerId = (int) ($_POST['provider_id'] ?? 0);
-                $row = db()->prepare('SELECT key_ciphertext, key_iv, key_tag FROM user_provider_keys WHERE user_id=? AND provider_id=? LIMIT 1');
-                $row->execute([$uid, $providerId]);
-                $stored = $row->fetch();
-                $provider = catalog_provider($providerId);
-                if (!$stored || !$provider) {
-                    flash('Test edilecek anahtar bulunamadı.');
-                    go('/keys');
+                if ($action === 'delete_vault_key') {
+                    $providerId = (int) ($_POST['provider_id'] ?? 0);
+                    vault_delete_key($uid, $providerId);
+                    $owned = catalog_provider($providerId, $uid);
+                    if ($owned !== null && (int)($owned['owner_user_id'] ?? 0) === $uid) {
+                        catalog_delete_custom_provider($uid, $providerId);
+                    }
+                    flash('Sağlayıcı kaldırıldı.');
+                    go('/providers');
                 }
-                $result = vault_test_key($provider, vault_decrypt($stored));
-                $statusText = $result['ok'] ? 'Bağlantı başarılı' : 'Bağlantı başarısız';
-                db()->prepare('UPDATE user_provider_keys SET health_status=?, last_used_at=NOW() WHERE user_id=? AND provider_id=?')
-                    ->execute([$result['ok'] ? 'ok' : 'error: ' . $result['status'], $uid, $providerId]);
-                flash($statusText . ' (HTTP ' . $result['status'] . '): ' . $result['message']);
-                go('/keys');
-            }
-            if ($action === 'revoke_key') {
-                db()->prepare('UPDATE cooldowns SET until=NOW(), reason=? WHERE user_id=? AND provider_id=?')
-                    ->execute(['Kullanıcı tarafından geçici olarak durduruldu', $uid, (int) ($_POST['provider_id'] ?? 0)]);
-                flash('Sağlayıcı geçici olarak devre dışı bırakıldı.');
-                go('/keys');
+                if ($action === 'test_vault_key') {
+                    $providerId = (int) ($_POST['provider_id'] ?? 0);
+                    $row = db()->prepare('SELECT key_ciphertext, key_iv, key_tag FROM user_provider_keys WHERE user_id=? AND provider_id=? LIMIT 1');
+                    $row->execute([$uid, $providerId]);
+                    $stored = $row->fetch();
+                    $provider = catalog_provider($providerId, $uid);
+                    if (!$stored || !$provider) {
+                        flash('Test edilecek anahtar bulunamadı.');
+                        go('/providers');
+                    }
+                    $result = vault_test_key($provider, vault_decrypt($stored));
+                    $statusText = $result['ok'] ? 'Bağlantı başarılı' : 'Bağlantı başarısız';
+                    db()->prepare('UPDATE user_provider_keys SET health_status=?, last_used_at=NOW() WHERE user_id=? AND provider_id=?')
+                        ->execute([$result['ok'] ? 'ok' : 'error: ' . $result['status'], $uid, $providerId]);
+                    flash($statusText . ' (HTTP ' . $result['status'] . '): ' . $result['message']);
+                    go('/providers');
+                }
+                if ($action === 'revoke_key') {
+                    db()->prepare('UPDATE cooldowns SET until=NOW(), reason=? WHERE user_id=? AND provider_id=?')
+                        ->execute(['Kullanıcı tarafından geçici olarak durduruldu', $uid, (int) ($_POST['provider_id'] ?? 0)]);
+                    flash('Sağlayıcı geçici olarak devre dışı bırakıldı.');
+                    go('/providers');
+                }
             }
         }
         if ($path === '/admin') {
@@ -317,6 +340,7 @@ $pages = [
     '/admin/login' => ['auth', 'Yönetici Girişi'],
     '/dashboard' => ['dashboard', 'Kontrol Paneli'],
     '/keys' => ['keys', 'Anahtarlar'],
+    '/providers' => ['providers', 'Sağlayıcılar'],
     '/profile' => ['profile', 'Profil'],
     '/models' => ['models', 'Model Kataloğu'],
     '/playground' => ['playground', 'Playground'],
@@ -332,7 +356,7 @@ if (!isset($pages[$path])) {
     [$page, $title] = $pages[$path];
     if (in_array($path, ['/register', '/login'], true) && $user !== null) go('/dashboard');
     if ($path === '/admin/login' && $admin !== null) go('/admin');
-    if (in_array($path, ['/dashboard', '/keys', '/profile', '/playground'], true)) require_login();
+    if (in_array($path, ['/dashboard', '/keys', '/providers', '/profile', '/playground'], true)) require_login();
     if ($path === '/admin') $user = require_admin();
 }
 

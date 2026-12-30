@@ -163,6 +163,15 @@ details summary::-webkit-details-marker{display:none}
 details summary::before{content:'+ ';color:var(--muted)}
 details[open] summary::before{content:'− '}
 details .details-body{margin-top:10px}
+details.accordion{padding:0}
+details.accordion>summary{display:flex;align-items:center;gap:8px;padding:12px 13px;
+  color:var(--text);font-size:13px;font-weight:700;cursor:pointer;list-style:none}
+details.accordion>summary::-webkit-details-marker{display:none}
+details.accordion>summary::before{content:'▸';order:3;color:var(--accent);font-size:12px;transition:transform .15s}
+details.accordion[open]>summary::before{transform:rotate(90deg)}
+.accordion-sub{margin-left:auto;order:2;font-size:10px;font-weight:600;color:var(--muted);
+  background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 7px}
+details.accordion .details-body{margin-top:0;padding:12px 13px 13px;border-top:1px solid var(--line)}
 
 @media(min-width:860px){
   .app-shell{margin-left:220px}

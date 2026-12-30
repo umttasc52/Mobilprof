@@ -73,7 +73,7 @@ function vault_user_keys(int $userId): array
 {
     return db()->prepare(
         'SELECT k.id, k.provider_id, k.label, k.enabled, k.health_status, k.last_used_at, k.created_at,
-                p.slug, p.name, p.base_url, p.auth_header, p.auth_prefix, p.extra_headers, p.priority
+                p.owner_user_id, p.slug, p.name, p.base_url, p.auth_header, p.auth_prefix, p.extra_headers, p.priority
          FROM user_provider_keys k
          INNER JOIN providers p ON p.id = k.provider_id
          WHERE k.user_id = ?

@@ -149,6 +149,32 @@ function catalog_save_custom_provider(int $userId, array $d): int
     return $providerId;
 }
 
+function catalog_update_custom_provider(int $userId, int $providerId, array $d): void
+{
+    $name = trim((string)($d['name'] ?? ''));
+    $baseUrl = rtrim(trim((string)($d['base_url'] ?? '')), '/');
+    $modelId = trim((string)($d['model_id'] ?? ''));
+    if ($name === '' || $baseUrl === '' || $modelId === '') {
+        throw new RuntimeException('Ad, Base URL ve Model ID zorunludur.');
+    }
+    if (!preg_match('#^https?://#i', $baseUrl)) {
+        throw new RuntimeException('Base URL http:// veya https:// ile başlamalıdır.');
+    }
+    if (!preg_match('/^[A-Za-z0-9_.: \/-]{1,160}$/', $modelId)) {
+        throw new RuntimeException('Model ID geçersiz.');
+    }
+    db()->prepare('UPDATE providers SET name = ?, base_url = ? WHERE id = ? AND owner_user_id = ?')
+        ->execute([mb_substr($name, 0, 120), mb_substr($baseUrl, 0, 255), $providerId, $userId]);
+    $model = db()->prepare('SELECT id FROM models WHERE provider_id = ? ORDER BY id ASC LIMIT 1')
+        ->execute([$providerId])->fetch();
+    if ($model) {
+        db()->prepare('UPDATE models SET model_id = ?, display_name = ? WHERE id = ?')
+            ->execute([$modelId, mb_substr($name, 0, 160), (int)$model['id']]);
+    } else {
+        catalog_save_model(['provider_id' => $providerId, 'model_id' => $modelId, 'display_name' => $name, 'enabled' => 1]);
+    }
+}
+
 function catalog_delete_custom_provider(int $userId, int $providerId): void
 {
     db()->prepare('DELETE FROM cooldowns WHERE user_id = ? AND provider_id = ?')->execute([$userId, $providerId]);
