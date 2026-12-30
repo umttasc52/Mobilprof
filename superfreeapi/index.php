@@ -103,6 +103,12 @@ if (in_array($path, ['/setup', '/admin/setup'], true)) {
     go('/admin/login');
 }
 
+// Playground: oturumdaki kullanıcı adına doğrudan gateway çalıştır (tarayıcıda API anahtarı yok).
+if ($path === '/playground/run' && $method === 'POST') {
+    check_csrf();
+    gateway_handle(require_login(), '/v1/chat/completions', 'POST');
+}
+
 if ($path === '/providers/fetch-models' && $method === 'POST') {
     check_csrf();
     $apiUserForFetch = require_login();

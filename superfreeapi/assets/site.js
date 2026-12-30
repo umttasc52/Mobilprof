@@ -238,7 +238,7 @@
       var out = document.getElementById('playground-output');
       var status = document.getElementById('playground-status');
       var runBtn = document.getElementById('playground-run');
-      var key = document.getElementById('pg-key').value.trim();
+      var csrf = form.querySelector('input[name="csrf"]').value;
       var model = document.getElementById('pg-model').value;
       var message = document.getElementById('pg-message').value;
       var stream = document.getElementById('pg-stream').checked;
@@ -247,9 +247,9 @@
       status.textContent = 'Gönderiliyor…';
       runBtn.disabled = true;
       try {
-        var res = await fetch(base + '/v1/chat/completions', {
+        var res = await fetch(base + '/playground/run', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
           body: JSON.stringify({
             model: model,
             stream: stream,
