@@ -17,7 +17,7 @@ $appName = (string)($config['app_name'] ?? 'SuperFreeAPI');
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0b1f2a">
+  <meta name="theme-color" content="#0a141e">
   <title><?= h($title) ?> · <?= h($appName) ?></title>
   <link rel="stylesheet" href="<?= h($base) ?>/assets/site.css">
   <script defer src="<?= h($base) ?>/assets/site.js"></script>
@@ -34,7 +34,7 @@ $appName = (string)($config['app_name'] ?? 'SuperFreeAPI');
         </nav>
         <div class="nav-actions">
           <?php if ($admin !== null): ?>
-            <span class="small"><?= h((string)$admin['username']) ?></span>
+            <span class="who small"><?= h((string)$admin['username']) ?></span>
             <form method="post" action="<?= h($base) ?>/admin/logout" class="inline-form">
               <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
               <button type="submit" class="btn btn-sm">Çıkış</button>
