@@ -3,8 +3,8 @@ declare(strict_types=1);
 $uid = (int)$user['id'];
 $keys = vault_user_keys($uid);
 $activeRoutes = 0;
-foreach (catalog_providers(true, $uid) as $p) {
-    $activeRoutes += count(catalog_models((int)$p['id'], true));
+foreach ($keys as $k) {
+    $activeRoutes += count(catalog_models((int)$k['provider_id'], true));
 }
 $usage = [];
 try {
@@ -38,9 +38,9 @@ foreach ($usage as $u) {
 <section class="panel">
   <div class="panel-head"><h2>Hızlı erişim</h2><span class="badge badge-lime">Hazır</span></div>
   <div class="notice-list">
-    <div class="list-row"><span class="title"><svg class="icon icon-sm" style="color:var(--accent)" aria-hidden="true"><use href="#i-key"/></svg> Keys</span><span class="sub">Birleşik API anahtarın ve doküman</span><a class="btn btn-xs btn-primary" href="<?= h($base) ?>/keys">Aç</a></div>
-    <div class="list-row"><span class="title"><svg class="icon icon-sm" style="color:var(--lime)" aria-hidden="true"><use href="#i-server"/></svg> Providers</span><span class="sub">Sağlayıcı ekle ve düzenle</span><a class="btn btn-xs" href="<?= h($base) ?>/providers">Aç</a></div>
-    <div class="list-row"><span class="title"><svg class="icon icon-sm" style="color:var(--accent-2)" aria-hidden="true"><use href="#i-bolt"/></svg> API dokümanı</span><span class="sub">Base URL ve istek örnekleri (Keys içinde)</span><a class="btn btn-xs" href="<?= h($base) ?>/keys#api-doc">Aç</a></div>
+    <div class="list-row"><div><span class="title"><svg class="icon icon-sm" style="color:var(--accent)" aria-hidden="true"><use href="#i-key"/></svg> Keys</span><div class="sub">Birleşik API anahtarın ve doküman</div></div><a class="btn btn-xs btn-primary" href="<?= h($base) ?>/keys">Aç</a></div>
+    <div class="list-row"><div><span class="title"><svg class="icon icon-sm" style="color:var(--lime)" aria-hidden="true"><use href="#i-server"/></svg> Providers</span><div class="sub">Sağlayıcı ekle ve düzenle</div></div><a class="btn btn-xs" href="<?= h($base) ?>/providers">Aç</a></div>
+    <div class="list-row"><div><span class="title"><svg class="icon icon-sm" style="color:var(--accent-2)" aria-hidden="true"><use href="#i-bolt"/></svg> API dokümanı</span><div class="sub">Base URL ve istek örnekleri</div></div><a class="btn btn-xs" href="<?= h($base) ?>/keys#api-doc">Aç</a></div>
   </div>
 </section>
 

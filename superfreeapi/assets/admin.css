@@ -8,6 +8,7 @@
   --display:"Space Grotesk","Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:13px/1.55 var(--font);
   background-image:radial-gradient(900px 520px at 15% -10%,rgba(251,191,36,.12),transparent 65%),
@@ -150,8 +151,9 @@ input[type=checkbox]:checked::after{content:'';position:absolute;left:5px;top:1p
 .list-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);
   border-radius:10px;background:rgba(6,9,17,.6);transition:border-color .16s,background .16s}
 .list-row:hover{border-color:var(--line-strong);background:rgba(15,15,26,.8)}
-.list-row .title{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600;font-size:12.5px}
-.list-row .sub{color:var(--muted);font-size:11px;margin-top:2px;word-break:break-all}
+.list-row>div:first-child{min-width:0;flex:1}
+.list-row .title{display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600;font-size:12.5px}
+.list-row .sub{color:var(--muted);font-size:11px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .action-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .row-menu{position:relative;flex:0 0 auto}
 .dots-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;
@@ -190,6 +192,8 @@ details .details-body{margin-top:10px}
   .list-row .title{font-size:13px}.list-row .sub,.step span{font-size:12px}
 }
 @media(max-width:520px){
-  .row,.steps,.kpi-grid{grid-template-columns:1fr}.who{display:none}
+  .row,.steps{grid-template-columns:1fr}.who{display:none}
+  .kpi-grid{grid-template-columns:repeat(3,1fr);gap:6px}
+  .kpi{padding:9px 8px}.kpi strong{font-size:18px}.kpi span{font-size:9.5px;line-height:1.25}
   .admin-art{padding:18px 16px}.admin-art h1{font-size:24px}
 }

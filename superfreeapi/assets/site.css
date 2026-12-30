@@ -8,6 +8,7 @@
   --display:"Space Grotesk","Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:13px/1.55 var(--font);
   background-image:radial-gradient(900px 520px at 12% -10%,rgba(56,189,248,.14),transparent 65%),
@@ -157,8 +158,9 @@ input[type=checkbox]:checked::after{content:'';position:absolute;left:5px;top:1p
 .list-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);
   border-radius:10px;background:rgba(5,14,23,.55);transition:border-color .16s,background .16s}
 .list-row:hover{border-color:var(--line-strong);background:rgba(10,24,36,.75)}
-.list-row .title{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600;font-size:12.5px}
-.list-row .sub{color:var(--muted);font-size:11px;margin-top:2px;word-break:break-all}
+.list-row>div:first-child{min-width:0;flex:1}
+.list-row .title{display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600;font-size:12.5px}
+.list-row .sub{color:var(--muted);font-size:11px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .action-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .row-menu{position:relative;flex:0 0 auto}
 .dots-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;
