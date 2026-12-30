@@ -40,7 +40,7 @@ foreach ($usage as $u) {
   <div class="notice-list">
     <div class="list-row"><span class="title">Keys</span><span class="sub">Birleşik API anahtarın</span><a class="btn btn-xs btn-primary" href="<?= h($base) ?>/keys">Aç</a></div>
     <div class="list-row"><span class="title">Providers</span><span class="sub">Sağlayıcı ekle ve düzenle</span><a class="btn btn-xs" href="<?= h($base) ?>/providers">Aç</a></div>
-    <div class="list-row"><span class="title">Döküman</span><span class="sub">Base URL ve istek örnekleri</span><a class="btn btn-xs" href="<?= h($base) ?>/docs">Aç</a></div>
+    <div class="list-row"><span class="title">API dokümanı</span><span class="sub">Base URL ve istek örnekleri (Keys içinde)</span><a class="btn btn-xs" href="<?= h($base) ?>/keys#api-doc">Aç</a></div>
   </div>
 </section>
 

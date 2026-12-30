@@ -385,6 +385,10 @@ if ($path === '/admin/logout' && $method === 'GET') {
 $user = auth_user();
 $admin = admin_user();
 $isAdminSide = str_starts_with($path, '/admin');
+if ($path === '/docs') {
+    go('/keys#api-doc');
+}
+
 $pages = [
     '/' => ['home', 'Tek API, Tüm Ücretsiz Modeller'],
     '/register' => ['auth', 'Kullanıcı Kaydı'],
@@ -395,7 +399,6 @@ $pages = [
     '/providers' => ['providers', 'Sağlayıcılar'],
     '/profile' => ['profile', 'Profil'],
     '/models' => ['models', 'Model Kataloğu'],
-    '/docs' => ['docs', 'API Dokümantasyonu'],
     '/admin' => ['admin', 'Katalog Yönetimi'],
 ];
 if (!isset($pages[$path])) {

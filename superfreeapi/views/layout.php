@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-$allowedPages = ['home', 'auth', 'dashboard', 'keys', 'providers', 'profile', 'admin', 'models', 'docs'];
+$allowedPages = ['home', 'auth', 'dashboard', 'keys', 'providers', 'profile', 'admin', 'models'];
 $page = isset($page) && in_array((string)$page, $allowedPages, true) ? (string)$page : 'home';
 $title = isset($title) ? (string)$title : 'SuperFreeAPI';
 $user = $user ?? null;
@@ -17,7 +17,7 @@ $assetVer = ctype_digit((string)($_COOKIE['sf_assets_v'] ?? '')) ? (string)$_COO
 $assetQuery = $assetVer !== '' ? '?v=' . $assetVer : '';
 $menu = $isAdminSide
     ? [['/admin', 'Katalog', '▤'], ['/', 'Kullanıcı tarafı', '↗']]
-    : [['/dashboard', 'Home', '⌂'], ['/keys', 'Keys', '⚿'], ['/providers', 'Providers', '▤'], ['/docs', 'Döküman', '≡']];
+    : [['/dashboard', 'Home', '⌂'], ['/keys', 'Keys', '⚿'], ['/providers', 'Providers', '▤']];
 ?><!doctype html>
 <html lang="tr">
 <head>
