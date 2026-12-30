@@ -247,12 +247,17 @@ if ($method === 'POST') {
                     } else {
                         $providerId = (int)$existing['id'];
                     }
+                    $presetModelIds = [];
                     foreach ($preset['models'] as $m) {
                         [$modelId, $displayName, $context, $stream, $tools, $vision, $quota] = $m;
+                        $presetModelIds[] = $modelId;
                         $found = db()->prepare('SELECT id FROM models WHERE provider_id = ? AND model_id = ? LIMIT 1')
                             ->execute([$providerId, $modelId])
                             ->fetch();
-                        if ($found) continue;
+                        if ($found) {
+                            db()->prepare('UPDATE models SET quota_hint = ? WHERE id = ?')->execute([$quota, (int)$found['id']]);
+                            continue;
+                        }
                         catalog_save_model([
                             'provider_id' => $providerId,
                             'model_id' => $modelId,
@@ -266,8 +271,33 @@ if ($method === 'POST') {
                         ]);
                         $addedModels++;
                     }
+                    // Kaldırılmış/güncel olmayan hazır modelleri temizle (kullanım kaydı varsa devre dışı bırak).
+                    foreach (catalog_models($providerId) as $oldModel) {
+                        if (in_array((string)$oldModel['model_id'], $presetModelIds, true)) continue;
+                        $mid = (int)$oldModel['id'];
+                        $used = (int) db()->prepare('SELECT COUNT(*) FROM usage_stats WHERE model_id = ?')->execute([$oldModel['model_id']])->fetchColumn();
+                        if ($used === 0) {
+                            catalog_delete_model($mid);
+                        } else {
+                            db()->prepare('UPDATE models SET enabled = 0 WHERE id = ?')->execute([$mid]);
+                        }
+                    }
                 }
-                flash("Hazır katalog yüklendi: {$addedProviders} sağlayıcı, {$addedModels} model eklendi (mevcut kayıtlar korundu).");
+                // Doğrulanmamış/kapanmış eski hazır sağlayıcıları temizle (kullanıcı anahtarı varsa yalnızca devre dışı bırak).
+                $presetSlugs = array_column($presets, 'slug');
+                $removedProviders = 0;
+                foreach (db()->query('SELECT id, slug FROM providers WHERE owner_user_id IS NULL')->fetchAll() as $old) {
+                    if (in_array((string)$old['slug'], $presetSlugs, true)) continue;
+                    $used = (int) db()->prepare('SELECT COUNT(*) FROM user_provider_keys WHERE provider_id = ?')
+                        ->execute([(int)$old['id']])->fetchColumn();
+                    if ($used === 0) {
+                        catalog_delete_provider((int)$old['id']);
+                        $removedProviders++;
+                    } else {
+                        db()->prepare('UPDATE providers SET enabled = 0 WHERE id = ?')->execute([(int)$old['id']]);
+                    }
+                }
+                flash("Doğrulanmış ücretsiz katalog yüklendi: {$addedProviders} sağlayıcı, {$addedModels} model eklendi; {$removedProviders} eski/kapanmış sağlayıcı temizlendi.");
                 go('/admin');
             }
             if ($action === 'save_provider') {
