@@ -208,7 +208,20 @@ function gateway_handle_chat(array $user): never
     $isStream = !empty($body['stream']);
     $routes = catalog_routes_for_user($userId, $model);
     if ($routes === []) {
-        json_out(gateway_error_payload('model_not_found', 'Bu model için aktif bir sağlayıcı anahtarı bulunamadı.'), 404);
+        $connected = array_values(array_map(
+            static fn(array $k): string => (string)$k['slug'],
+            vault_user_keys($userId)
+        ));
+        json_out([
+            'error' => [
+                'code' => 'model_not_found',
+                'type' => 'model_not_found',
+                'message' => 'Bu model için aktif bir sağlayıcı anahtarı bulunamadı.',
+                'model' => $model,
+                'connected_providers' => $connected,
+                'hint' => 'Modelin ait olduğu sağlayıcıya panelden kendi anahtarını ekleyin, sağlayıcıyı aktif edin veya model: "auto" deneyin.',
+            ],
+        ], 404);
     }
 
     $errors = [];

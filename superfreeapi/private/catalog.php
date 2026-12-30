@@ -159,9 +159,11 @@ function catalog_routes_for_user(int $userId, string $model): array
 
     if ($model !== 'auto') {
         if (strpos($model, '/') !== false) {
+            // Model ID'leri de '/' içerebilir (ör. "openrouter/free", "deepseek/deepseek-r1:free").
+            // Hem tam model ID hem "provider_slug/model_id" nitelemesi desteklenir.
             [$providerSlug, $modelId] = explode('/', $model, 2);
-            $where[] = 'p.slug = ?';
-            $where[] = 'm.model_id = ?';
+            $where[] = '(m.model_id = ? OR (p.slug = ? AND m.model_id = ?))';
+            $params[] = $model;
             $params[] = $providerSlug;
             $params[] = $modelId;
         } else {
