@@ -1,24 +1,19 @@
 <?php
 declare(strict_types=1);
-$models = catalog_user_models((int)$user['id']);
-$modelOptions = [['id' => 'auto', 'display_name' => 'auto (otomatik geçiş)']];
-foreach ($models as $m) $modelOptions[] = $m;
 ?>
 <div class="section-head">
   <span class="eyebrow">Test alanı</span>
   <h1>Playground</h1>
-  <p>Tek anahtarınla rotaları dene; yanıt başlığında hangi sağlayıcının cevap verdiğini gör.</p>
+  <p>Tek anahtarınla <code>superfreeapi</code> modelini dene; ücretsiz rotalar arka planda otomatik seçilir.</p>
 </div>
 <section class="panel">
   <form id="playground-form" data-base="<?= h($base) ?>">
     <label for="pg-key">Birleşik API anahtarın (<code>sfapi_…</code>)</label>
     <input id="pg-key" type="password" required autocomplete="off" placeholder="sfapi_...">
-    <div class="grid-2">
+    <div class="row">
       <div><label for="pg-model">Model</label>
         <select id="pg-model" name="model">
-          <?php foreach ($modelOptions as $m): ?>
-            <option value="<?= h((string)$m['id']) ?>"><?= h((string)$m['display_name']) ?> (<?= h((string)$m['id']) ?>)</option>
-          <?php endforeach; ?>
+          <option value="superfreeapi">superfreeapi (otomatik)</option>
         </select>
       </div>
       <div><label class="check-row" style="margin-top:28px"><input id="pg-stream" type="checkbox" checked> Streaming (SSE)</label></div>

@@ -4,7 +4,8 @@ Kendi ücretsiz sağlayıcı anahtarlarını **tek bir OpenAI-uyumlu API** altı
 
 - **BYOK:** Kullanıcılar ücretsiz sağlayıcı anahtarlarını panele ekler; anahtarlar MySQL'de **AES-256-GCM** ile şifreli tutulur.
 - **Tek anahtar:** Uygulamalar yalnızca `sfapi_…` birleşik anahtarını kullanır (veritabanında yalnızca SHA-256 hash saklanır).
-- **Otomatik geçiş:** `model: "auto"` veya açık model adıyla tüm uygun rotalar öncelik sırasıyla denenir; 429/5xx/bağlantı hatasında kalıcı cooldown konur ve sıradaki sağlayıcıya geçilir (`Retry-After` destekli).
+- **Tek sanal model:** İstemcilere yalnızca `superfreeapi` modeli gösterilir; alt sağlayıcı ve model adları `/v1/models`, yanıt başlıkları, yanıt gövdesi ve hata detaylarında açılmaz.
+- **Otomatik geçiş:** `model: "superfreeapi"` ile tüm aktif ücretsiz rotalar öncelik sırasıyla denenir; 429/5xx/boş yanıt/bağlantı hatasında kalıcı cooldown konur ve sıradaki rotaya geçilir (`Retry-After` destekli).
 - **Streaming:** `stream: true` ile SSE aktarımı; ilk bayttan önce failover.
 - **Manuel katalog:** Yönetici panelinden sınırsız sayıda OpenAI-uyumlu sağlayıcı ve model tanımlanır.
 - **İstatistik:** İstek, hata, token ve gecikme kayıtları MySQL'de tutulur.
@@ -28,18 +29,18 @@ Kendi ücretsiz sağlayıcı anahtarlarını **tek bir OpenAI-uyumlu API** altı
 | Metot | Yol | Açıklama |
 |---|---|---|
 | GET | `/health` | Sağlık kontrolü (anahtarsız) |
-| GET | `/v1/models` | Kullanılabilir modeller + `auto` |
-| GET | `/v1/providers/status` | Sağlayıcı durum/cooldown bilgisi |
+| GET | `/v1/models` | Yalnızca `superfreeapi` tek modeli |
+| GET | `/v1/providers/status` | Genel durum ve aktif rota sayısı |
 | POST | `/v1/chat/completions` | OpenAI-uyumlu sohbet, JSON veya SSE |
 
 ```bash
 curl https://sunucunuz/superfreeapi/v1/chat/completions \
   -H "Authorization: Bearer sfapi_ANAHTARIN" \
   -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"Merhaba"}]}'
+  -d '{"model":"superfreeapi","messages":[{"role":"user","content":"Merhaba"}]}'
 ```
 
-Başarılı yanıtta `X-SuperFreeAPI-Route: <sağlayıcı>/<model>` başlığı hangi ücretsiz rotanın kullanıldığını gösterir.
+Yanıttaki `model` alanı daima `superfreeapi` döner; gerçek rota yalnızca sunucudaki `usage_stats` / `usage_totals` tablolarında loglanır.
 
 ## Güvenlik ve sınırlar
 - `config.php` ve `private/` asla herkese açık olmamalı; `app_secret` değiştirilmeden bırakılırsa anahtar kasası çalışmaz.

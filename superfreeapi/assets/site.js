@@ -85,8 +85,7 @@
             messages: [{ role: 'user', content: message }]
           })
         });
-        var route = res.headers.get('X-SuperFreeAPI-Route') || '—';
-        status.textContent = 'HTTP ' + res.status + ' · Rota: ' + route;
+        status.textContent = 'HTTP ' + res.status + ' · superfreeapi';
         if (!res.ok) {
           out.textContent = await res.text();
           return;

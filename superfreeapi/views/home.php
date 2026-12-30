@@ -16,7 +16,7 @@ $exampleBase = (($_SERVER['HTTPS'] ?? '') === 'on' ? 'https://' : 'http://') . $
 <div class="steps">
   <div class="step"><strong>1. Sağlayıcı ekle</strong><span>Yönetim panelinden ücretsiz uçları tanımla.</span></div>
   <div class="step"><strong>2. Anahtarını bağla</strong><span>Kendi ücretsiz anahtarın şifreli saklanır.</span></div>
-  <div class="step"><strong>3. Tek API ile kullan</strong><span><code>model: "auto"</code> otomatik geçiş yapar.</span></div>
+  <div class="step"><strong>3. Tek API ile kullan</strong><span><code>model: "superfreeapi"</code> otomatik geçiş yapar.</span></div>
 </div>
 
 <section class="panel">
@@ -24,5 +24,5 @@ $exampleBase = (($_SERVER['HTTPS'] ?? '') === 'on' ? 'https://' : 'http://') . $
   <pre><code>curl <?= h($exampleBase) ?>/v1/chat/completions \
   -H "Authorization: Bearer sfapi_ANAHTARIN" \
   -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"Merhaba"}]}'</code></pre>
+  -d '{"model":"superfreeapi","messages":[{"role":"user","content":"Merhaba"}]}'</code></pre>
 </section>

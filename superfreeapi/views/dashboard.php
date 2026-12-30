@@ -3,7 +3,10 @@ declare(strict_types=1);
 $uid = (int)$user['id'];
 $keys = vault_user_keys($uid);
 $providers = catalog_providers(true);
-$models = catalog_user_models($uid);
+$activeRoutes = 0;
+foreach ($providers as $p) {
+    $activeRoutes += count(catalog_models((int)$p['id'], true));
+}
 $usage = [];
 try {
     $usage = db()->prepare(
@@ -72,30 +75,25 @@ try {
 </section>
 
 <section class="panel">
-  <div class="panel-head"><h2>Kullanılabilir modeller</h2><span class="badge"><?= count($models) ?></span></div>
-  <div class="toolbar"><input type="text" data-filter-target="#model-list" placeholder="Model veya sağlayıcı ara…"></div>
-  <div class="table-wrap" id="model-list">
-    <table><tbody>
-    <?php foreach ($models as $m): ?>
-      <tr data-search="<?= h((string)$m['id'] . ' ' . (string)$m['display_name'] . ' ' . (string)$m['provider_name']) ?>">
-        <td><strong><?= h((string)$m['display_name']) ?></strong> <code class="muted small"><?= h((string)$m['id']) ?></code></td>
-        <td class="muted small"><?= h((string)$m['provider_name']) ?></td>
-      </tr>
-    <?php endforeach; ?>
-    <?php if ($models === []): ?><tr><td class="empty">Anahtar ekledikçe modeller burada görünür.</td></tr><?php endif; ?>
-    </tbody></table>
-  </div>
+  <div class="panel-head"><h2>API modeli</h2><span class="badge badge-lime">superfreeapi</span></div>
+  <p class="muted small">Tek model adı <code>superfreeapi</code>'dır. Bağlı <strong><?= (int)$activeRoutes ?></strong> ücretsiz rota arasında otomatik geçiş yapılır; alt sağlayıcı ve model adları istemciye gösterilmez.</p>
+  <a class="btn btn-sm" href="<?= h($base) ?>/playground">Test et</a>
 </section>
 
 <?php if ($usage !== []): ?>
 <details class="panel">
   <summary>Kullanım özeti</summary>
   <div class="table-wrap">
-    <table><thead><tr><th>Model</th><th>Sağlayıcı</th><th>İstek</th><th>Hata</th><th>Son durum</th></tr></thead><tbody>
-    <?php foreach ($usage as $u): ?>
-      <tr><td><code><?= h((string)$u['model_id']) ?></code></td><td><?= h((string)($u['provider_name'] ?? '—')) ?></td>
-        <td><?= (int)$u['requests'] ?></td><td><?= (int)$u['failures'] ?></td><td><?= h((string)($u['last_status'] ?? '—')) ?></td></tr>
-    <?php endforeach; ?>
+    <table><thead><tr><th>İstek</th><th>Hata</th><th>Son durum</th></tr></thead><tbody>
+    <?php
+      $totalReq = 0; $totalFail = 0; $lastStatus = '—';
+      foreach ($usage as $u) {
+          $totalReq += (int)$u['requests'];
+          $totalFail += (int)$u['failures'];
+          $lastStatus = (string)($u['last_status'] ?? $lastStatus);
+      }
+    ?>
+      <tr><td><?= $totalReq ?></td><td><?= $totalFail ?></td><td><?= h($lastStatus) ?></td></tr>
     </tbody></table>
   </div>
 </details>

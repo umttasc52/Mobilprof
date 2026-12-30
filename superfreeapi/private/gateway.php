@@ -131,46 +131,32 @@ function gateway_handle(array $user, string $path, string $method): never
     $path = '/' . ltrim($path, '/');
 
     if ($method === 'GET' && $path === '/v1/models') {
-        $models = catalog_user_models($userId);
-        $data = [
-            ['id' => 'auto', 'object' => 'model', 'owned_by' => 'superfreeapi'],
-        ];
-        foreach ($models as $m) {
-            $data[] = $m;
-        }
-        json_out(['object' => 'list', 'data' => $data]);
+        // Dışarıya yalnızca tek sanal model gösterilir; alt sağlayıcı/modeller gizlidir.
+        json_out([
+            'object' => 'list',
+            'data' => [[
+                'id' => 'superfreeapi',
+                'object' => 'model',
+                'owned_by' => 'superfreeapi',
+                'display_name' => 'SuperFreeAPI',
+                'description' => 'Tüm ücretsiz rotalar arasında otomatik geçiş',
+            ]],
+        ]);
     }
 
     if ($method === 'GET' && $path === '/v1/providers/status') {
-        $keys = vault_user_keys($userId);
-        $out = [];
-        foreach ($keys as $k) {
-            $providerId = (int)($k['provider_id'] ?? 0);
-            $active = gateway_cooldown_active($userId, $providerId);
-            $cooldownUntil = null;
-            if ($active) {
-                $row = db()->prepare('SELECT `until`, reason FROM cooldowns WHERE user_id = ? AND provider_id = ? LIMIT 1')
-                    ->execute([$userId, $providerId])
-                    ->fetch();
-                if ($row) {
-                    $cooldownUntil = $row['until'];
-                    $k['cooldown_reason'] = $row['reason'];
-                }
-            } else {
-                // clear expired marker visibility is optional; report actual state
-                $row = db()->prepare('SELECT `until`, reason FROM cooldowns WHERE user_id = ? AND provider_id = ? LIMIT 1')
-                    ->execute([$userId, $providerId])
-                    ->fetch();
-                if ($row) {
-                    $cooldownUntil = $row['until'];
-                    $k['cooldown_reason'] = $row['reason'];
-                }
+        $active = 0;
+        foreach (vault_user_keys($userId) as $k) {
+            if (!gateway_cooldown_active($userId, (int)($k['provider_id'] ?? 0))) {
+                $active++;
             }
-            $k['cooldown_active'] = $active;
-            $k['cooldown_until'] = $cooldownUntil;
-            $out[] = $k;
         }
-        json_out(['data' => $out]);
+        json_out([
+            'service' => 'superfreeapi',
+            'model' => 'superfreeapi',
+            'status' => $active > 0 ? 'ok' : 'unavailable',
+            'active_routes' => $active,
+        ]);
     }
 
     if ($method === 'POST' && $path === '/v1/chat/completions') {
@@ -190,7 +176,6 @@ function gateway_sse_headers(string $routeLabel): void
     header('Cache-Control: no-cache, no-transform');
     header('Connection: keep-alive');
     header('X-Accel-Buffering: no');
-    header('X-SuperFreeAPI-Route: ' . $routeLabel);
 }
 
 function gateway_handle_chat(array $user): never
@@ -201,27 +186,20 @@ function gateway_handle_chat(array $user): never
     if (!is_array($body)) {
         json_out(gateway_error_payload('invalid_request_error', 'Request body must be valid JSON.'), 400);
     }
-    $model = trim((string)($body['model'] ?? ''));
-    if ($model === '') {
+    $requestedModel = trim((string)($body['model'] ?? ''));
+    if ($requestedModel === '') {
         json_out(gateway_error_payload('invalid_request_error', 'The model field is required.'), 400);
     }
+    if ($requestedModel !== 'superfreeapi' && $requestedModel !== 'auto') {
+        json_out(gateway_error_payload('model_not_found', 'Kullanılabilir tek model: superfreeapi'), 404);
+    }
     $isStream = !empty($body['stream']);
-    $routes = catalog_routes_for_user($userId, $model);
+    $routes = catalog_routes_for_user($userId, 'auto');
     if ($routes === []) {
-        $connected = array_values(array_map(
-            static fn(array $k): string => (string)$k['slug'],
-            vault_user_keys($userId)
-        ));
-        json_out([
-            'error' => [
-                'code' => 'model_not_found',
-                'type' => 'model_not_found',
-                'message' => 'Bu model için aktif bir sağlayıcı anahtarı bulunamadı.',
-                'model' => $model,
-                'connected_providers' => $connected,
-                'hint' => 'Modelin ait olduğu sağlayıcıya panelden kendi anahtarını ekleyin, sağlayıcıyı aktif edin veya model: "auto" deneyin.',
-            ],
-        ], 404);
+        json_out(gateway_error_payload(
+            'model_not_found',
+            'Aktif ücretsiz rota bulunamadı. Panelden en az bir sağlayıcı anahtarı ekleyin.'
+        ), 404);
     }
 
     $errors = [];
@@ -270,6 +248,7 @@ function gateway_handle_chat(array $user): never
         $contentFilter = false;
         $streamHold = true;
         $streamBuffer = '';
+        $lineBuffer = '';
         $streamId = '';
         $streamModel = (string)$modelRow['model_id'];
         $pendingDone = false;
@@ -299,20 +278,30 @@ function gateway_handle_chat(array $user): never
             $opts[CURLOPT_WRITEFUNCTION] = static function ($ch, string $chunk) use (
                 &$upstreamStatus, &$sseSent, &$errorBuffer, &$eventBuffer, &$usage,
                 &$sawFinishReason, &$sawContent, &$contentFilter, &$streamHold, &$streamBuffer,
-                &$streamId, &$streamModel, &$pendingDone, $routeLabel
+                &$lineBuffer, &$streamId, &$streamModel, &$pendingDone, $routeLabel
             ): int {
                 if ($upstreamStatus >= 400 && !$sseSent) {
                     $errorBuffer .= $chunk;
                     return strlen($chunk);
                 }
-                // Upstream [DONE] sonunu geri tut; gerekirse önce son finish_reason parçasını ekleyeceğiz.
+                // Satırları tamponla: [DONE] geri tutulur, model alanı 'superfreeapi' olarak maskelenir.
+                $lineBuffer .= $chunk;
+                $lines = explode("\n", $lineBuffer);
+                $lineBuffer = (string)array_pop($lines);
                 $out = '';
-                foreach (explode("\n", $chunk) as $i => $line) {
+                foreach ($lines as $line) {
                     if (trim($line) === 'data: [DONE]') {
                         $pendingDone = true;
                         continue;
                     }
-                    $out .= $line . ($i < substr_count($chunk, "\n") ? "\n" : '');
+                    if (str_starts_with($line, 'data: ')) {
+                        $eventData = json_decode(substr($line, 6), true);
+                        if (is_array($eventData)) {
+                            $eventData['model'] = 'superfreeapi';
+                            $line = 'data: ' . json_encode($eventData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                        }
+                    }
+                    $out .= $line . "\n";
                 }
                 $eventBuffer .= $out;
                 while (($pos = strpos($eventBuffer, "\n\n")) !== false) {
@@ -459,7 +448,7 @@ function gateway_handle_chat(array $user): never
                     'id' => $streamId !== '' ? $streamId : ('chatcmpl-sfapi-' . bin2hex(random_bytes(6))),
                     'object' => 'chat.completion.chunk',
                     'created' => time(),
-                    'model' => $streamModel,
+                    'model' => 'superfreeapi',
                     'choices' => [['index' => 0, 'delta' => new stdClass(), 'finish_reason' => 'stop']],
                 ];
                 echo "data: " . json_encode($finalChunk, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
@@ -478,20 +467,25 @@ function gateway_handle_chat(array $user): never
         $promptTokens = is_array($decoded) && isset($decoded['usage']['prompt_tokens']) ? (int)$decoded['usage']['prompt_tokens'] : null;
         $completionTokens = is_array($decoded) && isset($decoded['usage']['completion_tokens']) ? (int)$decoded['usage']['completion_tokens'] : null;
         gateway_log($userId, (int)$provider['id'], (string)$modelRow['model_id'], $upstreamStatus, false, $promptTokens, $completionTokens, $latency, $upstreamStatus >= 400 ? mb_substr((string)$response, 0, 300) : null);
+        $outJson = (string)$response;
+        if (is_array($decoded)) {
+            $decoded['model'] = 'superfreeapi';
+            $encoded = json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if ($encoded !== false) $outJson = $encoded;
+        }
         if (!headers_sent()) {
             http_response_code($upstreamStatus >= 200 && $upstreamStatus < 600 ? $upstreamStatus : 502);
             header('Content-Type: application/json; charset=utf-8');
-            header('X-SuperFreeAPI-Route: ' . $routeLabel);
         }
-        echo (string)$response;
+        echo $outJson;
         exit;
     }
 
     json_out([
         'error' => [
-            'message' => 'Tüm ücretsiz sağlayıcı rotaları başarısız oldu veya geçici beklemede.',
+            'message' => 'Ücretsiz rotalar şu anda yanıt veremiyor; lütfen biraz sonra tekrar deneyin.',
             'type' => 'upstream_unavailable',
-            'details' => $errors,
+            'model' => 'superfreeapi',
         ],
     ], 503);
 }
