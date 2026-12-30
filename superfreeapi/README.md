@@ -47,3 +47,8 @@ Use `model: "auto"` to try configured providers in order. A provider returning H
 - Provider usage counters and cooldowns are currently in memory and reset on restart.
 - Streaming and end-user registration/login are not implemented yet.
 - API keys are persistent; only their hashes are stored. The admin API key is an environment secret.
+
+
+## Shared hosting (PHP + MySQL)
+
+If your hosting does not support Node.js/PostgreSQL, use the PHP edition in [`php/`](php/). It requires PHP 8.1+, MySQL/MariaDB, PDO MySQL and cURL. Follow [`php/README.md`](php/README.md). The original Node.js edition remains available.
