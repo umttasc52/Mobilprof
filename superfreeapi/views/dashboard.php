@@ -3,7 +3,7 @@ declare(strict_types=1);
 $uid = (int)$user['id'];
 $keys = vault_user_keys($uid);
 $activeRoutes = 0;
-foreach (catalog_providers(true) as $p) {
+foreach (catalog_providers(true, $uid) as $p) {
     $activeRoutes += count(catalog_models((int)$p['id'], true));
 }
 $usage = [];

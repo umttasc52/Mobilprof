@@ -14,18 +14,20 @@ CREATE TABLE IF NOT EXISTS users (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS providers (
-    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    slug        VARCHAR(60)     NOT NULL,
-    name        VARCHAR(120)    NOT NULL,
-    base_url    VARCHAR(255)    NOT NULL,
-    auth_header VARCHAR(80)     NOT NULL DEFAULT 'Authorization',
-    auth_prefix VARCHAR(40)     NOT NULL DEFAULT 'Bearer',
-    extra_headers TEXT          NULL,
-    priority    INT             NOT NULL DEFAULT 100,
-    enabled     TINYINT(1)      NOT NULL DEFAULT 1,
-    created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    owner_user_id  BIGINT UNSIGNED NULL,
+    slug           VARCHAR(60)     NOT NULL,
+    name           VARCHAR(120)    NOT NULL,
+    base_url       VARCHAR(255)    NOT NULL,
+    auth_header    VARCHAR(80)     NOT NULL DEFAULT 'Authorization',
+    auth_prefix    VARCHAR(40)     NOT NULL DEFAULT 'Bearer',
+    extra_headers  TEXT            NULL,
+    priority       INT             NOT NULL DEFAULT 100,
+    enabled        TINYINT(1)      NOT NULL DEFAULT 1,
+    created_at     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE KEY uq_providers_slug (slug)
+    UNIQUE KEY uq_providers_slug_owner (slug, owner_user_id),
+    KEY idx_providers_owner (owner_user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS models (

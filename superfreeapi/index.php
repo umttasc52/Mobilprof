@@ -16,6 +16,7 @@ require_once __DIR__ . '/private/auth.php';
 require_once __DIR__ . '/private/catalog.php';
 require_once __DIR__ . '/private/vault.php';
 require_once __DIR__ . '/private/gateway.php';
+require_once __DIR__ . '/private/migrate.php';
 
 header('Cache-Control: no-store, no-cache, must-revalidate');
 $isAdminSide = str_starts_with(route_path(), '/admin');
@@ -42,6 +43,7 @@ try {
             }
         }
     }
+    sfapi_migrate();
 } catch (Throwable $e) {
     http_response_code(500);
     header('Content-Type: application/json; charset=utf-8');
@@ -154,7 +156,7 @@ if ($method === 'POST') {
                     flash('Sağlayıcı ve API anahtarı zorunludur.');
                     go('/keys');
                 }
-                if (catalog_provider($providerId) === null) {
+                if (catalog_provider($providerId, $uid) === null) {
                     flash('Sağlayıcı bulunamadı.');
                     go('/keys');
                 }
@@ -162,8 +164,18 @@ if ($method === 'POST') {
                 flash('Sağlayıcı anahtarı şifreli olarak kaydedildi.');
                 go('/keys');
             }
+            if ($action === 'save_custom_provider') {
+                catalog_save_custom_provider($uid, $_POST);
+                flash('Custom sağlayıcı şifreli olarak eklendi.');
+                go('/keys');
+            }
             if ($action === 'delete_vault_key') {
-                vault_delete_key($uid, (int) ($_POST['provider_id'] ?? 0));
+                $providerId = (int) ($_POST['provider_id'] ?? 0);
+                vault_delete_key($uid, $providerId);
+                $owned = catalog_provider($providerId, $uid);
+                if ($owned !== null && (int)($owned['owner_user_id'] ?? 0) === $uid) {
+                    catalog_delete_custom_provider($uid, $providerId);
+                }
                 flash('Sağlayıcı anahtarı kaldırıldı.');
                 go('/keys');
             }

@@ -4,26 +4,30 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/vault.php';
 
-function catalog_providers(bool $onlyEnabled = false): array
+function catalog_providers(bool $onlyEnabled = false, ?int $ownerUserId = null): array
 {
-    $sql = 'SELECT id, slug, name, base_url, auth_header, auth_prefix, extra_headers, priority, enabled, created_at FROM providers';
+    $where = $ownerUserId === null ? ['owner_user_id IS NULL'] : ['(owner_user_id IS NULL OR owner_user_id = ?)'];
+    $params = $ownerUserId === null ? [] : [$ownerUserId];
     if ($onlyEnabled) {
-        $sql .= ' WHERE enabled = 1';
+        $where[] = 'enabled = 1';
     }
-    $sql .= ' ORDER BY priority ASC, id ASC';
-    return db()->query($sql)->fetchAll();
+    $sql = 'SELECT id, owner_user_id, slug, name, base_url, auth_header, auth_prefix, extra_headers, priority, enabled, created_at FROM providers'
+        . ' WHERE ' . implode(' AND ', $where) . ' ORDER BY priority ASC, id ASC';
+    return db()->prepare($sql)->execute($params)->fetchAll();
 }
 
-function catalog_provider(int|string $idOrSlug): ?array
+function catalog_provider(int|string $idOrSlug, ?int $ownerUserId = null): ?array
 {
+    $ownerSql = $ownerUserId === null ? 'owner_user_id IS NULL' : '(owner_user_id IS NULL OR owner_user_id = ?)';
+    $params = $ownerUserId === null ? [$idOrSlug] : [$idOrSlug, $ownerUserId];
     if (is_int($idOrSlug)) {
-        $row = db()->prepare('SELECT id, slug, name, base_url, auth_header, auth_prefix, extra_headers, priority, enabled, created_at FROM providers WHERE id = ? LIMIT 1')
-            ->execute([$idOrSlug])
+        $row = db()->prepare('SELECT id, owner_user_id, slug, name, base_url, auth_header, auth_prefix, extra_headers, priority, enabled, created_at FROM providers WHERE id = ? AND ' . $ownerSql . ' LIMIT 1')
+            ->execute($params)
             ->fetch();
         return $row ?: null;
     }
-    $row = db()->prepare('SELECT id, slug, name, base_url, auth_header, auth_prefix, extra_headers, priority, enabled, created_at FROM providers WHERE slug = ? LIMIT 1')
-        ->execute([$idOrSlug])
+    $row = db()->prepare('SELECT id, owner_user_id, slug, name, base_url, auth_header, auth_prefix, extra_headers, priority, enabled, created_at FROM providers WHERE slug = ? AND ' . $ownerSql . ' LIMIT 1')
+        ->execute($params)
         ->fetch();
     return $row ?: null;
 }
@@ -87,15 +91,68 @@ function catalog_save_provider(array $d, ?int $id = null): int
         }
     }
 
+    $ownerId = isset($d['owner_user_id']) && (int)$d['owner_user_id'] > 0 ? (int)$d['owner_user_id'] : null;
+
     if ($id === null) {
-        db()->prepare('INSERT INTO providers (slug, name, base_url, auth_header, auth_prefix, extra_headers, priority, enabled, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())')
-            ->execute([$slug, $name, $baseUrl, $authHeader, $authPrefix, $extraHeaders, $priority, $enabled]);
+        db()->prepare('INSERT INTO providers (owner_user_id, slug, name, base_url, auth_header, auth_prefix, extra_headers, priority, enabled, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())')
+            ->execute([$ownerId, $slug, $name, $baseUrl, $authHeader, $authPrefix, $extraHeaders, $priority, $enabled]);
         return db()->lastInsertId();
     }
 
-    db()->prepare('UPDATE providers SET slug = ?, name = ?, base_url = ?, auth_header = ?, auth_prefix = ?, extra_headers = ?, priority = ?, enabled = ? WHERE id = ?')
-        ->execute([$slug, $name, $baseUrl, $authHeader, $authPrefix, $extraHeaders, $priority, $enabled, $id]);
+    db()->prepare('UPDATE providers SET owner_user_id = ?, slug = ?, name = ?, base_url = ?, auth_header = ?, auth_prefix = ?, extra_headers = ?, priority = ?, enabled = ? WHERE id = ?')
+        ->execute([$ownerId, $slug, $name, $baseUrl, $authHeader, $authPrefix, $extraHeaders, $priority, $enabled, $id]);
     return $id;
+}
+
+function catalog_save_custom_provider(int $userId, array $d): int
+{
+    $name = trim((string)($d['name'] ?? ''));
+    $baseUrl = rtrim(trim((string)($d['base_url'] ?? '')), '/');
+    $modelId = trim((string)($d['model_id'] ?? ''));
+    $apiKey = trim((string)($d['api_key'] ?? ''));
+
+    if ($name === '' || $baseUrl === '' || $modelId === '' || $apiKey === '') {
+        throw new RuntimeException('Ad, Base URL, Model ID ve API anahtarı zorunludur.');
+    }
+    if (!preg_match('#^https?://#i', $baseUrl)) {
+        throw new RuntimeException('Base URL http:// veya https:// ile başlamalıdır.');
+    }
+    if (!preg_match('/^[A-Za-z0-9_.: \/-]{1,160}$/', $modelId)) {
+        throw new RuntimeException('Model ID geçersiz.');
+    }
+
+    $slug = 'custom-' . $userId . '-' . substr(hash('sha256', $baseUrl . '|' . $modelId), 0, 12);
+    $existing = db()->prepare('SELECT id FROM providers WHERE owner_user_id = ? AND slug = ? LIMIT 1')
+        ->execute([$userId, $slug])->fetch();
+    $providerId = $existing ? (int)$existing['id'] : catalog_save_provider([
+        'owner_user_id' => $userId,
+        'slug' => $slug,
+        'name' => mb_substr($name, 0, 120),
+        'base_url' => mb_substr($baseUrl, 0, 255),
+        'auth_header' => 'Authorization',
+        'auth_prefix' => 'Bearer',
+        'priority' => 50,
+        'enabled' => 1,
+    ]);
+
+    $model = db()->prepare('SELECT id FROM models WHERE provider_id = ? AND model_id = ? LIMIT 1')
+        ->execute([$providerId, $modelId])->fetch();
+    if (!$model) {
+        catalog_save_model([
+            'provider_id' => $providerId,
+            'model_id' => $modelId,
+            'display_name' => mb_substr($name, 0, 160),
+            'enabled' => 1,
+        ]);
+    }
+    vault_save_key($userId, $providerId, $apiKey, 'Custom');
+    return $providerId;
+}
+
+function catalog_delete_custom_provider(int $userId, int $providerId): void
+{
+    db()->prepare('DELETE FROM cooldowns WHERE user_id = ? AND provider_id = ?')->execute([$userId, $providerId]);
+    db()->prepare('DELETE FROM providers WHERE id = ? AND owner_user_id = ?')->execute([$providerId, $userId]);
 }
 
 function catalog_save_model(array $d, ?int $id = null): int
@@ -155,7 +212,9 @@ function catalog_routes_for_user(int $userId, string $model): array
         'm.enabled = 1',
         'k.enabled = 1',
         '(c.until IS NULL OR c.until <= NOW())',
+        '(p.owner_user_id IS NULL OR p.owner_user_id = ?)',
     ];
+    $params[] = $userId;
 
     if ($model !== 'auto') {
         if (strpos($model, '/') !== false) {
@@ -173,7 +232,7 @@ function catalog_routes_for_user(int $userId, string $model): array
     }
 
     $sql = 'SELECT
-            p.id AS p_id, p.slug AS p_slug, p.name AS p_name, p.base_url AS p_base_url,
+            p.id AS p_id, p.owner_user_id AS p_owner_user_id, p.slug AS p_slug, p.name AS p_name, p.base_url AS p_base_url,
             p.auth_header AS p_auth_header, p.auth_prefix AS p_auth_prefix, p.extra_headers AS p_extra_headers,
             p.priority AS p_priority, p.enabled AS p_enabled, p.created_at AS p_created_at,
             m.id AS m_id, m.provider_id AS m_provider_id, m.model_id AS m_model_id, m.display_name AS m_display_name,
@@ -192,6 +251,7 @@ function catalog_routes_for_user(int $userId, string $model): array
     foreach ($rows as $r) {
         $provider = [
             'id' => (int)$r['p_id'],
+            'owner_user_id' => $r['p_owner_user_id'] !== null ? (int)$r['p_owner_user_id'] : null,
             'slug' => (string)$r['p_slug'],
             'name' => (string)$r['p_name'],
             'base_url' => (string)$r['p_base_url'],

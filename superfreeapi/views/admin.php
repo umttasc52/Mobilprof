@@ -3,7 +3,7 @@ declare(strict_types=1);
 $providers = catalog_providers(false);
 $providerMap = [];
 foreach ($providers as $p) $providerMap[(int)$p['id']] = $p;
-$allModels = db()->query('SELECT * FROM models ORDER BY provider_id, model_id')->fetchAll();
+$allModels = db()->query('SELECT m.* FROM models m INNER JOIN providers p ON p.id = m.provider_id WHERE p.owner_user_id IS NULL ORDER BY m.provider_id, m.model_id')->fetchAll();
 $users = db()->query('SELECT id, username, is_admin, created_at FROM users ORDER BY id')->fetchAll();
 $editProviderId = (int)($_GET['edit_provider'] ?? 0);
 $editProvider = null;
@@ -22,13 +22,16 @@ if ((int)($_GET['edit_model'] ?? 0) > 0) {
 <section class="panel">
   <div class="panel-head">
     <h2>Sağlayıcılar <span class="badge"><?= count($providers) ?></span></h2>
-    <form method="post" action="<?= h($base) ?>/admin" class="inline-form">
-      <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-      <input type="hidden" name="action" value="load_presets">
-      <button type="submit" class="btn btn-xs <?= $providers === [] ? 'btn-primary' : '' ?>">
-        <?= $providers === [] ? 'Hazır 15 sağlayıcıyı yükle' : 'Hazır paketi güncelle' ?>
-      </button>
-    </form>
+    <div class="action-row">
+      <form method="post" action="<?= h($base) ?>/admin" class="inline-form">
+        <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+        <input type="hidden" name="action" value="load_presets">
+        <button type="submit" class="btn btn-xs <?= $providers === [] ? 'btn-primary' : '' ?>">
+          <?= $providers === [] ? 'Hazır 15 sağlayıcıyı yükle' : 'Hazır paketi güncelle' ?>
+        </button>
+      </form>
+      <button type="button" class="btn btn-xs" data-refresh-assets>CSS yenile</button>
+    </div>
   </div>
 
   <?php if ($providers !== []): ?>

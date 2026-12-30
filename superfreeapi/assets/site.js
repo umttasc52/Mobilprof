@@ -31,6 +31,16 @@
     document.body.removeChild(ta);
   }
 
+  // Custom provider chip picker (site-styled, no native widget)
+  document.querySelectorAll('[data-provider-picker]').forEach(function (picker) {
+    picker.addEventListener('change', function () {
+      picker.querySelectorAll('.provider-chip').forEach(function (chip) {
+        var input = chip.querySelector('input');
+        chip.classList.toggle('active', !!(input && input.checked));
+      });
+    });
+  });
+
   // Simple client-side model/provider filter
   document.querySelectorAll('[data-filter-target]').forEach(function (input) {
     input.addEventListener('input', function () {
@@ -59,6 +69,28 @@
     });
   });
 
+  // Left drawer navigation
+  var sidebar = document.getElementById('site-menu');
+  var backdrop = document.querySelector('[data-drawer-backdrop]');
+  function closeDrawer() {
+    if (sidebar) sidebar.classList.remove('open');
+    if (backdrop) backdrop.hidden = true;
+  }
+  function openDrawer() {
+    if (sidebar) sidebar.classList.add('open');
+    if (backdrop) backdrop.hidden = false;
+  }
+  var drawerOpen = document.querySelector('[data-drawer-open]');
+  if (drawerOpen) drawerOpen.addEventListener('click', openDrawer);
+  var drawerClose = document.querySelector('[data-drawer-close]');
+  if (drawerClose) drawerClose.addEventListener('click', closeDrawer);
+  if (backdrop) backdrop.addEventListener('click', closeDrawer);
+  if (sidebar) {
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a')) closeDrawer();
+    });
+  }
+
   // Profile dropdown in top-right
   var profileBtn = document.querySelector('[data-profile-toggle]');
   var profileMenu = document.querySelector('[data-profile-menu]');
@@ -78,13 +110,12 @@
       if (!profileMenu.hidden && !e.target.closest('.profile-wrap')) closeProfile();
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeProfile();
+      if (e.key === 'Escape') { closeProfile(); closeDrawer(); }
     });
   }
 
   // Force-refresh CSS/JS and bypass cached HTML
-  var refreshBtn = document.querySelector('[data-refresh-assets]');
-  if (refreshBtn) {
+  document.querySelectorAll('[data-refresh-assets]').forEach(function (refreshBtn) {
     refreshBtn.addEventListener('click', function () {
       var ts = String(Date.now());
       document.cookie = 'sf_assets_v=' + ts + '; path=/; max-age=31536000; SameSite=Lax';
@@ -92,7 +123,7 @@
       url.searchParams.set('_cv', ts);
       location.replace(url.toString());
     });
-  }
+  });
 
   // Playground: JSON and SSE streaming
   var form = document.getElementById('playground-form');
