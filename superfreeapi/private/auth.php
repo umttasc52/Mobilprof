@@ -4,11 +4,22 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/http.php';
 
-function auth_ensure_session(): void
+function auth_ensure_session(?bool $admin = null): void
 {
-    if (session_status() !== PHP_SESSION_ACTIVE) {
-        session_start();
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return;
     }
+    if ($admin === null) {
+        $admin = (bool)($GLOBALS['sf_is_admin_side'] ?? false);
+    }
+    session_name($admin ? 'superfreeapi_admin_session' : 'superfreeapi_user_session');
+    session_set_cookie_params([
+        'httponly' => true,
+        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'samesite' => 'Lax',
+        'path' => '/',
+    ]);
+    session_start();
 }
 
 function auth_user(): ?array
@@ -114,7 +125,7 @@ function auth_setup_admin(string $username, string $password): array
 
 function auth_login(string $username, string $password, bool $admin = false): ?array
 {
-    auth_ensure_session();
+    auth_ensure_session($admin);
     $username = trim($username);
     $role = $admin ? 1 : 0;
     $row = db()->prepare('SELECT id, username, password_hash, api_key_hash, api_key_prefix, is_admin, created_at FROM users WHERE username = ? AND is_admin = ? LIMIT 1')

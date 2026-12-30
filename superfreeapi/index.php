@@ -17,8 +17,10 @@ require_once __DIR__ . '/private/catalog.php';
 require_once __DIR__ . '/private/vault.php';
 require_once __DIR__ . '/private/gateway.php';
 
+$isAdminSide = str_starts_with(route_path(), '/admin');
+$GLOBALS['sf_is_admin_side'] = $isAdminSide;
 if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_name('superfreeapi_session');
+    session_name($isAdminSide ? 'superfreeapi_admin_session' : 'superfreeapi_user_session');
     session_set_cookie_params([
         'httponly' => true,
         'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',

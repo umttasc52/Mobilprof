@@ -18,7 +18,7 @@ require_once __DIR__ . '/private/http.php';
 require_once __DIR__ . '/private/auth.php';
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_name('superfreeapi_session');
+    session_name('superfreeapi_admin_session');
     session_set_cookie_params([
         'httponly' => true,
         'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
