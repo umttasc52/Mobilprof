@@ -1,0 +1,269 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/vault.php';
+
+function catalog_providers(bool $onlyEnabled = false): array
+{
+    $sql = 'SELECT id, slug, name, base_url, auth_header, auth_prefix, extra_headers, priority, enabled, created_at FROM providers';
+    if ($onlyEnabled) {
+        $sql .= ' WHERE enabled = 1';
+    }
+    $sql .= ' ORDER BY priority ASC, id ASC';
+    return db()->query($sql)->fetchAll();
+}
+
+function catalog_provider(int|string $idOrSlug): ?array
+{
+    if (is_int($idOrSlug)) {
+        $row = db()->prepare('SELECT id, slug, name, base_url, auth_header, auth_prefix, extra_headers, priority, enabled, created_at FROM providers WHERE id = ? LIMIT 1')
+            ->execute([$idOrSlug])
+            ->fetch();
+        return $row ?: null;
+    }
+    $row = db()->prepare('SELECT id, slug, name, base_url, auth_header, auth_prefix, extra_headers, priority, enabled, created_at FROM providers WHERE slug = ? LIMIT 1')
+        ->execute([$idOrSlug])
+        ->fetch();
+    return $row ?: null;
+}
+
+function catalog_models(int $providerId, bool $onlyEnabled = false): array
+{
+    $sql = 'SELECT id, provider_id, model_id, display_name, context_window, supports_stream, supports_tools, supports_vision, quota_hint, enabled FROM models WHERE provider_id = ?';
+    $params = [$providerId];
+    if ($onlyEnabled) {
+        $sql .= ' AND enabled = 1';
+    }
+    $sql .= ' ORDER BY model_id ASC, id ASC';
+    return db()->prepare($sql)->execute($params)->fetchAll();
+}
+
+function catalog_save_provider(array $d, ?int $id = null): int
+{
+    $slug = strtolower(trim((string)($d['slug'] ?? '')));
+    $name = trim((string)($d['name'] ?? ''));
+    $baseUrl = rtrim(trim((string)($d['base_url'] ?? '')), '/');
+    $authHeader = trim((string)($d['auth_header'] ?? 'Authorization'));
+    $authPrefix = (string)($d['auth_prefix'] ?? 'Bearer');
+    $priority = (int)($d['priority'] ?? 100);
+    $enabled = (int)($d['enabled'] ?? 1) ? 1 : 0;
+
+    if ($slug === '' || !preg_match('/^[a-z0-9-]+$/', $slug)) {
+        throw new RuntimeException('Sağlayıcı slug değeri geçersiz (yalnızca küçük harf, rakam ve tire).');
+    }
+    if ($name === '') {
+        throw new RuntimeException('Sağlayıcı adı zorunludur.');
+    }
+    if (!preg_match('#^https?://#i', $baseUrl)) {
+        throw new RuntimeException('Base URL http:// veya https:// ile başlamalıdır.');
+    }
+    if ($authHeader === '') {
+        $authHeader = 'Authorization';
+    }
+    if ($authPrefix === '') {
+        $authPrefix = 'Bearer';
+    }
+
+    $extraHeadersRaw = $d['extra_headers'] ?? '{}';
+    if (is_array($extraHeadersRaw)) {
+        $encoded = json_encode($extraHeadersRaw, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if ($encoded === false) {
+            throw new RuntimeException('extra_headers JSON olarak kodlanamadı.');
+        }
+        $extraHeaders = $encoded;
+    } else {
+        $extraHeaders = trim((string)$extraHeadersRaw);
+        if ($extraHeaders === '') {
+            $extraHeaders = '{}';
+        }
+        $decoded = json_decode($extraHeaders, true);
+        if (!is_array($decoded) || json_last_error() !== JSON_ERROR_NONE) {
+            throw new RuntimeException('extra_headers geçerli bir JSON nesnesi olmalıdır.');
+        }
+        $extraHeaders = $decoded === [] ? '{}' : json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if ($extraHeaders === false) {
+            throw new RuntimeException('extra_headers JSON olarak kodlanamadı.');
+        }
+    }
+
+    if ($id === null) {
+        db()->prepare('INSERT INTO providers (slug, name, base_url, auth_header, auth_prefix, extra_headers, priority, enabled, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())')
+            ->execute([$slug, $name, $baseUrl, $authHeader, $authPrefix, $extraHeaders, $priority, $enabled]);
+        return db()->lastInsertId();
+    }
+
+    db()->prepare('UPDATE providers SET slug = ?, name = ?, base_url = ?, auth_header = ?, auth_prefix = ?, extra_headers = ?, priority = ?, enabled = ? WHERE id = ?')
+        ->execute([$slug, $name, $baseUrl, $authHeader, $authPrefix, $extraHeaders, $priority, $enabled, $id]);
+    return $id;
+}
+
+function catalog_save_model(array $d, ?int $id = null): int
+{
+    $providerId = (int)($d['provider_id'] ?? 0);
+    $modelId = trim((string)($d['model_id'] ?? ''));
+    $displayName = trim((string)($d['display_name'] ?? ''));
+    $contextWindow = $d['context_window'] ?? null;
+    $contextWindow = ($contextWindow === '' || $contextWindow === null) ? null : (int)$contextWindow;
+    $supportsStream = (int)($d['supports_stream'] ?? 1) ? 1 : 0;
+    $supportsTools = (int)($d['supports_tools'] ?? 0) ? 1 : 0;
+    $supportsVision = (int)($d['supports_vision'] ?? 0) ? 1 : 0;
+    $quotaHint = $d['quota_hint'] ?? null;
+    $quotaHint = ($quotaHint === '' || $quotaHint === null) ? null : (string)$quotaHint;
+    $enabled = (int)($d['enabled'] ?? 1) ? 1 : 0;
+
+    if ($providerId <= 0) {
+        throw new RuntimeException('Geçerli bir sağlayıcı seçilmelidir.');
+    }
+    if ($modelId === '') {
+        throw new RuntimeException('Model ID zorunludur.');
+    }
+    if ($displayName === '') {
+        $displayName = $modelId;
+    }
+
+    if ($id === null) {
+        db()->prepare('INSERT INTO models (provider_id, model_id, display_name, context_window, supports_stream, supports_tools, supports_vision, quota_hint, enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$providerId, $modelId, $displayName, $contextWindow, $supportsStream, $supportsTools, $supportsVision, $quotaHint, $enabled]);
+        return db()->lastInsertId();
+    }
+
+    db()->prepare('UPDATE models SET provider_id = ?, model_id = ?, display_name = ?, context_window = ?, supports_stream = ?, supports_tools = ?, supports_vision = ?, quota_hint = ?, enabled = ? WHERE id = ?')
+        ->execute([$providerId, $modelId, $displayName, $contextWindow, $supportsStream, $supportsTools, $supportsVision, $quotaHint, $enabled, $id]);
+    return $id;
+}
+
+function catalog_delete_provider(int $id): void
+{
+    db()->prepare('DELETE FROM providers WHERE id = ?')->execute([$id]);
+}
+
+function catalog_delete_model(int $id): void
+{
+    db()->prepare('DELETE FROM models WHERE id = ?')->execute([$id]);
+}
+
+/**
+ * @return array<int,array{provider:array,model:array,key_id:int,key_plain:string}>
+ */
+function catalog_routes_for_user(int $userId, string $model): array
+{
+    $params = [$userId];
+    $where = [
+        'k.user_id = ?',
+        'p.enabled = 1',
+        'm.enabled = 1',
+        'k.enabled = 1',
+        '(c.until IS NULL OR c.until <= NOW())',
+    ];
+
+    if ($model !== 'auto') {
+        if (strpos($model, '/') !== false) {
+            [$providerSlug, $modelId] = explode('/', $model, 2);
+            $where[] = 'p.slug = ?';
+            $where[] = 'm.model_id = ?';
+            $params[] = $providerSlug;
+            $params[] = $modelId;
+        } else {
+            $where[] = 'm.model_id = ?';
+            $params[] = $model;
+        }
+    }
+
+    $sql = 'SELECT
+            p.id AS p_id, p.slug AS p_slug, p.name AS p_name, p.base_url AS p_base_url,
+            p.auth_header AS p_auth_header, p.auth_prefix AS p_auth_prefix, p.extra_headers AS p_extra_headers,
+            p.priority AS p_priority, p.enabled AS p_enabled, p.created_at AS p_created_at,
+            m.id AS m_id, m.provider_id AS m_provider_id, m.model_id AS m_model_id, m.display_name AS m_display_name,
+            m.context_window AS m_context_window, m.supports_stream AS m_supports_stream, m.supports_tools AS m_supports_tools,
+            m.supports_vision AS m_supports_vision, m.quota_hint AS m_quota_hint, m.enabled AS m_enabled,
+            k.id AS k_id, k.key_ciphertext, k.key_iv, k.key_tag
+        FROM user_provider_keys k
+        INNER JOIN providers p ON p.id = k.provider_id
+        INNER JOIN models m ON m.provider_id = p.id
+        LEFT JOIN cooldowns c ON c.user_id = k.user_id AND c.provider_id = p.id
+        WHERE ' . implode(' AND ', $where) . '
+        ORDER BY p.priority ASC, m.model_id ASC, k.id ASC';
+
+    $rows = db()->prepare($sql)->execute($params)->fetchAll();
+    $routes = [];
+    foreach ($rows as $r) {
+        $provider = [
+            'id' => (int)$r['p_id'],
+            'slug' => (string)$r['p_slug'],
+            'name' => (string)$r['p_name'],
+            'base_url' => (string)$r['p_base_url'],
+            'auth_header' => (string)$r['p_auth_header'],
+            'auth_prefix' => (string)$r['p_auth_prefix'],
+            'extra_headers' => (string)$r['p_extra_headers'],
+            'priority' => (int)$r['p_priority'],
+            'enabled' => (int)$r['p_enabled'],
+            'created_at' => $r['p_created_at'],
+        ];
+        $modelRow = [
+            'id' => (int)$r['m_id'],
+            'provider_id' => (int)$r['m_provider_id'],
+            'model_id' => (string)$r['m_model_id'],
+            'display_name' => (string)$r['m_display_name'],
+            'context_window' => $r['m_context_window'] !== null ? (int)$r['m_context_window'] : null,
+            'supports_stream' => (int)$r['m_supports_stream'],
+            'supports_tools' => (int)$r['m_supports_tools'],
+            'supports_vision' => (int)$r['m_supports_vision'],
+            'quota_hint' => $r['m_quota_hint'] !== null ? (string)$r['m_quota_hint'] : null,
+            'enabled' => (int)$r['m_enabled'],
+        ];
+        $routes[] = [
+            'provider' => $provider,
+            'model' => $modelRow,
+            'key_id' => (int)$r['k_id'],
+            'key_plain' => vault_decrypt([
+                'key_ciphertext' => $r['key_ciphertext'],
+                'key_iv' => $r['key_iv'],
+                'key_tag' => $r['key_tag'],
+            ]),
+        ];
+    }
+    return $routes;
+}
+
+function catalog_user_models(int $userId): array
+{
+    $sql = 'SELECT DISTINCT
+            m.model_id,
+            m.display_name,
+            p.slug AS provider_slug,
+            p.name AS provider_name,
+            m.context_window,
+            m.supports_stream,
+            m.supports_tools,
+            m.supports_vision,
+            m.quota_hint
+        FROM user_provider_keys k
+        INNER JOIN providers p ON p.id = k.provider_id
+        INNER JOIN models m ON m.provider_id = p.id
+        LEFT JOIN cooldowns c ON c.user_id = k.user_id AND c.provider_id = p.id
+        WHERE k.user_id = ?
+          AND p.enabled = 1
+          AND m.enabled = 1
+          AND k.enabled = 1
+          AND (c.until IS NULL OR c.until <= NOW())
+        ORDER BY p.priority ASC, m.model_id ASC';
+    $rows = db()->prepare($sql)->execute([$userId])->fetchAll();
+    $out = [];
+    foreach ($rows as $r) {
+        $out[] = [
+            'id' => (string)$r['model_id'],
+            'object' => 'model',
+            'owned_by' => (string)$r['provider_slug'],
+            'display_name' => (string)$r['display_name'],
+            'provider_slug' => (string)$r['provider_slug'],
+            'provider_name' => (string)$r['provider_name'],
+            'context_window' => $r['context_window'] !== null ? (int)$r['context_window'] : null,
+            'supports_stream' => (bool)((int)$r['supports_stream']),
+            'supports_tools' => (bool)((int)$r['supports_tools']),
+            'supports_vision' => (bool)((int)$r['supports_vision']),
+            'quota_hint' => $r['quota_hint'] !== null ? (string)$r['quota_hint'] : null,
+        ];
+    }
+    return $out;
+}

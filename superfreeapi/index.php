@@ -1,0 +1,260 @@
+<?php
+declare(strict_types=1);
+
+$configFile = __DIR__ . '/config.php';
+if (!is_file($configFile)) {
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['error' => ['message' => 'config.php eksik. config.example.php dosyasını kopyalayıp veritabanı ve app_secret bilgilerini doldurun.']], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+$config = require $configFile;
+
+require_once __DIR__ . '/private/db.php';
+require_once __DIR__ . '/private/http.php';
+require_once __DIR__ . '/private/auth.php';
+require_once __DIR__ . '/private/catalog.php';
+require_once __DIR__ . '/private/vault.php';
+require_once __DIR__ . '/private/gateway.php';
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_name('superfreeapi_session');
+    session_set_cookie_params([
+        'httponly' => true,
+        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'samesite' => 'Lax',
+        'path' => '/',
+    ]);
+    session_start();
+}
+
+// First boot: create tables automatically from schema.sql if users table is missing.
+try {
+    $hasUsers = (int) db()->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'users'")->fetchColumn();
+    if ($hasUsers === 0) {
+        $schema = file_get_contents(__DIR__ . '/schema.sql');
+        if ($schema !== false) {
+            foreach (array_filter(array_map('trim', explode(';', $schema))) as $statement) {
+                if ($statement !== '') db()->exec($statement);
+            }
+        }
+    }
+} catch (Throwable $e) {
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['error' => ['message' => 'Veritabanı kurulumu başarısız: ' . $e->getMessage()]], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+$base = base_path();
+$path = route_path();
+$method = method();
+
+// Serve static assets when running behind a simple router (e.g. PHP built-in server).
+if (str_starts_with($path, '/assets/')) {
+    $asset = realpath(__DIR__ . $path);
+    $root = realpath(__DIR__ . '/assets');
+    if ($asset !== false && $root !== false && str_starts_with($asset, $root . DIRECTORY_SEPARATOR) && is_file($asset)) {
+        $ext = strtolower(pathinfo($asset, PATHINFO_EXTENSION));
+        $mime = match ($ext) {
+            'css' => 'text/css; charset=utf-8',
+            'js' => 'application/javascript; charset=utf-8',
+            'svg' => 'image/svg+xml',
+            'ico' => 'image/x-icon',
+            default => 'application/octet-stream',
+        };
+        header('Content-Type: ' . $mime);
+        readfile($asset);
+        exit;
+    }
+}
+
+if ($path === '/health' && $method === 'GET') {
+    try {
+        db()->query('SELECT 1');
+        $database = 'connected';
+    } catch (Throwable $e) {
+        $database = 'error';
+    }
+    json_out(['status' => 'ok', 'service' => 'SuperFreeAPI', 'database' => $database]);
+}
+
+if (str_starts_with($path, '/v1/')) {
+    $token = bearer_token();
+    $apiUser = $token === '' ? null : auth_user_by_key($token);
+    if ($apiUser === null) {
+        json_out(['error' => ['message' => 'Geçersiz veya eksik API anahtarı.', 'type' => 'authentication_error']], 401);
+    }
+    gateway_handle($apiUser, $path, $method);
+}
+
+if ($method === 'POST') {
+    check_csrf();
+    $action = (string) ($_POST['action'] ?? '');
+    try {
+        if ($path === '/register') {
+            $username = trim((string) ($_POST['username'] ?? ''));
+            $password = (string) ($_POST['password'] ?? '');
+            $newUser = auth_register($username, $password);
+            $_SESSION['new_api_key'] = auth_issue_key((int) $newUser['id']);
+            session_regenerate_id(true);
+            $_SESSION['sf_user_id'] = (int) $newUser['id'];
+            $_SESSION['sf_admin'] = (int) $newUser['is_admin'] === 1;
+            flash('Hesabınız oluşturuldu. Birleşik API anahtarınız hazır.');
+            go('/dashboard');
+        }
+        if ($path === '/login') {
+            $username = trim((string) ($_POST['username'] ?? ''));
+            $password = (string) ($_POST['password'] ?? '');
+            $logged = auth_login($username, $password);
+            if ($logged === null) {
+                flash('Kullanıcı adı veya parola hatalı.');
+                go('/login');
+            }
+            go('/dashboard');
+        }
+        if ($path === '/logout') {
+            auth_logout();
+            go('/');
+        }
+        if ($path === '/dashboard') {
+            $user = require_login();
+            $uid = (int) $user['id'];
+            if ($action === 'rotate_key') {
+                $_SESSION['new_api_key'] = auth_issue_key($uid);
+                flash('Yeni birleşik API anahtarı oluşturuldu. Eski anahtar artık geçersiz.');
+                go('/dashboard');
+            }
+            if ($action === 'save_vault_key') {
+                $providerId = (int) ($_POST['provider_id'] ?? 0);
+                $apiKey = trim((string) ($_POST['api_key'] ?? ''));
+                $label = trim((string) ($_POST['label'] ?? ''));
+                if ($providerId <= 0 || $apiKey === '') {
+                    flash('Sağlayıcı ve API anahtarı zorunludur.');
+                    go('/dashboard');
+                }
+                if (catalog_provider($providerId) === null) {
+                    flash('Sağlayıcı bulunamadı.');
+                    go('/dashboard');
+                }
+                vault_save_key($uid, $providerId, $apiKey, $label);
+                flash('Sağlayıcı anahtarı şifreli olarak kaydedildi.');
+                go('/dashboard');
+            }
+            if ($action === 'delete_vault_key') {
+                vault_delete_key($uid, (int) ($_POST['provider_id'] ?? 0));
+                flash('Sağlayıcı anahtarı kaldırıldı.');
+                go('/dashboard');
+            }
+            if ($action === 'test_vault_key') {
+                $providerId = (int) ($_POST['provider_id'] ?? 0);
+                $row = db()->prepare('SELECT key_ciphertext, key_iv, key_tag FROM user_provider_keys WHERE user_id=? AND provider_id=? LIMIT 1');
+                $row->execute([$uid, $providerId]);
+                $stored = $row->fetch();
+                $provider = catalog_provider($providerId);
+                if (!$stored || !$provider) {
+                    flash('Test edilecek anahtar bulunamadı.');
+                    go('/dashboard');
+                }
+                $result = vault_test_key($provider, vault_decrypt($stored));
+                $statusText = $result['ok'] ? 'Bağlantı başarılı' : 'Bağlantı başarısız';
+                db()->prepare('UPDATE user_provider_keys SET health_status=?, last_used_at=NOW() WHERE user_id=? AND provider_id=?')
+                    ->execute([$result['ok'] ? 'ok' : 'error: ' . $result['status'], $uid, $providerId]);
+                flash($statusText . ' (HTTP ' . $result['status'] . '): ' . $result['message']);
+                go('/dashboard');
+            }
+            if ($action === 'revoke_key') {
+                db()->prepare('UPDATE cooldowns SET until=NOW(), reason=? WHERE user_id=? AND provider_id=?')
+                    ->execute(['Kullanıcı tarafından geçici olarak durduruldu', $uid, (int) ($_POST['provider_id'] ?? 0)]);
+                flash('Sağlayıcı geçici olarak devre dışı bırakıldı.');
+                go('/dashboard');
+            }
+        }
+        if ($path === '/admin') {
+            require_admin();
+            if ($action === 'save_provider') {
+                $id = (int) ($_POST['id'] ?? 0);
+                $data = [
+                    'slug' => trim((string) ($_POST['slug'] ?? '')),
+                    'name' => trim((string) ($_POST['name'] ?? '')),
+                    'base_url' => trim((string) ($_POST['base_url'] ?? '')),
+                    'auth_header' => trim((string) ($_POST['auth_header'] ?? 'Authorization')),
+                    'auth_prefix' => trim((string) ($_POST['auth_prefix'] ?? 'Bearer')),
+                    'extra_headers' => trim((string) ($_POST['extra_headers'] ?? '')),
+                    'priority' => (int) ($_POST['priority'] ?? 100),
+                    'enabled' => isset($_POST['enabled']) ? 1 : 0,
+                ];
+                catalog_save_provider($data, $id > 0 ? $id : null);
+                flash('Sağlayıcı kaydedildi.');
+                go('/admin');
+            }
+            if ($action === 'delete_provider') {
+                catalog_delete_provider((int) ($_POST['id'] ?? 0));
+                flash('Sağlayıcı silindi.');
+                go('/admin');
+            }
+            if ($action === 'save_model') {
+                $id = (int) ($_POST['id'] ?? 0);
+                $data = [
+                    'provider_id' => (int) ($_POST['provider_id'] ?? 0),
+                    'model_id' => trim((string) ($_POST['model_id'] ?? '')),
+                    'display_name' => trim((string) ($_POST['display_name'] ?? '')),
+                    'context_window' => trim((string) ($_POST['context_window'] ?? '')) === '' ? null : (int) $_POST['context_window'],
+                    'supports_stream' => isset($_POST['supports_stream']) ? 1 : 0,
+                    'supports_tools' => isset($_POST['supports_tools']) ? 1 : 0,
+                    'supports_vision' => isset($_POST['supports_vision']) ? 1 : 0,
+                    'quota_hint' => trim((string) ($_POST['quota_hint'] ?? '')),
+                    'enabled' => isset($_POST['enabled']) ? 1 : 0,
+                ];
+                catalog_save_model($data, $id > 0 ? $id : null);
+                flash('Model kaydedildi.');
+                go('/admin');
+            }
+            if ($action === 'delete_model') {
+                catalog_delete_model((int) ($_POST['id'] ?? 0));
+                flash('Model silindi.');
+                go('/admin');
+            }
+        }
+        flash('İşlem bulunamadı.');
+    } catch (Throwable $e) {
+        flash($e->getMessage());
+    }
+    go($path === '/admin' ? '/admin' : ($path === '/dashboard' ? '/dashboard' : $path));
+}
+
+if ($path === '/logout' && $method === 'GET') {
+    auth_logout();
+    go('/');
+}
+
+$user = auth_user();
+$pages = [
+    '/' => ['home', 'Tek API, Tüm Ücretsiz Modeller'],
+    '/register' => ['auth', 'Kayıt Ol'],
+    '/login' => ['auth', 'Giriş Yap'],
+    '/dashboard' => ['dashboard', 'Kontrol Paneli'],
+    '/models' => ['models', 'Model Kataloğu'],
+    '/playground' => ['playground', 'Playground'],
+    '/docs' => ['docs', 'API Dokümantasyonu'],
+    '/admin' => ['admin', 'Katalog Yönetimi'],
+];
+if (!isset($pages[$path])) {
+    http_response_code(404);
+    $page = 'home';
+    $title = 'Sayfa Bulunamadı';
+    flash('Aradığınız sayfa bulunamadı.');
+} else {
+    [$page, $title] = $pages[$path];
+    if (in_array($path, ['/register', '/login'], true) && $user !== null) go('/dashboard');
+    if (in_array($path, ['/dashboard', '/playground'], true)) require_login();
+    if ($path === '/admin') require_admin();
+}
+
+$errors = $_SESSION['form_errors'] ?? [];
+unset($_SESSION['form_errors']);
+$newApiKey = (string) ($_SESSION['new_api_key'] ?? '');
+unset($_SESSION['new_api_key']);
+$new_api_key = $newApiKey;
+
+require __DIR__ . '/views/layout.php';

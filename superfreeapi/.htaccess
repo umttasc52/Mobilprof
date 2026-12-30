@@ -1,8 +1,11 @@
 RewriteEngine On
+
+# Mevcut dosya ve dizinler için yeniden yazma yapma
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [QSA,L]
 
+# Yapılandırma dosyalarını doğrudan erişime kapat
 <FilesMatch "^(config\.php|config\.example\.php)$">
-  Require all denied
+    Require all denied
 </FilesMatch>

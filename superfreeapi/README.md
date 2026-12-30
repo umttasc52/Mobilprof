@@ -1,54 +1,47 @@
 # SuperFreeAPI
 
-OpenAI-compatible API gateway that routes requests to configured AI providers.
+Kendi ücretsiz sağlayıcı anahtarlarını **tek bir OpenAI-uyumlu API** altında birleştiren, otomatik geçişli (failover) gateway ve web paneli.
 
-## Features
-- `GET /health` public health check
-- `GET /v1/models` model discovery, including the `auto` route
-- `POST /v1/chat/completions` OpenAI-compatible chat endpoint
-- Explicit model routing and automatic ordered fallback with `model: "auto"`
-- Temporary cooldown after rate-limit and upstream server errors
-- Provider request/failure counters
-- Persistent client API keys stored as SHA-256 hashes in PostgreSQL
-- Admin endpoints to create, list, and revoke client API keys
-- Provider credentials are read from environment variables and never returned by the API
+- **BYOK:** Kullanıcılar ücretsiz sağlayıcı anahtarlarını panele ekler; anahtarlar MySQL'de **AES-256-GCM** ile şifreli tutulur.
+- **Tek anahtar:** Uygulamalar yalnızca `sfapi_…` birleşik anahtarını kullanır (veritabanında yalnızca SHA-256 hash saklanır).
+- **Otomatik geçiş:** `model: "auto"` veya açık model adıyla tüm uygun rotalar öncelik sırasıyla denenir; 429/5xx/bağlantı hatasında kalıcı cooldown konur ve sıradaki sağlayıcıya geçilir (`Retry-After` destekli).
+- **Streaming:** `stream: true` ile SSE aktarımı; ilk bayttan önce failover.
+- **Manuel katalog:** Yönetici panelinden sınırsız sayıda OpenAI-uyumlu sağlayıcı ve model tanımlanır.
+- **İstatistik:** İstek, hata, token ve gecikme kayıtları MySQL'de tutulur.
 
-## Requirements
-- Node.js 20+
-- PostgreSQL 14+
+## Gereksinimler
+- PHP 8.1+ (`mysqli` / mysqlnd, `curl`, `openssl`, `mbstring`)
+- MySQL 8 / MariaDB 10.4+
 
-## Setup
-1. Create a PostgreSQL database.
-2. Apply the schema: `psql "$DATABASE_URL" -f db/schema.sql`.
-3. Copy `.env.example` to `.env`.
-4. Set `DATABASE_URL`, `SUPERFREEAPI_ADMIN_KEY`, and provider credentials.
-5. Run `npm install`, then `npm run dev`.
+## Kurulum
+1. MySQL'de bir veritabanı ve kullanıcı oluşturun.
+2. `schema.sql` dosyasını phpMyAdmin veya `mysql` ile içe aktarın (ilk sayfa açılışında tablolar otomatik de oluşturulur).
+3. `config.example.php` dosyasını `config.php` olarak kopyalayın; `db_*` ve uzun rastgele bir `app_secret` girin.
+4. `superfreeapi/` klasörünü web köküne veya bir alt dizine yükleyin. `.htaccess` tüm yolları `index.php` içine yönlendirir, `config.php` ve `private/` erişime kapatılır.
+5. Siteyi açın: **ilk kayıt olan kullanıcı yönetici olur.**
+6. Yönetim panelinden sağlayıcı (ör. `https://api.groq.com/openai/v1`) ve modellerini ekleyin.
+7. Kullanıcı panelinden kendi ücretsiz sağlayıcı anahtarlarını ekleyip test edin; birleşik `sfapi_…` anahtarınızı kopyalayın.
 
-For production, set `NODE_ENV=production`, configure PostgreSQL and a strong admin key. Never expose the admin key in a client application.
+## API
+| Metot | Yol | Açıklama |
+|---|---|---|
+| GET | `/health` | Sağlık kontrolü (anahtarsız) |
+| GET | `/v1/models` | Kullanılabilir modeller + `auto` |
+| GET | `/v1/providers/status` | Sağlayıcı durum/cooldown bilgisi |
+| POST | `/v1/chat/completions` | OpenAI-uyumlu sohbet, JSON veya SSE |
 
-## Admin API
-All admin routes require `Authorization: Bearer YOUR_ADMIN_KEY`.
+```bash
+curl https://sunucunuz/superfreeapi/v1/chat/completions \
+  -H "Authorization: Bearer sfapi_ANAHTARIN" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Merhaba"}]}'
+```
 
-- `POST /admin/api-keys` with JSON body `{"label":"my-app"}` creates a key. The plaintext key is returned once.
-- `GET /admin/api-keys` lists active keys without exposing their secrets.
-- `DELETE /admin/api-keys/:id` revokes a key immediately.
+Başarılı yanıtta `X-SuperFreeAPI-Route: <sağlayıcı>/<model>` başlığı hangi ücretsiz rotanın kullanıldığını gösterir.
 
-Client requests use `Authorization: Bearer YOUR_CLIENT_KEY`.
+## Güvenlik ve sınırlar
+- `config.php` ve `private/` asla herkese açık olmamalı; `app_secret` değiştirilmeden bırakılırsa anahtar kasası çalışmaz.
+- Ücretsiz kotalar ve kullanım koşulları ilgili sağlayıcıya aittir; bu yazılım kotayı aşmaz, yalnızca rotalar arasında yönetir.
+- Yönetici katalogu tamamen manuel yönetir; dış servislere bağımlılık yoktur.
 
-## Gateway
-- `GET /v1/models`
-- `GET /v1/providers/status`
-- `POST /v1/chat/completions`
-
-Use `model: "auto"` to try configured providers in order. A provider returning HTTP 429 or 5xx is temporarily cooled down and the gateway tries the next route. Explicit model requests use that model's configured provider only. OpenRouter model IDs can be sent as `provider/model`.
-
-## Limitations
-- Provider quotas and free-tier availability are controlled by upstream providers; this gateway does not bypass them.
-- Provider usage counters and cooldowns are currently in memory and reset on restart.
-- Streaming and end-user registration/login are not implemented yet.
-- API keys are persistent; only their hashes are stored. The admin API key is an environment secret.
-
-
-## Shared hosting (PHP + MySQL)
-
-If your hosting does not support Node.js/PostgreSQL, use the PHP edition in [`php/`](php/). It requires PHP 8.1+, MySQL/MariaDB, PDO MySQL and cURL. Follow [`php/README.md`](php/README.md). The original Node.js edition remains available.
+Bkz. `DESIGN.md` (tasarım) ve `PLAN.md` (uygulama planı).
