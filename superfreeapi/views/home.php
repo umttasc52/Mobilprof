@@ -5,7 +5,7 @@ $exampleBase = (($_SERVER['HTTPS'] ?? '') === 'on' ? 'https://' : 'http://') . $
 ?>
 <section class="section">
   <span class="eyebrow">Tek API · Ücretsiz modeller</span>
-  <h1>Ücretsiz modelleri <span style="color:var(--cyan)">tek anahtardan</span> kullan.</h1>
+  <h1>Ücretsiz modelleri <span style="color:var(--accent)">tek anahtardan</span> kullan.</h1>
   <p class="lead">Kendi ücretsiz sağlayıcı anahtarlarını ekle; biri kotayı doldurduğunda SuperFreeAPI otomatik olarak diğerine geçer.</p>
   <div class="form-actions">
     <a class="btn btn-primary" href="<?= h($base . ($user ? '/dashboard' : '/register')) ?>"><?= $user ? 'Panele git' : 'Ücretsiz başla' ?></a>

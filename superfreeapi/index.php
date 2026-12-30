@@ -137,13 +137,13 @@ if ($method === 'POST') {
             auth_logout();
             go('/admin/login');
         }
-        if ($path === '/dashboard') {
+        if ($path === '/dashboard' || $path === '/keys') {
             $user = require_login();
             $uid = (int) $user['id'];
             if ($action === 'rotate_key') {
                 $_SESSION['new_api_key'] = auth_issue_key($uid);
                 flash('Yeni birleşik API anahtarı oluşturuldu. Eski anahtar artık geçersiz.');
-                go('/dashboard');
+                go('/keys');
             }
             if ($action === 'save_vault_key') {
                 $providerId = (int) ($_POST['provider_id'] ?? 0);
@@ -151,20 +151,20 @@ if ($method === 'POST') {
                 $label = trim((string) ($_POST['label'] ?? ''));
                 if ($providerId <= 0 || $apiKey === '') {
                     flash('Sağlayıcı ve API anahtarı zorunludur.');
-                    go('/dashboard');
+                    go('/keys');
                 }
                 if (catalog_provider($providerId) === null) {
                     flash('Sağlayıcı bulunamadı.');
-                    go('/dashboard');
+                    go('/keys');
                 }
                 vault_save_key($uid, $providerId, $apiKey, $label);
                 flash('Sağlayıcı anahtarı şifreli olarak kaydedildi.');
-                go('/dashboard');
+                go('/keys');
             }
             if ($action === 'delete_vault_key') {
                 vault_delete_key($uid, (int) ($_POST['provider_id'] ?? 0));
                 flash('Sağlayıcı anahtarı kaldırıldı.');
-                go('/dashboard');
+                go('/keys');
             }
             if ($action === 'test_vault_key') {
                 $providerId = (int) ($_POST['provider_id'] ?? 0);
@@ -174,20 +174,20 @@ if ($method === 'POST') {
                 $provider = catalog_provider($providerId);
                 if (!$stored || !$provider) {
                     flash('Test edilecek anahtar bulunamadı.');
-                    go('/dashboard');
+                    go('/keys');
                 }
                 $result = vault_test_key($provider, vault_decrypt($stored));
                 $statusText = $result['ok'] ? 'Bağlantı başarılı' : 'Bağlantı başarısız';
                 db()->prepare('UPDATE user_provider_keys SET health_status=?, last_used_at=NOW() WHERE user_id=? AND provider_id=?')
                     ->execute([$result['ok'] ? 'ok' : 'error: ' . $result['status'], $uid, $providerId]);
                 flash($statusText . ' (HTTP ' . $result['status'] . '): ' . $result['message']);
-                go('/dashboard');
+                go('/keys');
             }
             if ($action === 'revoke_key') {
                 db()->prepare('UPDATE cooldowns SET until=NOW(), reason=? WHERE user_id=? AND provider_id=?')
                     ->execute(['Kullanıcı tarafından geçici olarak durduruldu', $uid, (int) ($_POST['provider_id'] ?? 0)]);
                 flash('Sağlayıcı geçici olarak devre dışı bırakıldı.');
-                go('/dashboard');
+                go('/keys');
             }
         }
         if ($path === '/admin') {
@@ -303,6 +303,8 @@ $pages = [
     '/login' => ['auth', 'Kullanıcı Girişi'],
     '/admin/login' => ['auth', 'Yönetici Girişi'],
     '/dashboard' => ['dashboard', 'Kontrol Paneli'],
+    '/keys' => ['keys', 'Anahtarlar'],
+    '/profile' => ['profile', 'Profil'],
     '/models' => ['models', 'Model Kataloğu'],
     '/playground' => ['playground', 'Playground'],
     '/docs' => ['docs', 'API Dokümantasyonu'],
@@ -317,7 +319,7 @@ if (!isset($pages[$path])) {
     [$page, $title] = $pages[$path];
     if (in_array($path, ['/register', '/login'], true) && $user !== null) go('/dashboard');
     if ($path === '/admin/login' && $admin !== null) go('/admin');
-    if (in_array($path, ['/dashboard', '/playground'], true)) require_login();
+    if (in_array($path, ['/dashboard', '/keys', '/profile', '/playground'], true)) require_login();
     if ($path === '/admin') $user = require_admin();
 }
 

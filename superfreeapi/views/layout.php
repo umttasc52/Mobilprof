@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-$allowedPages = ['home', 'auth', 'dashboard', 'admin', 'models', 'playground', 'docs'];
+$allowedPages = ['home', 'auth', 'dashboard', 'keys', 'profile', 'admin', 'models', 'playground', 'docs'];
 $page = isset($page) && in_array((string)$page, $allowedPages, true) ? (string)$page : 'home';
 $title = isset($title) ? (string)$title : 'SuperFreeAPI';
 $user = $user ?? null;
@@ -12,6 +12,10 @@ $path = route_path();
 $flash = flash_pop();
 $new_api_key = $new_api_key ?? '';
 $appName = (string)($config['app_name'] ?? 'SuperFreeAPI');
+$who = $isAdminSide ? $admin : $user;
+$menu = $isAdminSide
+    ? [['/admin', 'Katalog'], ['/', 'Kullanıcı tarafı']]
+    : [['/dashboard', 'Home'], ['/keys', 'Keys'], ['/playground', 'Test'], ['/docs', 'Döküman']];
 ?><!doctype html>
 <html lang="tr">
 <head>
@@ -25,46 +29,51 @@ $appName = (string)($config['app_name'] ?? 'SuperFreeAPI');
 <body>
   <header class="topbar">
     <div class="container nav">
-      <a class="brand" href="<?= h($base . ($isAdminSide ? '/admin' : '/')) ?>">
+      <a class="brand" href="<?= h($base . ($isAdminSide ? '/admin' : ($path === '/' ? '/' : '/dashboard'))) ?>">
         <span class="brand-mark" aria-hidden="true"></span><?= h($appName) ?><?= $isAdminSide ? ' <small>yönetim</small>' : '' ?>
       </a>
-      <?php if ($isAdminSide): ?>
-        <nav class="nav-links">
-          <a href="<?= h($base) ?>/admin" <?= $path === '/admin' ? 'class="active"' : '' ?>>Katalog</a>
-        </nav>
-        <div class="nav-actions">
-          <?php if ($admin !== null): ?>
-            <span class="who small"><?= h((string)$admin['username']) ?></span>
-            <form method="post" action="<?= h($base) ?>/admin/logout" class="inline-form">
-              <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-              <button type="submit" class="btn btn-sm">Çıkış</button>
-            </form>
-          <?php else: ?>
-            <a class="btn btn-sm" href="<?= h($base) ?>/admin/login">Giriş</a>
-          <?php endif; ?>
+      <?php if ($who !== null): ?>
+        <div class="profile-wrap">
+          <button type="button" class="profile-btn" data-profile-toggle aria-expanded="false" aria-haspopup="true">
+            <span class="avatar"><?= h(strtoupper(mb_substr((string)$who['username'], 0, 1))) ?></span>
+            <span class="who"><?= h((string)$who['username']) ?></span>
+            <span class="chev" aria-hidden="true">▾</span>
+          </button>
+          <div class="dropdown" data-profile-menu hidden>
+            <div class="dropdown-head">
+              <strong><?= h((string)$who['username']) ?></strong>
+              <span class="muted small"><?= $isAdminSide ? 'Yönetici' : 'Kullanıcı' ?></span>
+            </div>
+            <?php if ($isAdminSide): ?>
+              <a class="dropdown-item" href="<?= h($base) ?>/">Kullanıcı tarafı</a>
+              <form method="post" action="<?= h($base) ?>/admin/logout">
+                <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+                <button type="submit" class="dropdown-item dropdown-danger">Çıkış</button>
+              </form>
+            <?php else: ?>
+              <a class="dropdown-item" href="<?= h($base) ?>/profile">Profil</a>
+              <a class="dropdown-item" href="<?= h($base) ?>/admin">Yönetim</a>
+              <form method="post" action="<?= h($base) ?>/logout">
+                <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+                <button type="submit" class="dropdown-item dropdown-danger">Çıkış</button>
+              </form>
+            <?php endif; ?>
+          </div>
         </div>
       <?php else: ?>
-        <nav class="nav-links">
-          <a href="<?= h($base) ?>/models" <?= $path === '/models' ? 'class="active"' : '' ?>>Modeller</a>
-          <a href="<?= h($base) ?>/docs" <?= $path === '/docs' ? 'class="active"' : '' ?>>Doküman</a>
-          <?php if ($user !== null): ?>
-            <a href="<?= h($base) ?>/dashboard" <?= $path === '/dashboard' ? 'class="active"' : '' ?>>Panel</a>
-            <a href="<?= h($base) ?>/playground" <?= $path === '/playground' ? 'class="active"' : '' ?>>Test</a>
-          <?php endif; ?>
-        </nav>
         <div class="nav-actions">
-          <?php if ($user !== null): ?>
-            <form method="post" action="<?= h($base) ?>/logout" class="inline-form">
-              <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-              <button type="submit" class="btn btn-sm">Çıkış</button>
-            </form>
-          <?php else: ?>
-            <a class="btn btn-sm" href="<?= h($base) ?>/login">Giriş</a>
-            <a class="btn btn-sm btn-primary" href="<?= h($base) ?>/register">Başla</a>
-          <?php endif; ?>
+          <a class="btn btn-sm" href="<?= h($base . ($isAdminSide ? '/admin/login' : '/login')) ?>">Giriş</a>
+          <?php if (!$isAdminSide): ?><a class="btn btn-sm btn-primary" href="<?= h($base) ?>/register">Başla</a><?php endif; ?>
         </div>
       <?php endif; ?>
     </div>
+    <nav class="menubar" aria-label="Ana menü">
+      <div class="container menu-links">
+        <?php foreach ($menu as [$href, $label]): ?>
+          <a href="<?= h($base . $href) ?>" class="menu-link<?= $path === $href ? ' active' : '' ?>"><?= h($label) ?></a>
+        <?php endforeach; ?>
+      </div>
+    </nav>
   </header>
 
   <main class="container main">

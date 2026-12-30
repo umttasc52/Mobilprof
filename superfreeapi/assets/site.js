@@ -59,6 +59,29 @@
     });
   });
 
+  // Profile dropdown in top-right
+  var profileBtn = document.querySelector('[data-profile-toggle]');
+  var profileMenu = document.querySelector('[data-profile-menu]');
+  function closeProfile() {
+    if (!profileMenu) return;
+    profileMenu.hidden = true;
+    if (profileBtn) profileBtn.setAttribute('aria-expanded', 'false');
+  }
+  if (profileBtn && profileMenu) {
+    profileBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = profileMenu.hidden;
+      profileMenu.hidden = !open;
+      profileBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', function (e) {
+      if (!profileMenu.hidden && !e.target.closest('.profile-wrap')) closeProfile();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeProfile();
+    });
+  }
+
   // Playground: JSON and SSE streaming
   var form = document.getElementById('playground-form');
   if (form) {
