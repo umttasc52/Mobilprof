@@ -190,6 +190,48 @@ if ($method === 'POST') {
         }
         if ($path === '/admin') {
             require_admin();
+            if ($action === 'load_presets') {
+                $presets = require __DIR__ . '/private/presets.php';
+                $addedProviders = 0;
+                $addedModels = 0;
+                foreach ($presets as $preset) {
+                    $existing = catalog_provider((string)$preset['slug']);
+                    if ($existing === null) {
+                        $providerId = catalog_save_provider([
+                            'slug' => $preset['slug'],
+                            'name' => $preset['name'],
+                            'base_url' => $preset['base_url'],
+                            'priority' => $preset['priority'] ?? 100,
+                            'enabled' => 1,
+                            'extra_headers' => $preset['extra_headers'] ?? '{}',
+                        ]);
+                        $addedProviders++;
+                    } else {
+                        $providerId = (int)$existing['id'];
+                    }
+                    foreach ($preset['models'] as $m) {
+                        [$modelId, $displayName, $context, $stream, $tools, $vision, $quota] = $m;
+                        $found = db()->prepare('SELECT id FROM models WHERE provider_id = ? AND model_id = ? LIMIT 1')
+                            ->execute([$providerId, $modelId])
+                            ->fetch();
+                        if ($found) continue;
+                        catalog_save_model([
+                            'provider_id' => $providerId,
+                            'model_id' => $modelId,
+                            'display_name' => $displayName,
+                            'context_window' => $context,
+                            'supports_stream' => $stream,
+                            'supports_tools' => $tools,
+                            'supports_vision' => $vision,
+                            'quota_hint' => $quota,
+                            'enabled' => 1,
+                        ]);
+                        $addedModels++;
+                    }
+                }
+                flash("Hazır katalog yüklendi: {$addedProviders} sağlayıcı, {$addedModels} model eklendi (mevcut kayıtlar korundu).");
+                go('/admin');
+            }
             if ($action === 'save_provider') {
                 $id = (int) ($_POST['id'] ?? 0);
                 $data = [
