@@ -1,0 +1,30 @@
+# SuperFreeAPI — PHP + MySQL edition
+
+This edition is intended for shared hosting with PHP 8.1+, MySQL/MariaDB, PDO MySQL and cURL enabled. It does not require Node.js or PostgreSQL.
+
+## Install
+1. Create a MySQL database and database user in cPanel.
+2. Import `schema.mysql.sql` using phpMyAdmin.
+3. Copy `config.example.php` to `config.php`.
+4. Fill in the database credentials, a long random `admin_key`, and provider API keys.
+5. Upload the contents of this `php` directory into a domain/subdomain document root. Keep `config.php` protected by the supplied .htaccess file.
+6. Confirm that PHP extensions `pdo_mysql` and `curl` are enabled.
+
+## API
+- `GET /health`
+- `GET /v1/models`
+- `GET /v1/providers/status`
+- `POST /v1/chat/completions`
+- `POST /admin/api-keys`
+- `GET /admin/api-keys`
+- `DELETE /admin/api-keys/{id}`
+
+Admin requests require `Authorization: Bearer ADMIN_KEY`. Client requests require `Authorization: Bearer CLIENT_KEY`.
+Create a client key with a JSON body such as `{"label":"my-app"}`. The plaintext key is returned only once.
+
+Chat requests use the OpenAI-compatible JSON format. Use `model: "auto"` for fallback routing. OpenRouter model IDs can be supplied as `provider/model`. Streaming is not supported.
+
+## Important
+- Provider API keys and database credentials belong only in `config.php`; never upload that file to a public repository.
+- The hosting account must allow outbound HTTPS requests and have cURL enabled.
+- Free-tier quotas and provider limits remain controlled by each AI provider.
