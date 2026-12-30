@@ -27,7 +27,7 @@ if ($editRow !== null) {
 }
 ?>
 <div class="section-head">
-  <span class="eyebrow">Bağlantılar</span>
+  <span class="eyebrow"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-server"/></svg>Bağlantılar</span>
   <h1>Providers</h1>
   <p class="muted small">Eklediğin sağlayıcılar <code>superfreeapi</code> rotalarına otomatik katılır; anahtarlar şifreli saklanır.</p>
 </div>
@@ -73,7 +73,7 @@ if ($editRow !== null) {
 <?php endif; ?>
 
 <section class="panel">
-  <div class="panel-head"><h2>Eklenmiş sağlayıcılar</h2><span class="muted small"><?= count($keys) ?> bağlı</span></div>
+  <div class="panel-head"><h2><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--accent)" aria-hidden="true"><use href="#i-server"/></svg> Eklenmiş sağlayıcılar</h2><span class="badge badge-lime"><?= count($keys) ?> bağlı</span></div>
   <?php if ($keys !== []): ?>
     <div class="notice-list">
     <?php foreach ($keys as $k): ?>
@@ -107,7 +107,7 @@ if ($editRow !== null) {
 </section>
 
 <details class="accordion panel">
-  <summary>Sağlayıcı ekle <span class="accordion-sub">Katalog</span></summary>
+  <summary><svg class="icon icon-sm" style="color:var(--accent)" aria-hidden="true"><use href="#i-server"/></svg> Sağlayıcı ekle <span class="accordion-sub">Katalog</span></summary>
   <div class="details-body">
     <?php if ($available !== []): ?>
       <form method="post" action="<?= h($base) ?>/providers" class="site-form" data-custom-form="catalog">
@@ -137,7 +137,7 @@ if ($editRow !== null) {
 </details>
 
 <details class="accordion panel">
-  <summary>Custom sağlayıcı ekle <span class="accordion-sub">OpenAI uyumlu</span></summary>
+  <summary><svg class="icon icon-sm" style="color:var(--lime)" aria-hidden="true"><use href="#i-spark"/></svg> Custom sağlayıcı ekle <span class="accordion-sub">OpenAI uyumlu</span></summary>
   <div class="details-body">
     <form method="post" action="<?= h($base) ?>/providers" class="site-form" data-custom-form="add">
       <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="action" value="save_custom_provider">

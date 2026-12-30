@@ -13,24 +13,36 @@ if ((int)($_GET['edit_model'] ?? 0) > 0) {
     $editModel = db()->prepare('SELECT * FROM models WHERE id = ? LIMIT 1')->execute([(int)$_GET['edit_model']])->fetch() ?: null;
 }
 ?>
-<div class="section-head">
-  <span class="eyebrow">Yönetim</span>
-  <h1>Katalog</h1>
-  <p class="muted small">Ücretsiz sağlayıcı ve modelleri buradan yönetirsin. İstemciler yalnızca <code>superfreeapi</code> görür.</p>
+<?php
+$enabledProviders = 0;
+foreach ($providers as $p) if ((int)$p['enabled'] === 1) $enabledProviders++;
+$enabledModels = 0;
+foreach ($allModels as $m) if ((int)$m['enabled'] === 1) $enabledModels++;
+?>
+<section class="admin-art">
+  <span class="eyebrow"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"/></svg>Yönetim merkezi</span>
+  <h1>Katalog <span style="color:var(--accent)">&amp; altyapı</span></h1>
+  <p class="muted small">Doğrulanmış ücretsiz sağlayıcıları ve modelleri buradan yönetirsin. İstemciler yalnızca <code>superfreeapi</code> görür.</p>
+</section>
+
+<div class="kpi-grid">
+  <div class="kpi"><strong><?= count($providers) ?></strong><span>Sağlayıcı (<?= (int)$enabledProviders ?> aktif)</span></div>
+  <div class="kpi"><strong><?= count($allModels) ?></strong><span>Model (<?= (int)$enabledModels ?> aktif)</span></div>
+  <div class="kpi"><strong><?= count($users) ?></strong><span>Kayıtlı kullanıcı</span></div>
 </div>
 
 <section class="panel">
   <div class="panel-head">
-    <h2>Sağlayıcılar <span class="badge"><?= count($providers) ?></span></h2>
+    <h2><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--accent)" aria-hidden="true"><use href="#i-server"/></svg> Sağlayıcılar <span class="badge"><?= count($providers) ?></span></h2>
     <div class="action-row">
       <form method="post" action="<?= h($base) ?>/admin" class="inline-form">
         <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
         <input type="hidden" name="action" value="load_presets">
         <button type="submit" class="btn btn-xs <?= $providers === [] ? 'btn-primary' : '' ?>">
-          <?= $providers === [] ? 'Hazır 15 sağlayıcıyı yükle' : 'Hazır paketi güncelle' ?>
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-bolt"/></svg><?= $providers === [] ? 'Doğrulanmış paketi yükle' : 'Hazır paketi güncelle' ?>
         </button>
       </form>
-      <button type="button" class="btn btn-xs" data-refresh-assets>CSS yenile</button>
+      <button type="button" class="btn btn-xs" data-refresh-assets><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>CSS yenile</button>
     </div>
   </div>
 
@@ -83,9 +95,9 @@ if ((int)($_GET['edit_model'] ?? 0) > 0) {
 </section>
 
 <section class="panel">
-  <div class="panel-head"><h2>Modeller <span class="badge"><?= count($allModels) ?></span></h2></div>
+  <div class="panel-head"><h2><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--violet)" aria-hidden="true"><use href="#i-server"/></svg> Modeller <span class="badge"><?= count($allModels) ?></span></h2></div>
   <?php if ($allModels !== []): ?>
-    <div class="toolbar"><input type="text" data-filter-target="#admin-model-list" placeholder="Model ara…"></div>
+    <div class="toolbar"><div class="search-wrap"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="text" data-filter-target="#admin-model-list" placeholder="Model ara…"></div></div>
     <div class="table-wrap" id="admin-model-list">
       <table><tbody>
       <?php foreach ($allModels as $m): ?>

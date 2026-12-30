@@ -24,23 +24,23 @@ foreach ($usage as $u) {
 }
 ?>
 <div class="section-head">
-  <span class="eyebrow">Panel</span>
+  <span class="eyebrow"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-bolt"/></svg>Panel</span>
   <h1>Merhaba, <?= h((string)$user['username']) ?></h1>
   <p class="muted small">Tek model <code>superfreeapi</code> · <?= (int)$activeRoutes ?> aktif rota arasında otomatik geçiş</p>
 </div>
 
 <div class="steps">
-  <div class="step"><strong>Anahtar</strong><span><?= h((string)($user['api_key_prefix'] ?? '—')) ?>… · <?= count($keys) ?> sağlayıcı bağlı</span></div>
-  <div class="step"><strong>İstek</strong><span><?= (int)$totalReq ?> toplam · <?= (int)$totalFail ?> hata</span></div>
-  <div class="step"><strong>Son durum</strong><span><?= h($lastStatus) ?></span></div>
+  <div class="step"><strong><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--accent)" aria-hidden="true"><use href="#i-key"/></svg> Anahtar</strong><span><?= h((string)($user['api_key_prefix'] ?? '—')) ?>… · <?= count($keys) ?> sağlayıcı bağlı</span></div>
+  <div class="step"><strong><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--lime)" aria-hidden="true"><use href="#i-bolt"/></svg> İstek</strong><span><?= (int)$totalReq ?> toplam · <?= (int)$totalFail ?> hata</span></div>
+  <div class="step"><strong><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--accent-2)" aria-hidden="true"><use href="#i-shield"/></svg> Son durum</strong><span><?= h($lastStatus) ?></span></div>
 </div>
 
 <section class="panel">
-  <div class="panel-head"><h2>Hızlı erişim</h2></div>
+  <div class="panel-head"><h2>Hızlı erişim</h2><span class="badge badge-lime">Hazır</span></div>
   <div class="notice-list">
-    <div class="list-row"><span class="title">Keys</span><span class="sub">Birleşik API anahtarın</span><a class="btn btn-xs btn-primary" href="<?= h($base) ?>/keys">Aç</a></div>
-    <div class="list-row"><span class="title">Providers</span><span class="sub">Sağlayıcı ekle ve düzenle</span><a class="btn btn-xs" href="<?= h($base) ?>/providers">Aç</a></div>
-    <div class="list-row"><span class="title">API dokümanı</span><span class="sub">Base URL ve istek örnekleri (Keys içinde)</span><a class="btn btn-xs" href="<?= h($base) ?>/keys#api-doc">Aç</a></div>
+    <div class="list-row"><span class="title"><svg class="icon icon-sm" style="color:var(--accent)" aria-hidden="true"><use href="#i-key"/></svg> Keys</span><span class="sub">Birleşik API anahtarın ve doküman</span><a class="btn btn-xs btn-primary" href="<?= h($base) ?>/keys">Aç</a></div>
+    <div class="list-row"><span class="title"><svg class="icon icon-sm" style="color:var(--lime)" aria-hidden="true"><use href="#i-server"/></svg> Providers</span><span class="sub">Sağlayıcı ekle ve düzenle</span><a class="btn btn-xs" href="<?= h($base) ?>/providers">Aç</a></div>
+    <div class="list-row"><span class="title"><svg class="icon icon-sm" style="color:var(--accent-2)" aria-hidden="true"><use href="#i-bolt"/></svg> API dokümanı</span><span class="sub">Base URL ve istek örnekleri (Keys içinde)</span><a class="btn btn-xs" href="<?= h($base) ?>/keys#api-doc">Aç</a></div>
   </div>
 </section>
 

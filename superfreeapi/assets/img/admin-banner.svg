@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a101a"/><stop offset=".6" stop-color="#151321"/><stop offset="1" stop-color="#0a0f19"/>
+    </linearGradient>
+    <radialGradient id="gA" cx=".74" cy=".4" r=".44">
+      <stop offset="0" stop-color="#fbbf24" stop-opacity=".36"/><stop offset=".6" stop-color="#f59e0b" stop-opacity=".09"/><stop offset="1" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gV" cx=".92" cy=".75" r=".38">
+      <stop offset="0" stop-color="#a78bfa" stop-opacity=".34"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fde68a" stop-opacity=".8"/><stop offset=".55" stop-color="#fbbf24" stop-opacity=".28"/><stop offset="1" stop-color="#a78bfa" stop-opacity=".55"/>
+    </linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="7"/></filter>
+  </defs>
+  <rect width="1200" height="600" fill="url(#bg)"/>
+  <rect width="1200" height="600" fill="url(#gA)"/>
+  <rect width="1200" height="600" fill="url(#gV)"/>
+  <g stroke="#fbbf24" stroke-opacity=".08" stroke-width="1">
+    <path d="M0 80 H1200 M0 160 H1200 M0 240 H1200 M0 320 H1200 M0 400 H1200 M0 480 H1200 M0 560 H1200"/>
+    <path d="M100 0 V600 M220 0 V600 M340 0 V600 M460 0 V600 M580 0 V600 M700 0 V600 M820 0 V600 M940 0 V600 M1060 0 V600"/>
+  </g>
+  <g transform="translate(840 285)">
+    <path d="M0,-155 L125,-105 V15 C125,95 65,145 0,170 C-65,145 -125,95 -125,15 V-105 Z"
+      fill="url(#shield)" fill-opacity=".16" stroke="#fbbf24" stroke-opacity=".6" stroke-width="1.8"/>
+    <path d="M0,-118 L95,-80 V12 C95,70 50,108 0,128 C-50,108 -95,70 -95,12 V-80 Z"
+      fill="none" stroke="#a78bfa" stroke-opacity=".45" stroke-width="1"/>
+    <path d="M-38,4 L-10,32 L44,-28" fill="none" stroke="#fde68a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" filter="url(#soft)"/>
+    <path d="M-38,4 L-10,32 L44,-28" fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g fill="none" stroke="#fbbf24" stroke-opacity=".28" stroke-width="1.2">
+    <polygon points="620,180 680,145 740,180 740,250 680,285 620,250"/>
+    <polygon points="980,380 1040,345 1100,380 1100,450 1040,485 980,450"/>
+    <path d="M740 180 L840 130 L940 180 M620 250 L560 290 M1040 345 L980 290"/>
+  </g>
+  <g fill="#fde68a" opacity=".85">
+    <circle cx="680" cy="145" r="3.5"/><circle cx="940" cy="180" r="3"/><circle cx="560" cy="290" r="2.5"/>
+    <circle cx="1040" cy="485" r="3"/><circle cx="1120" cy="130" r="2"/>
+  </g>
+  <g opacity=".7">
+    <rect x="520" y="410" width="8" height="50" rx="4" fill="#fbbf24" fill-opacity=".4"/>
+    <rect x="538" y="385" width="8" height="75" rx="4" fill="#fbbf24" fill-opacity=".55"/>
+    <rect x="556" y="360" width="8" height="100" rx="4" fill="#a78bfa" fill-opacity=".5"/>
+    <rect x="574" y="395" width="8" height="65" rx="4" fill="#fbbf24" fill-opacity=".35"/>
+  </g>
+</svg>

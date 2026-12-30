@@ -16,7 +16,7 @@ $pretty = <<<'JSON'
 JSON;
 ?>
 <div class="section-head">
-  <span class="eyebrow">Anahtarlar</span>
+  <span class="eyebrow"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-key"/></svg>Anahtarlar</span>
   <h1>Keys</h1>
   <p class="muted small">Birleşik anahtarın ve OpenAI-uyumlu API kullanımı.</p>
 </div>
@@ -34,7 +34,7 @@ JSON;
 </section>
 
 <section class="panel" id="api-doc">
-  <h2>Uç noktalar</h2>
+  <div class="panel-head"><h2><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--accent)" aria-hidden="true"><use href="#i-server"/></svg> Uç noktalar</h2><span class="badge badge-lime">OpenAI uyumlu</span></div>
   <p class="muted small">OpenAI-uyumlu tek uç nokta. İstemci yalnızca <code>superfreeapi</code> modelini görür; rotalar arka planda yönetilir.</p>
   <div class="table-wrap"><table><tbody>
     <tr><td><span class="badge badge-lime">GET</span></td><td><code>/v1/models</code></td><td class="muted">Tek sanal model: <code>superfreeapi</code></td></tr>
@@ -46,22 +46,24 @@ JSON;
 </section>
 
 <section class="panel">
-  <h2>İstek</h2>
+  <div class="panel-head"><h2><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--accent)" aria-hidden="true"><use href="#i-bolt"/></svg> İstek</h2><span class="badge">JSON / SSE</span></div>
   <p class="muted small"><code>model: "superfreeapi"</code> tüm aktif ücretsiz rotaları öncelik sırasıyla dener; 429/5xx/boş yanıt durumunda cooldown yazıp sıradaki rotaya geçer. Yanıttaki <code>model</code> alanı her zaman <code>superfreeapi</code> olarak döner; alt sağlayıcı adları istemciye açılmaz.</p>
-  <pre><code>curl <?= h($exampleBase) ?>/v1/chat/completions \
+  <div class="panel-head" style="margin:12px 0 0"><span class="muted small">JSON</span><button type="button" class="btn btn-xs" data-copy="#curl-json">Kopyala</button></div>
+  <pre id="curl-json"><code>curl <?= h($exampleBase) ?>/v1/chat/completions \
   -H "Authorization: Bearer sfapi_ANAHTARIN" \
   -H "Content-Type: application/json" \
   -d '{"model":"superfreeapi","messages":[{"role":"user","content":"Merhaba"}]}'</code></pre>
-  <pre><code>curl <?= h($exampleBase) ?>/v1/chat/completions \
+  <div class="panel-head" style="margin:12px 0 0"><span class="muted small">Streaming (SSE)</span><button type="button" class="btn btn-xs" data-copy="#curl-sse">Kopyala</button></div>
+  <pre id="curl-sse"><code>curl <?= h($exampleBase) ?>/v1/chat/completions \
   -H "Authorization: Bearer sfapi_ANAHTARIN" \
   -H "Content-Type: application/json" \
   -d '{"model":"superfreeapi","stream":true,"messages":[{"role":"user","content":"Merhaba"}]}'</code></pre>
 </section>
 
 <section class="panel">
-  <h2>İstemci ayarı</h2>
+  <div class="panel-head"><h2><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--lime)" aria-hidden="true"><use href="#i-lock"/></svg> İstemci ayarı</h2><button type="button" class="btn btn-xs" data-copy="#client-cfg">Kopyala</button></div>
   <p class="muted small">OpenAI-uyumlu provider olarak Base URL <code><?= h($exampleBase) ?>/v1</code>, API anahtar <code>sfapi_…</code>, model <code>superfreeapi</code>.</p>
-  <pre><code>base_url = "<?= h($exampleBase) ?>/v1"
+  <pre id="client-cfg"><code>base_url = "<?= h($exampleBase) ?>/v1"
 api_key  = "sfapi_ANAHTARIN"
 model    = "superfreeapi"</code></pre>
 </section>
