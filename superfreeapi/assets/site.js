@@ -82,6 +82,18 @@
     });
   }
 
+  // Force-refresh CSS/JS and bypass cached HTML
+  var refreshBtn = document.querySelector('[data-refresh-assets]');
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', function () {
+      var ts = String(Date.now());
+      document.cookie = 'sf_assets_v=' + ts + '; path=/; max-age=31536000; SameSite=Lax';
+      var url = new URL(location.href);
+      url.searchParams.set('_cv', ts);
+      location.replace(url.toString());
+    });
+  }
+
   // Playground: JSON and SSE streaming
   var form = document.getElementById('playground-form');
   if (form) {

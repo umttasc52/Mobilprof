@@ -13,6 +13,8 @@ $flash = flash_pop();
 $new_api_key = $new_api_key ?? '';
 $appName = (string)($config['app_name'] ?? 'SuperFreeAPI');
 $who = $isAdminSide ? $admin : $user;
+$assetVer = ctype_digit((string)($_COOKIE['sf_assets_v'] ?? '')) ? (string)$_COOKIE['sf_assets_v'] : '';
+$assetQuery = $assetVer !== '' ? '?v=' . $assetVer : '';
 $menu = $isAdminSide
     ? [['/admin', 'Katalog'], ['/', 'Kullanıcı tarafı']]
     : [['/dashboard', 'Home'], ['/keys', 'Keys'], ['/playground', 'Test'], ['/docs', 'Döküman']];
@@ -23,8 +25,8 @@ $menu = $isAdminSide
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0a141e">
   <title><?= h($title) ?> · <?= h($appName) ?></title>
-  <link rel="stylesheet" href="<?= h($base) ?>/assets/site.css">
-  <script defer src="<?= h($base) ?>/assets/site.js"></script>
+  <link rel="stylesheet" href="<?= h($base) ?>/assets/site.css<?= h($assetQuery) ?>">
+  <script defer src="<?= h($base) ?>/assets/site.js<?= h($assetQuery) ?>"></script>
 </head>
 <body>
   <header class="topbar">
@@ -46,18 +48,15 @@ $menu = $isAdminSide
             </div>
             <?php if ($isAdminSide): ?>
               <a class="dropdown-item" href="<?= h($base) ?>/">Kullanıcı tarafı</a>
-              <form method="post" action="<?= h($base) ?>/admin/logout">
-                <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-                <button type="submit" class="dropdown-item dropdown-danger">Çıkış</button>
-              </form>
             <?php else: ?>
               <a class="dropdown-item" href="<?= h($base) ?>/profile">Profil</a>
               <a class="dropdown-item" href="<?= h($base) ?>/admin">Yönetim</a>
-              <form method="post" action="<?= h($base) ?>/logout">
-                <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-                <button type="submit" class="dropdown-item dropdown-danger">Çıkış</button>
-              </form>
             <?php endif; ?>
+            <button type="button" class="dropdown-item" data-refresh-assets>CSS yenile</button>
+            <form method="post" action="<?= h($base . ($isAdminSide ? '/admin/logout' : '/logout')) ?>">
+              <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+              <button type="submit" class="dropdown-item dropdown-danger">Çıkış</button>
+            </form>
           </div>
         </div>
       <?php else: ?>

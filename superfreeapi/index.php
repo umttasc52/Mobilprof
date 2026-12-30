@@ -17,6 +17,7 @@ require_once __DIR__ . '/private/catalog.php';
 require_once __DIR__ . '/private/vault.php';
 require_once __DIR__ . '/private/gateway.php';
 
+header('Cache-Control: no-store, no-cache, must-revalidate');
 $isAdminSide = str_starts_with(route_path(), '/admin');
 $GLOBALS['sf_is_admin_side'] = $isAdminSide;
 if (session_status() !== PHP_SESSION_ACTIVE) {
