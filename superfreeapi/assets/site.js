@@ -1,3 +1,4 @@
+/* SuperFreeAPI — Kullanıcı tarafı script dosyası (yönetimden bağımsız) */
 (function () {
   'use strict';
 
@@ -224,14 +225,4 @@
     });
   }
 
-  // Force-refresh CSS/JS and bypass cached HTML
-  document.querySelectorAll('[data-refresh-assets]').forEach(function (refreshBtn) {
-    refreshBtn.addEventListener('click', function () {
-      var ts = String(Date.now());
-      document.cookie = 'sf_assets_v=' + ts + '; path=/; max-age=31536000; SameSite=Lax';
-      var url = new URL(location.href);
-      url.searchParams.set('_cv', ts);
-      location.replace(url.toString());
-    });
-  });
 })();

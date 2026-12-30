@@ -1,0 +1,88 @@
+/* SuperFreeAPI — Yönetim paneli script dosyası (kullanıcı tarafından bağımsız) */
+(function () {
+  'use strict';
+
+  // Model listesi filtresi
+  document.querySelectorAll('[data-filter-target]').forEach(function (input) {
+    input.addEventListener('input', function () {
+      var target = document.querySelector(input.getAttribute('data-filter-target'));
+      if (!target) return;
+      var q = input.value.trim().toLocaleLowerCase('tr');
+      target.querySelectorAll('[data-search]').forEach(function (row) {
+        var hay = (row.getAttribute('data-search') || '').toLocaleLowerCase('tr');
+        row.classList.toggle('hidden', q !== '' && hay.indexOf(q) === -1);
+      });
+    });
+  });
+
+  // Silme onayı (window.confirm yerine sayfa içi)
+  document.querySelectorAll('[data-confirm]').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+      if (form.dataset.confirmed === '1') return;
+      e.preventDefault();
+      var box = document.createElement('div');
+      box.className = 'notice';
+      box.style.marginTop = '10px';
+      box.textContent = form.getAttribute('data-confirm') + ' Onaylamak için tekrar tıklayın.';
+      form.appendChild(box);
+      form.dataset.confirmed = '1';
+      setTimeout(function () { form.dataset.confirmed = '0'; if (box.parentNode) box.parentNode.removeChild(box); }, 4000);
+    });
+  });
+
+  // Soldan açılır menü
+  var sidebar = document.getElementById('site-menu');
+  var backdrop = document.querySelector('[data-drawer-backdrop]');
+  function closeDrawer() {
+    if (sidebar) sidebar.classList.remove('open');
+    if (backdrop) backdrop.hidden = true;
+  }
+  function openDrawer() {
+    if (sidebar) sidebar.classList.add('open');
+    if (backdrop) backdrop.hidden = false;
+  }
+  var drawerOpen = document.querySelector('[data-drawer-open]');
+  if (drawerOpen) drawerOpen.addEventListener('click', openDrawer);
+  var drawerClose = document.querySelector('[data-drawer-close]');
+  if (drawerClose) drawerClose.addEventListener('click', closeDrawer);
+  if (backdrop) backdrop.addEventListener('click', closeDrawer);
+  if (sidebar) {
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('a')) closeDrawer();
+    });
+  }
+
+  // Sağ üst profil açılır menüsü
+  var profileBtn = document.querySelector('[data-profile-toggle]');
+  var profileMenu = document.querySelector('[data-profile-menu]');
+  function closeProfile() {
+    if (!profileMenu) return;
+    profileMenu.hidden = true;
+    if (profileBtn) profileBtn.setAttribute('aria-expanded', 'false');
+  }
+  if (profileBtn && profileMenu) {
+    profileBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = profileMenu.hidden;
+      profileMenu.hidden = !open;
+      profileBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', function (e) {
+      if (!profileMenu.hidden && !e.target.closest('.profile-wrap')) closeProfile();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { closeProfile(); closeDrawer(); }
+    });
+  }
+
+  // CSS/JS önbelleğini yenile
+  document.querySelectorAll('[data-refresh-assets]').forEach(function (refreshBtn) {
+    refreshBtn.addEventListener('click', function () {
+      var ts = String(Date.now());
+      document.cookie = 'sf_assets_v=' + ts + '; path=/; max-age=31536000; SameSite=Lax';
+      var url = new URL(location.href);
+      url.searchParams.set('_cv', ts);
+      location.replace(url.toString());
+    });
+  });
+})();

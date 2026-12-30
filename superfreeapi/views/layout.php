@@ -16,8 +16,10 @@ $who = $isAdminSide ? $admin : $user;
 $assetVer = ctype_digit((string)($_COOKIE['sf_assets_v'] ?? '')) ? (string)$_COOKIE['sf_assets_v'] : '';
 $assetQuery = $assetVer !== '' ? '?v=' . $assetVer : '';
 $menu = $isAdminSide
-    ? [['/admin', 'Katalog', '▤'], ['/', 'Kullanıcı tarafı', '↗']]
+    ? [['/admin', 'Katalog', '▤']]
     : [['/dashboard', 'Home', '⌂'], ['/keys', 'Keys', '⚿'], ['/providers', 'Providers', '▤']];
+$cssFile = $isAdminSide ? 'admin.css' : 'site.css';
+$jsFile = $isAdminSide ? 'admin.js' : 'site.js';
 ?><!doctype html>
 <html lang="tr">
 <head>
@@ -25,8 +27,8 @@ $menu = $isAdminSide
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0a141e">
   <title><?= h($title) ?> · <?= h($appName) ?></title>
-  <link rel="stylesheet" href="<?= h($base) ?>/assets/site.css<?= h($assetQuery) ?>">
-  <script defer src="<?= h($base) ?>/assets/site.js<?= h($assetQuery) ?>"></script>
+  <link rel="stylesheet" href="<?= h($base) ?>/assets/<?= h($cssFile) ?><?= h($assetQuery) ?>">
+  <script defer src="<?= h($base) ?>/assets/<?= h($jsFile) ?><?= h($assetQuery) ?>"></script>
 </head>
 <body>
   <div class="drawer-backdrop" data-drawer-backdrop hidden></div>
@@ -50,7 +52,7 @@ $menu = $isAdminSide
         <button type="button" class="nav-item" data-refresh-assets><span class="nav-icon" aria-hidden="true">⟳</span>CSS yenile</button>
       <?php endif; ?>
     </nav>
-    <div class="sidebar-foot">tek anahtar · tüm ücretsiz modeller</div>
+    <div class="sidebar-foot"><?= $isAdminSide ? 'yönetim · doğrulanmış ücretsiz katalog' : 'tek anahtar · tüm ücretsiz modeller' ?></div>
   </aside>
 
   <div class="app-shell">
@@ -73,11 +75,9 @@ $menu = $isAdminSide
                 <span class="muted small"><?= $isAdminSide ? 'Yönetici' : 'Kullanıcı' ?></span>
               </div>
               <?php if ($isAdminSide): ?>
-                <a class="dropdown-item" href="<?= h($base) ?>/">Kullanıcı tarafı</a>
                 <button type="button" class="dropdown-item" data-refresh-assets>CSS yenile</button>
               <?php else: ?>
                 <a class="dropdown-item" href="<?= h($base) ?>/profile">Profil</a>
-                <a class="dropdown-item" href="<?= h($base) ?>/admin">Yönetim</a>
               <?php endif; ?>
               <form method="post" action="<?= h($base . ($isAdminSide ? '/admin/logout' : '/logout')) ?>">
                 <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
@@ -108,7 +108,7 @@ $menu = $isAdminSide
       <?php require __DIR__ . '/' . $page . '.php'; ?>
     </main>
 
-    <footer class="footer container"><?= h($appName) ?> · tek anahtar, tüm ücretsiz modeller</footer>
+    <footer class="footer container"><?= h($appName) ?> · <?= $isAdminSide ? 'yönetim paneli' : 'tek anahtar, tüm ücretsiz modeller' ?></footer>
   </div>
 </body>
 </html>

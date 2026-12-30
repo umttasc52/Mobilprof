@@ -14,7 +14,7 @@ $exampleBase = (($_SERVER['HTTPS'] ?? '') === 'on' ? 'https://' : 'http://') . $
 </section>
 
 <div class="steps">
-  <div class="step"><strong>1. Sağlayıcı ekle</strong><span>Yönetim panelinden ücretsiz uçları tanımla.</span></div>
+  <div class="step"><strong>1. Sağlayıcı ekle</strong><span>Providers sayfasından kendi ücretsiz anahtarını bağla.</span></div>
   <div class="step"><strong>2. Anahtarını bağla</strong><span>Kendi ücretsiz anahtarın şifreli saklanır.</span></div>
   <div class="step"><strong>3. Tek API ile kullan</strong><span><code>model: "superfreeapi"</code> otomatik geçiş yapar.</span></div>
 </div>
