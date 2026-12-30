@@ -44,4 +44,12 @@ Başarılı yanıtta `X-SuperFreeAPI-Route: <sağlayıcı>/<model>` başlığı 
 - Ücretsiz kotalar ve kullanım koşulları ilgili sağlayıcıya aittir; bu yazılım kotayı aşmaz, yalnızca rotalar arasında yönetir.
 - Yönetici katalogu tamamen manuel yönetir; dış servislere bağımlılık yoktur.
 
+## GitHub'sız doğrudan deploy
+`deploy.py` yalnızca `superfreeapi/` klasörünü FTP(S) ile sunucuya yükler; GitHub ve Actions gerekmez. Ayarlar `~/.config/sfapi-deploy.json` içinde tutulur (repoya girmez):
+```bash
+python3 superfreeapi/deploy.py --dry-run
+python3 superfreeapi/deploy.py --backup
+```
+Detaylar: `DEPLOY.md`.
+
 Bkz. `DESIGN.md` (tasarım) ve `PLAN.md` (uygulama planı).
