@@ -25,11 +25,7 @@
       const insideSidebar = path.includes(sidebar) || (target && sidebar.contains(target));
       const insideToggle = path.includes(toggle) || (target && toggle.contains(target));
 
-      if (insideToggle) return;
-      if (insideSidebar) {
-        if (target && target.closest('a')) setSidebarOpen(false);
-        return;
-      }
+      if (insideToggle || insideSidebar) return;
       setSidebarOpen(false);
     };
 
