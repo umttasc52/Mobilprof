@@ -266,6 +266,10 @@ function gateway_handle_chat(array $user): never
         $eventBuffer = '';
         $usage = ['prompt_tokens' => null, 'completion_tokens' => null];
         $sawFinishReason = false;
+        $sawContent = false;
+        $contentFilter = false;
+        $streamHold = true;
+        $streamBuffer = '';
         $streamId = '';
         $streamModel = (string)$modelRow['model_id'];
         $pendingDone = false;
@@ -294,15 +298,12 @@ function gateway_handle_chat(array $user): never
         if ($isStream) {
             $opts[CURLOPT_WRITEFUNCTION] = static function ($ch, string $chunk) use (
                 &$upstreamStatus, &$sseSent, &$errorBuffer, &$eventBuffer, &$usage,
-                &$sawFinishReason, &$streamId, &$streamModel, &$pendingDone, $routeLabel
+                &$sawFinishReason, &$sawContent, &$contentFilter, &$streamHold, &$streamBuffer,
+                &$streamId, &$streamModel, &$pendingDone, $routeLabel
             ): int {
-                if (!$sseSent) {
-                    if ($upstreamStatus >= 400) {
-                        $errorBuffer .= $chunk;
-                        return strlen($chunk);
-                    }
-                    gateway_sse_headers($routeLabel);
-                    $sseSent = true;
+                if ($upstreamStatus >= 400 && !$sseSent) {
+                    $errorBuffer .= $chunk;
+                    return strlen($chunk);
                 }
                 // Upstream [DONE] sonunu geri tut; gerekirse önce son finish_reason parçasını ekleyeceğiz.
                 $out = '';
@@ -312,12 +313,6 @@ function gateway_handle_chat(array $user): never
                         continue;
                     }
                     $out .= $line . ($i < substr_count($chunk, "\n") ? "\n" : '');
-                }
-                if ($out !== '') {
-                    echo $out;
-                    if (function_exists('flush')) {
-                        @flush();
-                    }
                 }
                 $eventBuffer .= $out;
                 while (($pos = strpos($eventBuffer, "\n\n")) !== false) {
@@ -333,8 +328,21 @@ function gateway_handle_chat(array $user): never
                                 $usage['completion_tokens'] = isset($data['usage']['completion_tokens']) ? (int)$data['usage']['completion_tokens'] : null;
                             }
                             foreach ((array)($data['choices'] ?? []) as $choice) {
-                                if (is_array($choice) && !empty($choice['finish_reason'])) {
+                                if (!is_array($choice)) continue;
+                                if (!empty($choice['finish_reason'])) {
                                     $sawFinishReason = true;
+                                    if ($choice['finish_reason'] === 'content_filter') $contentFilter = true;
+                                }
+                                $delta = (array)($choice['delta'] ?? $choice['message'] ?? []);
+                                if (
+                                    (isset($delta['content']) && $delta['content'] !== '')
+                                    || !empty($delta['tool_calls'])
+                                    || !empty($delta['function_call'])
+                                    || (isset($delta['reasoning']) && $delta['reasoning'] !== '')
+                                    || (isset($delta['reasoning_content']) && $delta['reasoning_content'] !== '')
+                                    || (isset($choice['text']) && $choice['text'] !== '')
+                                ) {
+                                    $sawContent = true;
                                 }
                             }
                         }
@@ -342,6 +350,27 @@ function gateway_handle_chat(array $user): never
                 }
                 if (strlen($eventBuffer) > 65536) {
                     $eventBuffer = substr($eventBuffer, -4096);
+                }
+                // İçerik gelene kadar başlıkları/akışı geri tut: boş yanıt gelirse diğer rotaya geçebilelim.
+                if ($streamHold) {
+                    $streamBuffer .= $out;
+                    if ($sawContent) {
+                        $streamHold = false;
+                        gateway_sse_headers($routeLabel);
+                        $sseSent = true;
+                        echo $streamBuffer;
+                        $streamBuffer = '';
+                        if (function_exists('flush')) {
+                            @flush();
+                        }
+                    }
+                    return strlen($chunk);
+                }
+                if ($out !== '') {
+                    echo $out;
+                    if (function_exists('flush')) {
+                        @flush();
+                    }
                 }
                 return strlen($chunk);
             };
@@ -357,6 +386,7 @@ function gateway_handle_chat(array $user): never
         }
 
         $bodyError = false;
+        $emptyJson = false;
         $errorDetail = '';
         if (!$isStream && is_string($response) && $response !== '') {
             $decodedEarly = json_decode($response, true);
@@ -364,6 +394,21 @@ function gateway_handle_chat(array $user): never
                 $bodyError = true;
                 $err = $decodedEarly['error'];
                 $errorDetail = is_array($err) ? (string)($err['message'] ?? '') : (string)$err;
+            }
+            if (is_array($decodedEarly)) {
+                $choiceEarly = (array)($decodedEarly['choices'][0] ?? []);
+                $msgEarly = (array)($choiceEarly['message'] ?? []);
+                $hasEarlyContent = (
+                    (isset($msgEarly['content']) && $msgEarly['content'] !== '')
+                    || !empty($msgEarly['tool_calls'])
+                    || !empty($msgEarly['function_call'])
+                    || (isset($msgEarly['reasoning']) && $msgEarly['reasoning'] !== '')
+                    || (isset($msgEarly['reasoning_content']) && $msgEarly['reasoning_content'] !== '')
+                    || (isset($choiceEarly['text']) && $choiceEarly['text'] !== '')
+                );
+                if (!$hasEarlyContent || ($choiceEarly['finish_reason'] ?? null) === 'content_filter') {
+                    $emptyJson = true;
+                }
             }
         }
         $failed = (
@@ -373,13 +418,16 @@ function gateway_handle_chat(array $user): never
             || $upstreamStatus >= 500
             || (!$isStream && trim((string)$response) === '')
             || $bodyError
+            || $emptyJson
+            || $contentFilter
         );
+        if ($emptyJson && !$bodyError) $errorDetail = 'boş yanıt veya içerik filtresi';
         if ($failed) {
             $cooldown = $retryAfter !== null ? $retryAfter : gateway_cooldown_seconds();
             gateway_set_cooldown($userId, (int)$provider['id'], (int)$route['key_id'], $cooldown, $routeLabel . ' HTTP ' . $upstreamStatus);
             $errorText = $curlError !== '' ? $curlError : ('HTTP ' . $upstreamStatus . ' ' . mb_substr($errorBuffer . $errorDetail, 0, 200));
             gateway_log($userId, (int)$provider['id'], (string)$modelRow['model_id'], $upstreamStatus, $isStream, null, null, $latency, $errorText);
-            $errors[] = $routeLabel . ': ' . ($curlError !== '' ? $curlError : ('HTTP ' . $upstreamStatus));
+            $errors[] = $routeLabel . ': ' . ($curlError !== '' ? $curlError : ('HTTP ' . $upstreamStatus . ($errorDetail !== '' ? ' ' . mb_substr($errorDetail, 0, 120) : '')));
             if ($sseSent) {
                 echo "data: " . json_encode(['error' => ['message' => 'Upstream connection failed mid-stream.', 'type' => 'upstream_error']], JSON_UNESCAPED_UNICODE) . "\n\n";
                 echo "data: [DONE]\n\n";
@@ -388,6 +436,15 @@ function gateway_handle_chat(array $user): never
                 }
                 exit;
             }
+            continue;
+        }
+
+        if ($isStream && !$sawContent && !$sseSent) {
+            // Upstream SSE'yi hiç içerik üretmeden bitirdi: başlık gönderilmedi, sonraki rotaya geç.
+            $cooldown = $retryAfter !== null ? $retryAfter : gateway_cooldown_seconds();
+            gateway_set_cooldown($userId, (int)$provider['id'], (int)$route['key_id'], $cooldown, $routeLabel . ' boş SSE');
+            gateway_log($userId, (int)$provider['id'], (string)$modelRow['model_id'], $upstreamStatus, true, null, null, $latency, 'boş SSE yanıtı');
+            $errors[] = $routeLabel . ': boş SSE yanıtı';
             continue;
         }
 
