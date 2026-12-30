@@ -83,6 +83,13 @@ function modelRoutes(string $model): array {
 }
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+// Support installation in a subdirectory such as /superfreeapi/php.
+$scriptDir = str_replace('\\\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
+$scriptDir = rtrim($scriptDir, '/');
+if ($scriptDir !== '' && $scriptDir !== '/' && str_starts_with($path, $scriptDir . '/')) {
+    $path = substr($path, strlen($scriptDir));
+}
+$path = '/' . ltrim($path, '/');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($path === '/health' && $method === 'GET') {
