@@ -265,6 +265,10 @@ function gateway_handle_chat(array $user): never
         $errorBuffer = '';
         $eventBuffer = '';
         $usage = ['prompt_tokens' => null, 'completion_tokens' => null];
+        $sawFinishReason = false;
+        $streamId = '';
+        $streamModel = (string)$modelRow['model_id'];
+        $pendingDone = false;
         $started = microtime(true);
 
         $headerCb = static function ($ch, string $line) use (&$retryAfter, &$upstreamStatus): int {
@@ -289,7 +293,8 @@ function gateway_handle_chat(array $user): never
 
         if ($isStream) {
             $opts[CURLOPT_WRITEFUNCTION] = static function ($ch, string $chunk) use (
-                &$upstreamStatus, &$sseSent, &$errorBuffer, &$eventBuffer, &$usage, $routeLabel
+                &$upstreamStatus, &$sseSent, &$errorBuffer, &$eventBuffer, &$usage,
+                &$sawFinishReason, &$streamId, &$streamModel, &$pendingDone, $routeLabel
             ): int {
                 if (!$sseSent) {
                     if ($upstreamStatus >= 400) {
@@ -299,19 +304,39 @@ function gateway_handle_chat(array $user): never
                     gateway_sse_headers($routeLabel);
                     $sseSent = true;
                 }
-                echo $chunk;
-                if (function_exists('flush')) {
-                    @flush();
+                // Upstream [DONE] sonunu geri tut; gerekirse önce son finish_reason parçasını ekleyeceğiz.
+                $out = '';
+                foreach (explode("\n", $chunk) as $i => $line) {
+                    if (trim($line) === 'data: [DONE]') {
+                        $pendingDone = true;
+                        continue;
+                    }
+                    $out .= $line . ($i < substr_count($chunk, "\n") ? "\n" : '');
                 }
-                $eventBuffer .= $chunk;
+                if ($out !== '') {
+                    echo $out;
+                    if (function_exists('flush')) {
+                        @flush();
+                    }
+                }
+                $eventBuffer .= $out;
                 while (($pos = strpos($eventBuffer, "\n\n")) !== false) {
                     $event = substr($eventBuffer, 0, $pos);
                     $eventBuffer = substr($eventBuffer, $pos + 2);
                     if (str_starts_with($event, 'data: ')) {
                         $data = json_decode(substr($event, 6), true);
-                        if (is_array($data) && isset($data['usage']) && is_array($data['usage'])) {
-                            $usage['prompt_tokens'] = isset($data['usage']['prompt_tokens']) ? (int)$data['usage']['prompt_tokens'] : null;
-                            $usage['completion_tokens'] = isset($data['usage']['completion_tokens']) ? (int)$data['usage']['completion_tokens'] : null;
+                        if (is_array($data)) {
+                            if (isset($data['id']) && is_string($data['id'])) $streamId = $data['id'];
+                            if (isset($data['model']) && is_string($data['model'])) $streamModel = $data['model'];
+                            if (isset($data['usage']) && is_array($data['usage'])) {
+                                $usage['prompt_tokens'] = isset($data['usage']['prompt_tokens']) ? (int)$data['usage']['prompt_tokens'] : null;
+                                $usage['completion_tokens'] = isset($data['usage']['completion_tokens']) ? (int)$data['usage']['completion_tokens'] : null;
+                            }
+                            foreach ((array)($data['choices'] ?? []) as $choice) {
+                                if (is_array($choice) && !empty($choice['finish_reason'])) {
+                                    $sawFinishReason = true;
+                                }
+                            }
                         }
                     }
                 }
@@ -331,11 +356,28 @@ function gateway_handle_chat(array $user): never
             $upstreamStatus = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         }
 
-        $failed = ($response === false || $curlError !== '' || $upstreamStatus === 429 || $upstreamStatus >= 500);
+        $bodyError = false;
+        $errorDetail = '';
+        if (!$isStream && is_string($response) && $response !== '') {
+            $decodedEarly = json_decode($response, true);
+            if (is_array($decodedEarly) && isset($decodedEarly['error'])) {
+                $bodyError = true;
+                $err = $decodedEarly['error'];
+                $errorDetail = is_array($err) ? (string)($err['message'] ?? '') : (string)$err;
+            }
+        }
+        $failed = (
+            $response === false
+            || $curlError !== ''
+            || $upstreamStatus === 429
+            || $upstreamStatus >= 500
+            || (!$isStream && trim((string)$response) === '')
+            || $bodyError
+        );
         if ($failed) {
             $cooldown = $retryAfter !== null ? $retryAfter : gateway_cooldown_seconds();
             gateway_set_cooldown($userId, (int)$provider['id'], (int)$route['key_id'], $cooldown, $routeLabel . ' HTTP ' . $upstreamStatus);
-            $errorText = $curlError !== '' ? $curlError : ('HTTP ' . $upstreamStatus . ' ' . mb_substr($errorBuffer, 0, 200));
+            $errorText = $curlError !== '' ? $curlError : ('HTTP ' . $upstreamStatus . ' ' . mb_substr($errorBuffer . $errorDetail, 0, 200));
             gateway_log($userId, (int)$provider['id'], (string)$modelRow['model_id'], $upstreamStatus, $isStream, null, null, $latency, $errorText);
             $errors[] = $routeLabel . ': ' . ($curlError !== '' ? $curlError : ('HTTP ' . $upstreamStatus));
             if ($sseSent) {
@@ -353,6 +395,23 @@ function gateway_handle_chat(array $user): never
             if (!$sseSent) {
                 gateway_sse_headers($routeLabel);
                 $sseSent = true;
+            }
+            // Bazı ücretsiz upstream'ler SSE'yi finish_reason olmadan kapatır; istemciler bunu hata sayar.
+            if (!$sawFinishReason) {
+                $finalChunk = [
+                    'id' => $streamId !== '' ? $streamId : ('chatcmpl-sfapi-' . bin2hex(random_bytes(6))),
+                    'object' => 'chat.completion.chunk',
+                    'created' => time(),
+                    'model' => $streamModel,
+                    'choices' => [['index' => 0, 'delta' => new stdClass(), 'finish_reason' => 'stop']],
+                ];
+                echo "data: " . json_encode($finalChunk, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
+            }
+            if ($pendingDone || !$sawFinishReason) {
+                echo "data: [DONE]\n\n";
+            }
+            if (function_exists('flush')) {
+                @flush();
             }
             gateway_log($userId, (int)$provider['id'], (string)$modelRow['model_id'], $upstreamStatus, true, $usage['prompt_tokens'], $usage['completion_tokens'], $latency, null);
             exit;
