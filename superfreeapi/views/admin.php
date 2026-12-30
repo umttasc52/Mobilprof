@@ -54,12 +54,15 @@ foreach ($allModels as $m) if ((int)$m['enabled'] === 1) $enabledModels++;
           <span class="title"><span class="dot<?= (int)$p['enabled'] === 1 ? '' : ' dot-off' ?>"></span><?= h((string)$p['name']) ?></span>
           <div class="sub"><?= h((string)$p['slug']) ?> · <?= h((string)$p['base_url']) ?></div>
         </div>
-        <div class="action-row">
-          <a class="btn btn-xs" href="<?= h($base) ?>/admin?edit_provider=<?= (int)$p['id'] ?>#provider-form">Düzenle</a>
-          <form method="post" action="<?= h($base) ?>/admin" data-confirm="Bu sağlayıcı ve modelleri silinsin mi?">
-            <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="action" value="delete_provider">
-            <input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><button type="submit" class="btn btn-xs btn-danger">Sil</button>
-          </form>
+        <div class="row-menu">
+          <button type="button" class="dots-btn" data-row-menu aria-expanded="false" aria-label="İşlemler"><svg class="icon" aria-hidden="true"><use href="#i-dots"/></svg></button>
+          <div class="row-dropdown" data-row-dropdown hidden>
+            <a class="btn btn-xs" href="<?= h($base) ?>/admin?edit_provider=<?= (int)$p['id'] ?>#provider-form">Düzenle</a>
+            <form method="post" action="<?= h($base) ?>/admin" data-confirm="Bu sağlayıcı ve modelleri silinsin mi?">
+              <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="action" value="delete_provider">
+              <input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><button type="submit" class="btn btn-xs btn-danger">Sil</button>
+            </form>
+          </div>
         </div>
       </div>
     <?php endforeach; ?>
@@ -104,12 +107,15 @@ foreach ($allModels as $m) if ((int)$m['enabled'] === 1) $enabledModels++;
         <tr data-search="<?= h((string)$m['model_id'] . ' ' . (string)$m['display_name'] . ' ' . (string)($providerMap[(int)$m['provider_id']]['name'] ?? '')) ?>">
           <td><strong><?= h((string)$m['display_name']) ?></strong><div class="sub muted"><?= h((string)$m['model_id']) ?></div></td>
           <td class="muted small"><?= h((string)($providerMap[(int)$m['provider_id']]['name'] ?? '—')) ?></td>
-          <td><div class="action-row">
-            <a class="btn btn-xs" href="<?= h($base) ?>/admin?edit_model=<?= (int)$m['id'] ?>#model-form">Düzenle</a>
-            <form method="post" action="<?= h($base) ?>/admin" data-confirm="Bu model silinsin mi?">
-              <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="action" value="delete_model">
-              <input type="hidden" name="id" value="<?= (int)$m['id'] ?>"><button type="submit" class="btn btn-xs btn-danger">Sil</button>
-            </form>
+          <td><div class="row-menu">
+            <button type="button" class="dots-btn" data-row-menu aria-expanded="false" aria-label="İşlemler"><svg class="icon" aria-hidden="true"><use href="#i-dots"/></svg></button>
+            <div class="row-dropdown" data-row-dropdown hidden>
+              <a class="btn btn-xs" href="<?= h($base) ?>/admin?edit_model=<?= (int)$m['id'] ?>#model-form">Düzenle</a>
+              <form method="post" action="<?= h($base) ?>/admin" data-confirm="Bu model silinsin mi?">
+                <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="action" value="delete_model">
+                <input type="hidden" name="id" value="<?= (int)$m['id'] ?>"><button type="submit" class="btn btn-xs btn-danger">Sil</button>
+              </form>
+            </div>
           </div></td>
         </tr>
       <?php endforeach; ?>

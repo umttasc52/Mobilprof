@@ -85,21 +85,24 @@ if ($editRow !== null) {
           </span>
           <div class="sub"><?= h((string)$k['slug']) ?> · <?= h((string)$k['base_url']) ?></div>
         </div>
-        <span class="action-row">
-          <a class="btn btn-xs" href="<?= h($base) ?>/providers?edit=<?= (int)$k['provider_id'] ?>#edit-provider">Düzenle</a>
-          <form method="post" action="<?= h($base) ?>/providers">
-            <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-            <input type="hidden" name="action" value="test_vault_key">
-            <input type="hidden" name="provider_id" value="<?= (int)$k['provider_id'] ?>">
-            <button type="submit" class="btn btn-xs">Test</button>
-          </form>
-          <form method="post" action="<?= h($base) ?>/providers" data-confirm="Bu sağlayıcı silinsin mi?">
-            <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-            <input type="hidden" name="action" value="delete_vault_key">
-            <input type="hidden" name="provider_id" value="<?= (int)$k['provider_id'] ?>">
-            <button type="submit" class="btn btn-xs btn-danger">Sil</button>
-          </form>
-        </span>
+        <div class="row-menu">
+          <button type="button" class="dots-btn" data-row-menu aria-expanded="false" aria-label="İşlemler"><svg class="icon" aria-hidden="true"><use href="#i-dots"/></svg></button>
+          <div class="row-dropdown" data-row-dropdown hidden>
+            <a class="btn btn-xs" href="<?= h($base) ?>/providers?edit=<?= (int)$k['provider_id'] ?>#edit-provider">Düzenle</a>
+            <form method="post" action="<?= h($base) ?>/providers">
+              <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+              <input type="hidden" name="action" value="test_vault_key">
+              <input type="hidden" name="provider_id" value="<?= (int)$k['provider_id'] ?>">
+              <button type="submit" class="btn btn-xs">Test</button>
+            </form>
+            <form method="post" action="<?= h($base) ?>/providers" data-confirm="Bu sağlayıcı silinsin mi?">
+              <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+              <input type="hidden" name="action" value="delete_vault_key">
+              <input type="hidden" name="provider_id" value="<?= (int)$k['provider_id'] ?>">
+              <button type="submit" class="btn btn-xs btn-danger">Sil</button>
+            </form>
+          </div>
+        </div>
       </div>
     <?php endforeach; ?>
     </div>

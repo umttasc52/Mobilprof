@@ -71,9 +71,32 @@
       if (!profileMenu.hidden && !e.target.closest('.profile-wrap')) closeProfile();
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { closeProfile(); closeDrawer(); }
+      if (e.key === 'Escape') { closeProfile(); closeDrawer(); closeRowMenus(); }
     });
   }
+
+  // Satır işlem menüsü (3 nokta)
+  function closeRowMenus() {
+    document.querySelectorAll('[data-row-menu][aria-expanded="true"]').forEach(function (btn) {
+      btn.setAttribute('aria-expanded', 'false');
+      var menu = btn.parentElement.querySelector('[data-row-dropdown]');
+      if (menu) menu.hidden = true;
+    });
+  }
+  document.querySelectorAll('[data-row-menu]').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var wasOpen = btn.getAttribute('aria-expanded') === 'true';
+      closeRowMenus();
+      if (wasOpen) return;
+      btn.setAttribute('aria-expanded', 'true');
+      var menu = btn.parentElement.querySelector('[data-row-dropdown]');
+      if (menu) menu.hidden = false;
+    });
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.row-menu')) closeRowMenus();
+  });
 
   // CSS/JS önbelleğini yenile
   document.querySelectorAll('[data-refresh-assets]').forEach(function (refreshBtn) {
