@@ -1,16 +1,33 @@
 import Fastify from "fastify";
+import { timingSafeEqual } from "node:crypto";
 import { providers, getConfiguredRoutes } from "./config/providers.js";
+import { db, findApiKey, createApiKey, listApiKeys, revokeApiKey, touchApiKey } from "./db.js";
 
 const app = Fastify({ logger: true, bodyLimit: 2 * 1024 * 1024 });
 const port = Number(process.env.PORT ?? 3000);
 const host = process.env.HOST ?? "0.0.0.0";
-const clientKeys = (process.env.SUPERFREEAPI_API_KEYS ?? "")
-  .split(",")
-  .map((key) => key.trim())
-  .filter(Boolean);
+const legacyKeys = (process.env.SUPERFREEAPI_API_KEYS ?? "").split(",").map((key) => key.trim()).filter(Boolean);
+const adminKey = process.env.SUPERFREEAPI_ADMIN_KEY ?? "";
 
 type Usage = { requests: number; failures: number; lastStatus?: number; cooldownUntil?: number };
 const usage = new Map<string, Usage>();
+
+function safeEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+function bearer(header: string | undefined): string {
+  return header?.startsWith("Bearer ") ? header.slice(7).trim() : "";
+}
+
+async function isClientAuthorized(header: string | undefined): Promise<boolean> {
+  const supplied = bearer(header);
+  if (db) return Boolean(supplied && await findApiKey(supplied));
+  if (legacyKeys.length === 0) return process.env.NODE_ENV !== "production";
+  return legacyKeys.some((key) => safeEqual(key, supplied));
+}
 
 function record(providerId: string, status: number, failed: boolean): void {
   const current = usage.get(providerId) ?? { requests: 0, failures: 0 };
@@ -20,23 +37,48 @@ function record(providerId: string, status: number, failed: boolean): void {
   usage.set(providerId, current);
 }
 
-function isAuthorized(header: string | undefined): boolean {
-  if (clientKeys.length === 0) return process.env.NODE_ENV !== "production";
-  const supplied = header?.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  return clientKeys.some((key) => key.length === supplied.length &&
-    key.split("").reduce((match, char, index) => match && char === supplied[index], true));
-}
-
 app.addHook("preHandler", async (request, reply) => {
   if (request.url === "/health") return;
-  if (!isAuthorized(request.headers.authorization)) {
+  if (request.url.startsWith("/admin/")) {
+    if (!adminKey || !safeEqual(bearer(request.headers.authorization), adminKey)) {
+      return reply.code(401).send({ error: { message: "Invalid admin credentials.", type: "authentication_error" } });
+    }
+    return;
+  }
+  if (!await isClientAuthorized(request.headers.authorization)) {
     return reply.code(401).send({
       error: { message: "Missing or invalid SuperFreeAPI key.", type: "authentication_error" },
     });
   }
+  if (db) {
+    const key = await findApiKey(bearer(request.headers.authorization));
+    if (key) await touchApiKey(key.id);
+  }
 });
 
-app.get("/health", async () => ({ status: "ok", service: "SuperFreeAPI" }));
+app.get("/health", async () => ({ status: "ok", service: "SuperFreeAPI", database: db ? "configured" : "not_configured" }));
+
+app.post<{ Body: { label?: string } }>("/admin/api-keys", async (request, reply) => {
+  if (!db) return reply.code(503).send({ error: { message: "PostgreSQL is not configured.", type: "configuration_error" } });
+  const label = request.body?.label?.trim();
+  if (!label || label.length > 100) {
+    return reply.code(400).send({ error: { message: "label is required and must be at most 100 characters.", type: "invalid_request_error" } });
+  }
+  const created = await createApiKey(label);
+  return reply.code(201).send({ ...created, warning: "Store this key now. It will not be shown again." });
+});
+
+app.get("/admin/api-keys", async (_request, reply) => {
+  if (!db) return reply.code(503).send({ error: { message: "PostgreSQL is not configured.", type: "configuration_error" } });
+  return { data: await listApiKeys() };
+});
+
+app.delete<{ Params: { id: string } }>("/admin/api-keys/:id", async (request, reply) => {
+  if (!db) return reply.code(503).send({ error: { message: "PostgreSQL is not configured.", type: "configuration_error" } });
+  const revoked = await revokeApiKey(request.params.id);
+  if (!revoked) return reply.code(404).send({ error: { message: "API key not found or already revoked.", type: "not_found" } });
+  return { id: request.params.id, revoked: true };
+});
 
 app.get("/v1/models", async () => ({
   object: "list",
@@ -133,6 +175,10 @@ app.post<{ Body: { model?: string; stream?: boolean } }>(
 );
 
 try {
+  if (process.env.NODE_ENV === "production" && (!db || !adminKey)) {
+    throw new Error("Production requires DATABASE_URL and SUPERFREEAPI_ADMIN_KEY.");
+  }
+  if (db) await db.query("SELECT 1");
   await app.listen({ port, host });
 } catch (error) {
   app.log.error(error);
