@@ -241,7 +241,7 @@ function gateway_handle_chat(array $user): never
         $upstreamStatus = 0;
         $sseSent = false;
         $errorBuffer = '';
-        $eventBuffer = '';
+        $sseError = '';
         $usage = ['prompt_tokens' => null, 'completion_tokens' => null];
         $sawFinishReason = false;
         $sawContent = false;
@@ -276,74 +276,98 @@ function gateway_handle_chat(array $user): never
 
         if ($isStream) {
             $opts[CURLOPT_WRITEFUNCTION] = static function ($ch, string $chunk) use (
-                &$upstreamStatus, &$sseSent, &$errorBuffer, &$eventBuffer, &$usage,
+                &$upstreamStatus, &$sseSent, &$errorBuffer, &$sseError, &$usage,
                 &$sawFinishReason, &$sawContent, &$contentFilter, &$streamHold, &$streamBuffer,
                 &$lineBuffer, &$streamId, &$streamModel, &$pendingDone, $routeLabel
             ): int {
+                $consumed = strlen($chunk);
                 if ($upstreamStatus >= 400 && !$sseSent) {
                     $errorBuffer .= $chunk;
-                    return strlen($chunk);
+                    return $consumed;
                 }
-                // Satırları tamponla: [DONE] geri tutulur, model alanı 'superfreeapi' olarak maskelenir.
+                // SSE'yi katı OpenAI biçimine normalize et: yalnızca "data: <JSON>\n\n" ve "[DONE]".
+                $chunk = str_replace(["\r\n", "\r"], "\n", $chunk);
                 $lineBuffer .= $chunk;
                 $lines = explode("\n", $lineBuffer);
                 $lineBuffer = (string)array_pop($lines);
                 $out = '';
                 foreach ($lines as $line) {
-                    if (trim($line) === 'data: [DONE]') {
-                        $pendingDone = true;
+                    $trimmed = trim($line);
+                    if ($trimmed === '' || !str_starts_with($trimmed, 'data:')) {
+                        continue; // yorumlar, event:/id:/retry: ve boş satırlar istemciyi bozmasın
+                    }
+                    $payload = trim(substr($trimmed, 5));
+                    if ($payload === '' || $payload === '[DONE]') {
+                        if ($payload === '[DONE]') $pendingDone = true;
                         continue;
                     }
-                    if (str_starts_with($line, 'data: ')) {
-                        $eventData = json_decode(substr($line, 6), true);
-                        if (is_array($eventData)) {
-                            $eventData['model'] = 'superfreeapi';
-                            $line = 'data: ' . json_encode($eventData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    $eventData = json_decode($payload, true);
+                    if (!is_array($eventData)) {
+                        continue; // bozuk/JSON olmayan satırı iletme
+                    }
+                    // Bazı ücretsiz uçlar hata metnini düz string gönderir; OpenCode error.message bekler.
+                    if (isset($eventData['error'])) {
+                        $err = $eventData['error'];
+                        $msg = is_array($err)
+                            ? (string)($err['message'] ?? json_encode($err, JSON_UNESCAPED_UNICODE))
+                            : (is_scalar($err) ? (string)$err : json_encode($err, JSON_UNESCAPED_UNICODE));
+                        $eventData['error'] = ['message' => $msg, 'type' => 'upstream_error'];
+                        if ($sseError === '') $sseError = $msg;
+                    }
+                    // OpenCode reasoning alanının string olmasını bekler.
+                    if (isset($eventData['choices']) && is_array($eventData['choices'])) {
+                        foreach ($eventData['choices'] as &$c) {
+                            if (!is_array($c)) continue;
+                            $delta = $c['delta'] ?? null;
+                            if (!is_array($delta)) continue;
+                            if (isset($delta['reasoning']) && !is_string($delta['reasoning'])) {
+                                $delta['reasoning'] = is_scalar($delta['reasoning'])
+                                    ? (string)$delta['reasoning']
+                                    : json_encode($delta['reasoning'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                            }
+                            if (isset($delta['reasoning_content']) && !is_string($delta['reasoning_content'])) {
+                                unset($delta['reasoning_content']);
+                            }
+                            $c['delta'] = $delta;
+                        }
+                        unset($c);
+                    }
+                    $eventData['model'] = 'superfreeapi';
+                    $canonical = json_encode($eventData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    if ($canonical === false) continue;
+                    $out .= 'data: ' . $canonical . "\n\n";
+
+                    if (isset($eventData['id']) && is_string($eventData['id'])) $streamId = $eventData['id'];
+                    if (isset($eventData['usage']) && is_array($eventData['usage'])) {
+                        $usage['prompt_tokens'] = isset($eventData['usage']['prompt_tokens']) ? (int)$eventData['usage']['prompt_tokens'] : null;
+                        $usage['completion_tokens'] = isset($eventData['usage']['completion_tokens']) ? (int)$eventData['usage']['completion_tokens'] : null;
+                    }
+                    foreach ((array)($eventData['choices'] ?? []) as $choice) {
+                        if (!is_array($choice)) continue;
+                        if (!empty($choice['finish_reason'])) {
+                            $sawFinishReason = true;
+                            if ($choice['finish_reason'] === 'content_filter') $contentFilter = true;
+                        }
+                        $delta = (array)($choice['delta'] ?? $choice['message'] ?? []);
+                        if (
+                            (isset($delta['content']) && $delta['content'] !== '')
+                            || !empty($delta['tool_calls'])
+                            || !empty($delta['function_call'])
+                            || (isset($delta['reasoning']) && $delta['reasoning'] !== '')
+                            || (isset($delta['reasoning_content']) && $delta['reasoning_content'] !== '')
+                            || (isset($choice['text']) && $choice['text'] !== '')
+                        ) {
+                            $sawContent = true;
                         }
                     }
-                    $out .= $line . "\n";
                 }
-                $eventBuffer .= $out;
-                while (($pos = strpos($eventBuffer, "\n\n")) !== false) {
-                    $event = substr($eventBuffer, 0, $pos);
-                    $eventBuffer = substr($eventBuffer, $pos + 2);
-                    if (str_starts_with($event, 'data: ')) {
-                        $data = json_decode(substr($event, 6), true);
-                        if (is_array($data)) {
-                            if (isset($data['id']) && is_string($data['id'])) $streamId = $data['id'];
-                            if (isset($data['model']) && is_string($data['model'])) $streamModel = $data['model'];
-                            if (isset($data['usage']) && is_array($data['usage'])) {
-                                $usage['prompt_tokens'] = isset($data['usage']['prompt_tokens']) ? (int)$data['usage']['prompt_tokens'] : null;
-                                $usage['completion_tokens'] = isset($data['usage']['completion_tokens']) ? (int)$data['usage']['completion_tokens'] : null;
-                            }
-                            foreach ((array)($data['choices'] ?? []) as $choice) {
-                                if (!is_array($choice)) continue;
-                                if (!empty($choice['finish_reason'])) {
-                                    $sawFinishReason = true;
-                                    if ($choice['finish_reason'] === 'content_filter') $contentFilter = true;
-                                }
-                                $delta = (array)($choice['delta'] ?? $choice['message'] ?? []);
-                                if (
-                                    (isset($delta['content']) && $delta['content'] !== '')
-                                    || !empty($delta['tool_calls'])
-                                    || !empty($delta['function_call'])
-                                    || (isset($delta['reasoning']) && $delta['reasoning'] !== '')
-                                    || (isset($delta['reasoning_content']) && $delta['reasoning_content'] !== '')
-                                    || (isset($choice['text']) && $choice['text'] !== '')
-                                ) {
-                                    $sawContent = true;
-                                }
-                            }
-                        }
-                    }
+                if (strlen($lineBuffer) > 65536) {
+                    $lineBuffer = '';
                 }
-                if (strlen($eventBuffer) > 65536) {
-                    $eventBuffer = substr($eventBuffer, -4096);
-                }
-                // İçerik gelene kadar başlıkları/akışı geri tut: boş yanıt gelirse diğer rotaya geçebilelim.
+                // İçerik gelene kadar akışı geri tut: boş yanıt gelirse diğer rotaya geçebilelim.
                 if ($streamHold) {
                     $streamBuffer .= $out;
-                    if ($sawContent) {
+                    if ($sawContent && $sseError === '') {
                         $streamHold = false;
                         gateway_sse_headers($routeLabel);
                         $sseSent = true;
@@ -353,7 +377,7 @@ function gateway_handle_chat(array $user): never
                             @flush();
                         }
                     }
-                    return strlen($chunk);
+                    return $consumed;
                 }
                 if ($out !== '') {
                     echo $out;
@@ -361,7 +385,7 @@ function gateway_handle_chat(array $user): never
                         @flush();
                     }
                 }
-                return strlen($chunk);
+                return $consumed;
             };
         } else {
             $opts[CURLOPT_RETURNTRANSFER] = true;
@@ -409,16 +433,18 @@ function gateway_handle_chat(array $user): never
             || $bodyError
             || $emptyJson
             || $contentFilter
+            || ($isStream && $sseError !== '')
         );
         if ($emptyJson && !$bodyError) $errorDetail = 'boş yanıt veya içerik filtresi';
         if ($failed) {
             $cooldown = $retryAfter !== null ? $retryAfter : gateway_cooldown_seconds();
             gateway_set_cooldown($userId, (int)$provider['id'], (int)$route['key_id'], $cooldown, $routeLabel . ' HTTP ' . $upstreamStatus);
-            $errorText = $curlError !== '' ? $curlError : ('HTTP ' . $upstreamStatus . ' ' . mb_substr($errorBuffer . $errorDetail, 0, 200));
+            $errorText = $curlError !== '' ? $curlError : ('HTTP ' . $upstreamStatus . ' ' . mb_substr($errorBuffer . $errorDetail . $sseError, 0, 200));
             gateway_log($userId, (int)$provider['id'], (string)$modelRow['model_id'], $upstreamStatus, $isStream, null, null, $latency, $errorText);
-            $errors[] = $routeLabel . ': ' . ($curlError !== '' ? $curlError : ('HTTP ' . $upstreamStatus . ($errorDetail !== '' ? ' ' . mb_substr($errorDetail, 0, 120) : '')));
+            $errors[] = $routeLabel . ': ' . ($sseError !== '' ? mb_substr($sseError, 0, 120) : ($curlError !== '' ? $curlError : ('HTTP ' . $upstreamStatus . ($errorDetail !== '' ? ' ' . mb_substr($errorDetail, 0, 120) : ''))));
             if ($sseSent) {
-                echo "data: " . json_encode(['error' => ['message' => 'Upstream connection failed mid-stream.', 'type' => 'upstream_error']], JSON_UNESCAPED_UNICODE) . "\n\n";
+                $midMsg = $sseError !== '' ? mb_substr($sseError, 0, 200) : 'Upstream connection failed mid-stream.';
+                echo "data: " . json_encode(['error' => ['message' => $midMsg, 'type' => 'upstream_error'], 'model' => 'superfreeapi'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
                 echo "data: [DONE]\n\n";
                 if (function_exists('flush')) {
                     @flush();
@@ -453,9 +479,7 @@ function gateway_handle_chat(array $user): never
                 ];
                 echo "data: " . json_encode($finalChunk, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
             }
-            if ($pendingDone || !$sawFinishReason) {
-                echo "data: [DONE]\n\n";
-            }
+            echo "data: [DONE]\n\n";
             if (function_exists('flush')) {
                 @flush();
             }
