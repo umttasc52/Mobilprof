@@ -12,6 +12,10 @@
         var hay = (row.getAttribute('data-search') || '').toLocaleLowerCase('tr');
         row.classList.toggle('hidden', q !== '' && hay.indexOf(q) === -1);
       });
+      target.querySelectorAll('[data-provider-accordion]').forEach(function (acc) {
+        if (q === '') { acc.open = false; return; }
+        if (acc.querySelector('[data-search]:not(.hidden)')) acc.open = true;
+      });
     });
   });
 

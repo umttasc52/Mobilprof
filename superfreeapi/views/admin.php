@@ -97,29 +97,43 @@ foreach ($allModels as $m) if ((int)$m['enabled'] === 1) $enabledModels++;
   </details>
 </section>
 
+<?php
+$modelsByProvider = [];
+foreach ($allModels as $m) $modelsByProvider[(int)$m['provider_id']][] = $m;
+?>
 <section class="panel">
   <div class="panel-head"><h2><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--violet)" aria-hidden="true"><use href="#i-server"/></svg> Modeller <span class="badge"><?= count($allModels) ?></span></h2></div>
   <?php if ($allModels !== []): ?>
     <div class="toolbar"><div class="search-wrap"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="text" data-filter-target="#admin-model-list" placeholder="Model ara…"></div></div>
-    <div class="table-wrap" id="admin-model-list">
-      <table><tbody>
-      <?php foreach ($allModels as $m): ?>
-        <tr data-search="<?= h((string)$m['model_id'] . ' ' . (string)$m['display_name'] . ' ' . (string)($providerMap[(int)$m['provider_id']]['name'] ?? '')) ?>">
-          <td><strong><?= h((string)$m['display_name']) ?></strong><div class="sub muted"><?= h((string)$m['model_id']) ?></div></td>
-          <td class="muted small"><?= h((string)($providerMap[(int)$m['provider_id']]['name'] ?? '—')) ?></td>
-          <td><div class="row-menu">
-            <button type="button" class="dots-btn" data-row-menu aria-expanded="false" aria-label="İşlemler"><svg class="icon" aria-hidden="true"><use href="#i-dots"/></svg></button>
-            <div class="row-dropdown" data-row-dropdown hidden>
-              <a class="btn btn-xs" href="<?= h($base) ?>/admin?edit_model=<?= (int)$m['id'] ?>#model-form">Düzenle</a>
-              <form method="post" action="<?= h($base) ?>/admin" data-confirm="Bu model silinsin mi?">
-                <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="action" value="delete_model">
-                <input type="hidden" name="id" value="<?= (int)$m['id'] ?>"><button type="submit" class="btn btn-xs btn-danger">Sil</button>
-              </form>
-            </div>
-          </div></td>
-        </tr>
-      <?php endforeach; ?>
-      </tbody></table>
+    <div id="admin-model-list">
+    <?php foreach ($providers as $p): ?>
+      <?php $pm = $modelsByProvider[(int)$p['id']] ?? []; if ($pm === []) continue; ?>
+      <details class="accordion provider-models" data-provider-accordion <?= ($editModel && (int)$editModel['provider_id'] === (int)$p['id']) ? 'open' : '' ?>>
+        <summary>
+          <span class="dot<?= (int)$p['enabled'] === 1 ? '' : ' dot-off' ?>"></span><?= h((string)$p['name']) ?>
+          <span class="accordion-sub"><?= count($pm) ?> model</span>
+        </summary>
+        <div class="details-body">
+          <div class="table-wrap"><table><tbody>
+          <?php foreach ($pm as $m): ?>
+            <tr data-search="<?= h((string)$m['model_id'] . ' ' . (string)$m['display_name'] . ' ' . (string)$p['name']) ?>">
+              <td><strong><?= h((string)$m['display_name']) ?></strong><div class="sub muted"><?= h((string)$m['model_id']) ?></div></td>
+              <td><div class="row-menu">
+                <button type="button" class="dots-btn" data-row-menu aria-expanded="false" aria-label="İşlemler"><svg class="icon" aria-hidden="true"><use href="#i-dots"/></svg></button>
+                <div class="row-dropdown" data-row-dropdown hidden>
+                  <a class="btn btn-xs" href="<?= h($base) ?>/admin?edit_model=<?= (int)$m['id'] ?>#model-form">Düzenle</a>
+                  <form method="post" action="<?= h($base) ?>/admin" data-confirm="Bu model silinsin mi?">
+                    <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="action" value="delete_model">
+                    <input type="hidden" name="id" value="<?= (int)$m['id'] ?>"><button type="submit" class="btn btn-xs btn-danger">Sil</button>
+                  </form>
+                </div>
+              </div></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody></table></div>
+        </div>
+      </details>
+    <?php endforeach; ?>
     </div>
   <?php else: ?><p class="empty">Henüz model yok.</p><?php endif; ?>
 
