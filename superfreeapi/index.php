@@ -94,6 +94,22 @@ if (str_starts_with($path, '/v1/')) {
     gateway_handle($apiUser, $path, $method);
 }
 
+// Yönetim: son gateway hataları ve cooldown nedenleri (suçlu rotayı tespit için).
+if ($path === '/admin/errors' && $method === 'GET') {
+    require_admin();
+    $rows = db()->query(
+        'SELECT s.created_at, s.status, s.model_id, s.error, p.id AS provider_id, p.slug, p.name
+         FROM usage_stats s LEFT JOIN providers p ON p.id = s.provider_id
+         ORDER BY s.id DESC LIMIT 60'
+    )->fetchAll();
+    $cool = db()->query(
+        'SELECT c.until, c.reason, p.id AS provider_id, p.slug, p.name
+         FROM cooldowns c LEFT JOIN providers p ON p.id = c.provider_id
+         ORDER BY c.until DESC LIMIT 30'
+    )->fetchAll();
+    json_out(['usage' => $rows, 'cooldowns' => $cool]);
+}
+
 // Tek seferlik ilk yönetici kurulumu (setup.php başarıyla kurulunca kendini siler).
 if (in_array($path, ['/setup', '/admin/setup'], true)) {
     if (is_file(__DIR__ . '/setup.php')) {

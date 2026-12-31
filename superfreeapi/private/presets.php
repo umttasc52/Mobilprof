@@ -9,31 +9,6 @@ declare(strict_types=1);
 
 return [
     [
-        'slug' => 'groq',
-        'name' => 'Groq',
-        'base_url' => 'https://api.groq.com/openai/v1',
-        'priority' => 10,
-        'models' => [
-            ['openai/gpt-oss-120b', 'GPT-OSS 120B', 131072, 1, 1, 0, 'Ücretsiz · 10 RPM · 100 RPD · 8K TPM · 200K TPD (kartsız)'],
-            ['openai/gpt-oss-20b', 'GPT-OSS 20B', 131072, 1, 1, 0, 'Ücretsiz · 10 RPM · 100 RPD · 8K TPM · 200K TPD (kartsız)'],
-            ['qwen/qwen3.8-27b', 'Qwen3.8 27B', 131072, 1, 1, 1, 'Ücretsiz · 10 RPM · 100 RPD · 8K TPM · 200K TPD (kartsız)'],
-            ['openai/gpt-oss-safeguard-20b', 'GPT-OSS Safeguard 20B', 131072, 1, 0, 0, 'Ücretsiz · 3 RPM · 100 RPD · 2K TPM'],
-        ],
-    ],
-    [
-        'slug' => 'google-ai-studio',
-        'name' => 'Google AI Studio (Gemini)',
-        'base_url' => 'https://generativelanguage.googleapis.com/v1beta/openai/',
-        'priority' => 20,
-        'models' => [
-            ['gemini-3.8-flash', 'Gemini 3.8 Flash', 1048576, 1, 1, 1, 'Ücretsiz katman · resmi RPD tablosu (kartsız)'],
-            ['gemini-3.6-flash', 'Gemini 3.6 Flash', 1048576, 1, 1, 1, 'Ücretsiz katman · resmi RPD tablosu (kartsız)'],
-            ['gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite', 1048576, 1, 1, 1, 'Ücretsiz katman · resmi RPD tablosu (kartsız)'],
-            ['gemini-2.5-flash', 'Gemini 2.5 Flash', 1048576, 1, 1, 1, 'Ücretsiz katman · resmi RPD tablosu (kartsız)'],
-            ['gemini-2.5-flash-lite', 'Gemini 2.5 Flash-Lite', 1048576, 1, 1, 1, 'Ücretsiz katman · resmi RPD tablosu (kartsız)'],
-        ],
-    ],
-    [
         'slug' => 'openrouter',
         'name' => 'OpenRouter (:free)',
         'base_url' => 'https://openrouter.ai/api/v1',
@@ -91,10 +66,8 @@ return [
         'slug' => 'kilo-code',
         'name' => 'Kilo Code Gateway',
         'base_url' => 'https://api.kilo.ai/api/gateway',
-        'priority' => 80,
+        'priority' => 10,
         'models' => [
-            ['kilo-auto/free', 'Kilo Auto Free', 262144, 1, 1, 0, 'Anahtarsız/kartsız · 200 istek/saat/IP'],
-            ['openrouter/free', 'Kilo OpenRouter Free', 262144, 1, 1, 0, 'Anahtarsız/kartsız · 200 istek/saat/IP'],
             ['nvidia/nemotron-3.5-lightning:free', 'Nemotron 3.5 Lightning', 1000000, 1, 1, 0, 'Anahtarsız/kartsız · 200 istek/saat/IP'],
             ['nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super VL', 1000000, 1, 1, 1, 'Anahtarsız/kartsız · 200 istek/saat/IP'],
         ],

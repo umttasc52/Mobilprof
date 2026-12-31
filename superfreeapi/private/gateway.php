@@ -474,8 +474,10 @@ function gateway_handle_chat(array $user): never
             // Upstream SSE'yi hiç içerik üretmeden bitirdi: başlık gönderilmedi, sonraki rotaya geç.
             $cooldown = $retryAfter !== null ? $retryAfter : gateway_cooldown_seconds();
             gateway_set_cooldown($userId, (int)$provider['id'], (int)$route['key_id'], $cooldown, $routeLabel . ' boş SSE');
-            gateway_log($userId, (int)$provider['id'], (string)$modelRow['model_id'], $upstreamStatus, true, null, null, $latency, 'boş SSE yanıtı');
-            $errors[] = $routeLabel . ': boş SSE yanıtı';
+            $emptySseDetail = trim($errorBuffer) !== '' ? mb_substr(trim($errorBuffer), 0, 200) : '';
+            $emptySseMsg = 'HTTP ' . $upstreamStatus . ($emptySseDetail !== '' ? ' ' . $emptySseDetail : ' boş SSE yanıtı');
+            gateway_log($userId, (int)$provider['id'], (string)$modelRow['model_id'], $upstreamStatus, true, null, null, $latency, $emptySseMsg);
+            $errors[] = $routeLabel . ': ' . $emptySseMsg;
             continue;
         }
 
