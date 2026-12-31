@@ -93,4 +93,17 @@ return [
             ['coder3101/gemma-4-31B-it-heretic-TEE', 'Gemma 4 31B TEE', 131072, 1, 0, 1, 'Anahtarsız · 6 RPM · 10 RPD/IP (paylaşımlı)'],
         ],
     ],
+    [
+        'slug' => 'meganova',
+        'name' => 'MegaNova AI',
+        'base_url' => 'https://api.meganova.ai/v1',
+        'priority' => 60,
+        'models' => [
+            ['zai-org/GLM-4.7-Flash', 'GLM-4.7 Flash', 131072, 1, 1, 0, 'Kartsız · 60 RPM · 50 RPD (model başına ücretsiz kota)'],
+            ['meganova-ai/manta-pro-1.0', 'Manta Pro 1.0', 65536, 1, 0, 0, 'Kartsız · 60 RPM · 50 RPD (model başına ücretsiz kota)'],
+            ['meganova-ai/manta-flash-1.0', 'Manta Flash 1.0', 16384, 1, 0, 0, 'Kartsız · 60 RPM · 50 RPD (model başına ücretsiz kota)'],
+            ['mistralai/Mistral-Small-3.2-24B-Instruct-2506', 'Mistral Small 3.2', 8192, 1, 1, 0, 'Kartsız · 60 RPM · 50 RPD (model başına ücretsiz kota)'],
+            ['meganova-ai/manta-mini-1.0', 'Manta Mini 1.0', 8192, 1, 0, 0, 'Kartsız · 60 RPM · 50 RPD (model başına ücretsiz kota)'],
+        ],
+    ],
 ];

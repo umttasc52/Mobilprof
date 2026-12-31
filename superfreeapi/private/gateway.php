@@ -143,6 +143,13 @@ function gateway_parse_retry_after(string $value): ?int
     return $delta > 0 ? $delta : 1;
 }
 
+function gateway_record_latency(int $providerId, int $metricMs): void
+{
+    $metricMs = max(1, min(600000, $metricMs));
+    db()->prepare('UPDATE providers SET avg_latency_ms = IF(avg_latency_ms IS NULL, ?, ROUND(avg_latency_ms * 0.7 + ? * 0.3)), latency_at = NOW() WHERE id = ?')
+        ->execute([$metricMs, $metricMs, $providerId]);
+}
+
 function gateway_cache_ttl(): int
 {
     $cfg = gateway_config();
@@ -325,15 +332,18 @@ function gateway_handle_chat(array $user): never
         ), 404, $isStream);
     }
     if (count($routes) > 1) {
-        // Kalan kotası en bol sağlayıcıyı önce dene; bilinmeyen kotalar sona kalır (özgün sıra korunur).
+        // Hızlı ve kotası tükenmemiş sağlayıcıyı önce dene: (1) kotası bitmişler sona, (2) ortalama gecikme (TTFT) artan.
         $remainingMap = sfapi_quota_remaining_map($userId);
         $indexed = [];
         foreach ($routes as $i => $route) {
             $pid = (int)$route['provider']['id'];
             $rem = array_key_exists($pid, $remainingMap) ? $remainingMap[$pid] : null;
-            $indexed[] = [$route, $rem === null ? -1 : (int)$rem, $i];
+            $exhausted = ($rem !== null && $rem <= 0) ? 1 : 0;
+            $lat = $route['provider']['avg_latency_ms'] ?? null;
+            $latScore = $lat !== null ? (int)$lat : 150; // ölçülmemiş sağlayıcı ilk denemede umut verici sayılır
+            $indexed[] = [$route, $exhausted, $latScore, $i];
         }
-        usort($indexed, static fn(array $a, array $b): int => ($b[1] <=> $a[1]) ?: ($a[2] <=> $b[2]));
+        usort($indexed, static fn(array $a, array $b): int => ($a[1] <=> $b[1]) ?: ($a[2] <=> $b[2]) ?: ($a[3] <=> $b[3]));
         $routes = array_map(static fn(array $x): array => $x[0], $indexed);
     }
 
@@ -394,6 +404,7 @@ function gateway_handle_chat(array $user): never
         $streamModel = (string)$modelRow['model_id'];
         $pendingDone = false;
         $cacheBody = '';
+        $firstContentMs = null;
         $started = microtime(true);
 
         $quotaHeaders = [];
@@ -431,7 +442,7 @@ function gateway_handle_chat(array $user): never
             $opts[CURLOPT_WRITEFUNCTION] = static function ($ch, string $chunk) use (
                 &$upstreamStatus, &$sseSent, &$errorBuffer, &$sseError, &$usage,
                 &$sawFinishReason, &$sawContent, &$contentFilter, &$streamHold, &$streamBuffer,
-                &$lineBuffer, &$streamId, &$streamModel, &$pendingDone, &$cacheBody, $routeLabel
+                &$lineBuffer, &$streamId, &$streamModel, &$pendingDone, &$cacheBody, &$firstContentMs, $started, $routeLabel
             ): int {
                 $consumed = strlen($chunk);
                 if ($upstreamStatus >= 400 && !$sseSent) {
@@ -529,6 +540,9 @@ function gateway_handle_chat(array $user): never
                             || (isset($choice['text']) && $choice['text'] !== '')
                         ) {
                             $sawContent = true;
+                            if ($firstContentMs === null) {
+                                $firstContentMs = (int)round((microtime(true) - $started) * 1000);
+                            }
                         }
                     }
                 }
@@ -679,6 +693,7 @@ function gateway_handle_chat(array $user): never
                 @flush();
             }
             gateway_cache_put($cacheKey, true, $cacheBody . $cacheTail, $cacheTtl);
+            gateway_record_latency((int)$provider['id'], $firstContentMs ?? $latency);
             gateway_log($userId, (int)$provider['id'], (string)$modelRow['model_id'], $upstreamStatus, true, $usage['prompt_tokens'], $usage['completion_tokens'], $latency, null);
             exit;
         }
@@ -694,6 +709,7 @@ function gateway_handle_chat(array $user): never
             if ($encoded !== false) $outJson = $encoded;
         }
         gateway_cache_put($cacheKey, false, $outJson, $cacheTtl);
+        gateway_record_latency((int)$provider['id'], $latency);
         if (!headers_sent()) {
             http_response_code($upstreamStatus >= 200 && $upstreamStatus < 600 ? $upstreamStatus : 502);
             header('Content-Type: application/json; charset=utf-8');

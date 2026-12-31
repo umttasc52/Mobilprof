@@ -11,7 +11,7 @@ function catalog_providers(bool $onlyEnabled = false, ?int $ownerUserId = null):
     if ($onlyEnabled) {
         $where[] = 'enabled = 1';
     }
-    $sql = 'SELECT id, owner_user_id, slug, name, base_url, auth_header, auth_prefix, extra_headers, priority, enabled, created_at FROM providers'
+    $sql = 'SELECT id, owner_user_id, slug, name, base_url, auth_header, auth_prefix, extra_headers, priority, enabled, avg_latency_ms, created_at FROM providers'
         . ' WHERE ' . implode(' AND ', $where) . ' ORDER BY priority ASC, id ASC';
     return db()->prepare($sql)->execute($params)->fetchAll();
 }
@@ -317,6 +317,7 @@ function catalog_routes_for_user(int $userId, string $model): array
             p.id AS p_id, p.owner_user_id AS p_owner_user_id, p.slug AS p_slug, p.name AS p_name, p.base_url AS p_base_url,
             p.auth_header AS p_auth_header, p.auth_prefix AS p_auth_prefix, p.extra_headers AS p_extra_headers,
             p.priority AS p_priority, p.enabled AS p_enabled, p.created_at AS p_created_at,
+            p.avg_latency_ms AS p_avg_latency_ms,
             m.id AS m_id, m.provider_id AS m_provider_id, m.model_id AS m_model_id, m.display_name AS m_display_name,
             m.context_window AS m_context_window, m.supports_stream AS m_supports_stream, m.supports_tools AS m_supports_tools,
             m.supports_vision AS m_supports_vision, m.quota_hint AS m_quota_hint, m.enabled AS m_enabled,
@@ -342,6 +343,7 @@ function catalog_routes_for_user(int $userId, string $model): array
             'extra_headers' => (string)$r['p_extra_headers'],
             'priority' => (int)$r['p_priority'],
             'enabled' => (int)$r['p_enabled'],
+            'avg_latency_ms' => $r['p_avg_latency_ms'] !== null ? (int)$r['p_avg_latency_ms'] : null,
             'created_at' => $r['p_created_at'],
         ];
         $modelRow = [

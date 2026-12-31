@@ -42,7 +42,7 @@ foreach ($allModels as $m) if ((int)$m['enabled'] === 1) $enabledModels++;
       <div class="list-row">
         <div>
           <span class="title"><span class="dot<?= (int)$p['enabled'] === 1 ? '' : ' dot-off' ?>"></span><?= h((string)$p['name']) ?></span>
-          <div class="sub"><?= h((string)$p['slug']) ?> · <?= h((string)$p['base_url']) ?></div>
+          <div class="sub"><?= h((string)$p['slug']) ?> · <?= h((string)$p['base_url']) ?><?= isset($p['avg_latency_ms']) && $p['avg_latency_ms'] !== null ? ' · ~' . h((string)round((int)$p['avg_latency_ms'] / 1000, 1)) . ' sn' : '' ?></div>
         </div>
         <div class="row-menu">
           <button type="button" class="dots-btn" data-row-menu aria-expanded="false" aria-label="İşlemler"><svg class="icon" aria-hidden="true"><use href="#i-dots"/></svg></button>

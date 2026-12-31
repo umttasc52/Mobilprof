@@ -107,6 +107,7 @@ function sfapi_quota_overview(int $userId, bool $allUsers = false, bool $onlyCon
             'upstream_remaining_requests' => ($fresh && $obs['remaining_requests'] !== null) ? (int)$obs['remaining_requests'] : null,
             'upstream_remaining_tokens' => ($fresh && $obs['remaining_tokens'] !== null) ? (int)$obs['remaining_tokens'] : null,
             'quota_hint' => $hint,
+            'avg_latency_ms' => isset($p['avg_latency_ms']) && $p['avg_latency_ms'] !== null ? (int)$p['avg_latency_ms'] : null,
             'cooldown_until' => $cooldowns[$pid]['until'] ?? null,
             'cooldown_reason' => $cooldowns[$pid]['reason'] ?? null,
             'cooldown_active' => $cooldowns[$pid]['active'] ?? false,

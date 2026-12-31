@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS providers (
     extra_headers  TEXT            NULL,
     priority       INT             NOT NULL DEFAULT 100,
     enabled        TINYINT(1)      NOT NULL DEFAULT 1,
+    avg_latency_ms INT UNSIGNED    NULL,
+    latency_at     DATETIME        NULL,
     created_at     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_providers_slug_owner (slug, owner_user_id),

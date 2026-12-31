@@ -21,9 +21,12 @@ require_once __DIR__ . '/private/models_fetch.php';
 require_once __DIR__ . '/private/quota.php';
 
 header('Cache-Control: no-store, no-cache, must-revalidate');
-$isAdminSide = str_starts_with(route_path(), '/admin');
+$bootPath = route_path();
+$isAdminSide = str_starts_with($bootPath, '/admin');
+$isApiRequest = $bootPath === '/health' || $bootPath === '/v1' || str_starts_with($bootPath, '/v1/');
 $GLOBALS['sf_is_admin_side'] = $isAdminSide;
-if (session_status() !== PHP_SESSION_ACTIVE) {
+// API istekleri oturum çerezine ihtiyaç duymaz; session_start dosya kilidi ve ek yük getirmesin.
+if (!$isApiRequest && session_status() !== PHP_SESSION_ACTIVE) {
     session_name($isAdminSide ? 'superfreeapi_admin_session' : 'superfreeapi_user_session');
     session_set_cookie_params([
         'httponly' => true,
@@ -36,16 +39,20 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 
 // First boot: create tables automatically from schema.sql if users table is missing.
 try {
-    $hasUsers = (int) db()->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'users'")->fetchColumn();
-    if ($hasUsers === 0) {
-        $schema = file_get_contents(__DIR__ . '/schema.sql');
-        if ($schema !== false) {
-            foreach (array_filter(array_map('trim', explode(';', $schema))) as $statement) {
-                if ($statement !== '') db()->exec($statement);
+    $schemaStamp = __DIR__ . '/private/.schema_v' . SFAPI_SCHEMA_VERSION;
+    if (!is_file($schemaStamp)) {
+        $hasUsers = (int) db()->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'users'")->fetchColumn();
+        if ($hasUsers === 0) {
+            $schema = file_get_contents(__DIR__ . '/schema.sql');
+            if ($schema !== false) {
+                foreach (array_filter(array_map('trim', explode(';', $schema))) as $statement) {
+                    if ($statement !== '') db()->exec($statement);
+                }
             }
         }
+        sfapi_migrate();
+        @touch($schemaStamp);
     }
-    sfapi_migrate();
 } catch (Throwable $e) {
     http_response_code(500);
     header('Content-Type: application/json; charset=utf-8');

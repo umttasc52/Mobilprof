@@ -3,18 +3,20 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
 
+const SFAPI_SCHEMA_VERSION = 4;
+
 function sfapi_migrate(): void
 {
     $db = db();
-    $hasOwner = false;
+    $columns = [];
     foreach ($db->query('SHOW COLUMNS FROM providers')->fetchAll() as $col) {
-        if ((string)$col['Field'] === 'owner_user_id') {
-            $hasOwner = true;
-            break;
-        }
+        $columns[(string)$col['Field']] = true;
     }
-    if (!$hasOwner) {
+    if (!isset($columns['owner_user_id'])) {
         $db->exec('ALTER TABLE providers ADD COLUMN owner_user_id BIGINT UNSIGNED NULL AFTER id');
+    }
+    if (!isset($columns['avg_latency_ms'])) {
+        $db->exec('ALTER TABLE providers ADD COLUMN avg_latency_ms INT UNSIGNED NULL, ADD COLUMN latency_at DATETIME NULL');
     }
 
     $indexes = [];

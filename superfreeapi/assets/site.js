@@ -258,6 +258,9 @@
           } else {
             text = 'Kota limiti bildirilmiyor · bugün ' + p.today_requests + ' istek';
           }
+          if (p.avg_latency_ms !== null && p.avg_latency_ms !== undefined) {
+            text += ' · ~' + (p.avg_latency_ms / 1000).toFixed(1) + ' sn';
+          }
           sub.textContent = text;
           box.appendChild(title); box.appendChild(sub);
           if (p.daily_limit) {
