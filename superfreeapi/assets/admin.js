@@ -118,4 +118,33 @@
       location.replace(url.toString());
     });
   });
+
+  // Görsel canlılık: admin art üzerinde imleci takip eden ışık
+  var motionArt = document.querySelector('.admin-art');
+  if (motionArt) {
+    motionArt.addEventListener('pointermove', function (e) {
+      var r = motionArt.getBoundingClientRect();
+      motionArt.style.setProperty('--mx', Math.round((e.clientX - r.left) / Math.max(1, r.width) * 100) + '%');
+      motionArt.style.setProperty('--my', Math.round((e.clientY - r.top) / Math.max(1, r.height) * 100) + '%');
+    });
+  }
+
+  // KPI sayaç animasyonu (yumuşak artış)
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduceMotion) {
+    document.querySelectorAll('.kpi strong').forEach(function (el) {
+      var target = parseInt((el.textContent || '').replace(/[^0-9]/g, ''), 10);
+      if (isNaN(target) || target <= 0) return;
+      var started = null;
+      var dur = 650;
+      function tick(ts) {
+        if (started === null) started = ts;
+        var p = Math.min(1, (ts - started) / dur);
+        el.textContent = String(Math.round(target * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) window.requestAnimationFrame(tick);
+      }
+      el.textContent = '0';
+      window.requestAnimationFrame(tick);
+    });
+  }
 })();

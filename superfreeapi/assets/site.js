@@ -300,4 +300,14 @@
   document.addEventListener('click', function (e) {
     if (!e.target.closest('.row-menu')) closeRowMenus();
   });
+
+  // Görsel canlılık: hero üzerinde imleci takip eden ışık
+  var motionHero = document.querySelector('.hero-art');
+  if (motionHero) {
+    motionHero.addEventListener('pointermove', function (e) {
+      var r = motionHero.getBoundingClientRect();
+      motionHero.style.setProperty('--mx', Math.round((e.clientX - r.left) / Math.max(1, r.width) * 100) + '%');
+      motionHero.style.setProperty('--my', Math.round((e.clientY - r.top) / Math.max(1, r.height) * 100) + '%');
+    });
+  }
 })();

@@ -211,3 +211,51 @@ details.accordion .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap
   .kpi{padding:9px 8px}.kpi strong{font-size:18px}.kpi span{font-size:9.5px;line-height:1.25}
   .admin-art{padding:18px 16px}.admin-art h1{font-size:24px}
 }
+
+/* — Hareket katmanı (yönetim, kullanıcı tarafından bağımsız) — */
+@keyframes adRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes adFade{from{opacity:0}to{opacity:1}}
+@keyframes adFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes adGrad{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes adGlow{0%,100%{box-shadow:0 0 8px rgba(167,139,250,.45)}50%{box-shadow:0 0 16px rgba(167,139,250,.9)}}
+@keyframes adPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.14);opacity:.72}}
+@keyframes adSheen{0%{transform:translateX(-130%) skewX(-18deg)}100%{transform:translateX(240%) skewX(-18deg)}}
+@keyframes adArt{from{background-position:center 38%}to{background-position:center 62%}}
+.main{animation:adFade .3s ease backwards}
+.main>.section-head,.main>.admin-art,.main>.panel,.main>.kpi-grid,.main>.form-card{animation:adRise .5s cubic-bezier(.2,.8,.2,1) backwards}
+.main>.panel:nth-of-type(2),.main>.kpi-grid{animation-delay:.06s}
+.main>.panel:nth-of-type(3){animation-delay:.12s}
+.main>.panel:nth-of-type(4){animation-delay:.18s}
+.panel{transition:transform .22s,border-color .22s,box-shadow .22s}
+.panel:hover{transform:translateY(-2px);border-color:var(--line-strong);box-shadow:0 24px 54px rgba(0,0,0,.46),inset 0 1px 0 rgba(255,255,255,.06)}
+.brand-mark{animation:adFloat 5.5s ease-in-out infinite}
+.dot{animation:adPulse 2.4s ease-in-out infinite}
+.eyebrow::before{animation:adGlow 2.8s ease-in-out infinite}
+.btn{position:relative;overflow:hidden}
+.btn::after{content:'';position:absolute;top:0;left:0;width:38%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);transform:translateX(-120%) skewX(-18deg);pointer-events:none;opacity:0}
+.btn:hover::after{opacity:1;animation:adSheen .7s ease}
+.btn-primary{background-size:200% 100%;animation:adGrad 7s linear infinite}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(251,191,36,.16)}
+.admin-art{background-size:112% auto;animation:adArt 18s ease-in-out infinite alternate}
+.admin-art::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(300px circle at var(--mx,78%) var(--my,32%),rgba(251,191,36,.2),transparent 62%);transition:background .2s}
+.admin-art h1 span{background:linear-gradient(90deg,var(--accent),var(--violet),var(--accent));background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:adGrad 5s linear infinite}
+.step{transition:transform .2s,border-color .2s,box-shadow .2s}
+.step:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(0,0,0,.35)}
+.step::before{background-size:200% 100%;animation:adGrad 4s linear infinite}
+.list-row{transition:transform .18s,border-color .18s,background .18s}
+.list-row:hover{transform:translateX(2px)}
+.nav-item{position:relative;transition:background .18s,color .18s}
+.nav-item.active::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:linear-gradient(180deg,var(--accent),var(--violet));box-shadow:0 0 12px rgba(251,191,36,.55)}
+.kpi{transition:transform .2s,border-color .2s,box-shadow .2s}
+.kpi:hover{transform:translateY(-2px);border-color:var(--line-strong);box-shadow:0 14px 30px rgba(0,0,0,.4)}
+.kpi strong{background:linear-gradient(120deg,var(--text),var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.quota-fill{transition:width .7s cubic-bezier(.2,.8,.2,1);position:relative;overflow:hidden}
+.quota-fill::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:adSheen 2.6s linear infinite}
+.avatar{transition:transform .2s}
+.profile-btn:hover .avatar{transform:rotate(-6deg) scale(1.06)}
+.sf-reveal{opacity:0;transform:translateY(12px);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
+.sf-reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .sf-reveal{opacity:1;transform:none}
+}
