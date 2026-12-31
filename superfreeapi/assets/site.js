@@ -225,6 +225,53 @@
     });
   }
 
+  // Kalan kota özeti (sunucudaki günlük sayım + upstream rate-limit başlıkları)
+  var quotaPanel = document.getElementById('quota-panel');
+  if (quotaPanel) {
+    var qlist = quotaPanel.querySelector('[data-quota-list]');
+    var qbase = quotaPanel.getAttribute('data-base') || '';
+    fetch(qbase + '/providers/quota', { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        qlist.innerHTML = '';
+        var list = d.providers || [];
+        if (!list.length) { qlist.innerHTML = '<p class="empty">Bağlı sağlayıcı yok.</p>'; return; }
+        list.forEach(function (p) {
+          var row = document.createElement('div'); row.className = 'list-row';
+          var box = document.createElement('div');
+          var title = document.createElement('span'); title.className = 'title';
+          var dot = document.createElement('span');
+          dot.className = 'dot' + (p.cooldown_active || p.enabled !== 1 ? ' dot-off' : '');
+          title.appendChild(dot); title.appendChild(document.createTextNode(' ' + p.name));
+          if (p.cooldown_active) {
+            var badge = document.createElement('span'); badge.className = 'badge badge-red'; badge.textContent = 'Kota/Cooldown';
+            title.appendChild(badge);
+          }
+          var sub = document.createElement('div'); sub.className = 'sub';
+          var text;
+          if (p.cooldown_active) {
+            text = (p.cooldown_reason || 'Devre dışı').slice(0, 80) + ' · ' + (p.cooldown_until || '');
+          } else if (p.upstream_remaining_requests !== null && p.upstream_remaining_requests !== undefined) {
+            text = 'Upstream kalan: ' + p.upstream_remaining_requests + ' istek';
+          } else if (p.remaining_est !== null && p.remaining_est !== undefined) {
+            text = 'Kalan ~' + p.remaining_est + ' / ' + p.daily_limit + ' istek (bugün ' + p.today_requests + ' kullanıldı)';
+          } else {
+            text = 'Kota limiti bildirilmiyor · bugün ' + p.today_requests + ' istek';
+          }
+          sub.textContent = text;
+          box.appendChild(title); box.appendChild(sub);
+          if (p.daily_limit) {
+            var pct = Math.min(100, Math.round((p.today_requests / Math.max(1, p.daily_limit)) * 100));
+            var bar = document.createElement('div'); bar.className = 'quota-bar';
+            var fill = document.createElement('div'); fill.className = 'quota-fill' + (pct >= 85 ? ' low' : '');
+            fill.style.width = pct + '%'; bar.appendChild(fill); box.appendChild(bar);
+          }
+          row.appendChild(box); qlist.appendChild(row);
+        });
+      })
+      .catch(function () { qlist.innerHTML = '<p class="empty">Kota bilgisi alınamadı.</p>'; });
+  }
+
   // Satır işlem menüsü (3 nokta)
   function closeRowMenus() {
     document.querySelectorAll('[data-row-menu][aria-expanded="true"]').forEach(function (btn) {

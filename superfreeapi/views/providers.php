@@ -72,6 +72,11 @@ if ($editRow !== null) {
 </section>
 <?php endif; ?>
 
+<section class="panel" id="quota-panel" data-base="<?= h($base) ?>">
+  <div class="panel-head"><h2><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--lime)" aria-hidden="true"><use href="#i-bolt"/></svg> Kalan kota</h2><span class="muted small">Günlük tahmin · UTC</span></div>
+  <div class="notice-list" data-quota-list><p class="empty">Ölçülüyor…</p></div>
+</section>
+
 <section class="panel">
   <div class="panel-head"><h2><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--accent)" aria-hidden="true"><use href="#i-server"/></svg> Eklenmiş sağlayıcılar</h2><span class="badge badge-lime"><?= count($keys) ?> bağlı</span></div>
   <?php if ($keys !== []): ?>

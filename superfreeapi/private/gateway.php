@@ -5,6 +5,7 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/http.php';
 require_once __DIR__ . '/vault.php';
 require_once __DIR__ . '/catalog.php';
+require_once __DIR__ . '/quota.php';
 
 function gateway_config(): array
 {
@@ -283,12 +284,23 @@ function gateway_handle_chat(array $user): never
         $pendingDone = false;
         $started = microtime(true);
 
-        $headerCb = static function ($ch, string $line) use (&$retryAfter, &$upstreamStatus): int {
+        $quotaHeaders = [];
+        $headerCb = static function ($ch, string $line) use (&$retryAfter, &$upstreamStatus, &$quotaHeaders): int {
             if (preg_match('#^HTTP/\S+\s+(\d+)#', $line, $m)) {
                 $upstreamStatus = (int)$m[1];
             }
             if (stripos($line, 'Retry-After:') === 0) {
                 $retryAfter = gateway_parse_retry_after(substr(trim($line), 12));
+            }
+            $colon = strpos($line, ':');
+            if ($colon !== false) {
+                $name = strtolower(trim(substr($line, 0, $colon)));
+                if (in_array($name, [
+                    'x-ratelimit-remaining-requests', 'x-ratelimit-remaining', 'ratelimit-remaining',
+                    'x-ratelimit-remaining-tokens', 'x-ratelimit-reset', 'x-ratelimit-reset-requests',
+                ], true)) {
+                    $quotaHeaders[$name] = trim(substr($line, $colon + 1));
+                }
             }
             return strlen($line);
         };
@@ -437,6 +449,9 @@ function gateway_handle_chat(array $user): never
         $latency = (int)round((microtime(true) - $started) * 1000);
         if ($upstreamStatus === 0) {
             $upstreamStatus = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        }
+        if ($quotaHeaders !== []) {
+            sfapi_quota_save_headers((int)$provider['id'], $quotaHeaders);
         }
 
         $bodyError = false;

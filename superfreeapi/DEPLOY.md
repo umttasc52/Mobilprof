@@ -21,7 +21,7 @@ GitHub / Actions kullanmadan, AntiGem içindeki tek komutla yalnızca `superfree
 ## Davranış
 1. Kapsam: yalnızca `superfreeapi/` içindeki dosyalar; kök Mobilprof dosyalarına dokunmaz.
 2. Dışlamalar: `.git*`, `config.php`, `.gitignore`, `DEPLOY.md`, `DESIGN.md`, `PLAN.md`, `deploy.py`, `__pycache__/`, `.env*`.
-   Zorunlu güvenlik dosyaları (`.htaccess`, `private/.htaccess`, `config.example.php`, `schema.sql`, `setup.php`) dahil edilir. `setup.php` ilk yönetici oluşturulunca kendini siler; sonraki deploy'larda yeniden yüklenirse bile `admin_count() > 0` kontrolü nedeniyle çalışmaz ve anında kendini siler.
+   Zorunlu güvenlik dosyaları (`.htaccess`, `private/.htaccess`, `config.example.php`, `schema.sql`) dahil edilir. İlk yönetici kurulumundan sonra `setup.php` yerel repodan ve sunucudan tamamen silinmiştir; `/setup` ve `/admin/setup` artık `/admin/login`'e yönlenir.
 3. Ön kontroller: tüm `.php` dosyalarına `php -l`; `config.php` yükleme listesinde ise hata; ayar dosyası yoksa kurulum komutunu göster.
 4. Bağlantı: `ftps=true` ise `FTP_TLS` + `prot_p()` (veri kanalı TLS); değilse düz `FTP`. Pasif mod, `utf8`.
 5. Uzak dizin: `remote_dir` yoksa recursive `ftp_mkdir` ile oluşturulur; alt dizinler tek tek yaratılır.

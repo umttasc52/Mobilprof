@@ -79,6 +79,17 @@ CREATE TABLE IF NOT EXISTS cooldowns (
     PRIMARY KEY (user_id, provider_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS provider_quota (
+    provider_id         BIGINT UNSIGNED NOT NULL,
+    remaining_requests  INT UNSIGNED    NULL,
+    remaining_tokens    BIGINT UNSIGNED NULL,
+    resets_at           DATETIME        NULL,
+    observed_at         DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (provider_id),
+    CONSTRAINT fk_pq_provider FOREIGN KEY (provider_id)
+        REFERENCES providers (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS usage_stats (
     id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id           BIGINT UNSIGNED NOT NULL,

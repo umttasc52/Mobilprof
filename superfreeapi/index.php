@@ -18,6 +18,7 @@ require_once __DIR__ . '/private/vault.php';
 require_once __DIR__ . '/private/gateway.php';
 require_once __DIR__ . '/private/migrate.php';
 require_once __DIR__ . '/private/models_fetch.php';
+require_once __DIR__ . '/private/quota.php';
 
 header('Cache-Control: no-store, no-cache, must-revalidate');
 $isAdminSide = str_starts_with(route_path(), '/admin');
@@ -92,6 +93,16 @@ if (str_starts_with($path, '/v1/')) {
         json_out(['error' => ['message' => 'Geçersiz veya eksik API anahtarı.', 'type' => 'authentication_error']], 401);
     }
     gateway_handle($apiUser, $path, $method);
+}
+
+// Kalan kota özeti (kullanıcı: kendi bağlı sağlayıcıları; yönetim: tümü).
+if ($path === '/providers/quota' && $method === 'GET') {
+    $quotaUser = require_login();
+    json_out(['providers' => sfapi_quota_overview((int)$quotaUser['id'], false, true)]);
+}
+if ($path === '/admin/quota' && $method === 'GET') {
+    require_admin();
+    json_out(['providers' => sfapi_quota_overview(0, true)]);
 }
 
 // Yönetim: son gateway hataları ve cooldown nedenleri (suçlu rotayı tespit için).
