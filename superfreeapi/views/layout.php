@@ -78,6 +78,11 @@ $brandMark = $isAdminSide
       <?php if ($isAdminSide): ?>
         <span class="sidebar-label">Araçlar</span>
         <button type="button" class="nav-item" data-refresh-assets><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>CSS yenile</button>
+        <form method="post" action="<?= h($base) ?>/admin" style="margin:0">
+          <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+          <input type="hidden" name="action" value="load_presets">
+          <button type="submit" class="nav-item"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>Hazır paketi güncelle</button>
+        </form>
       <?php endif; ?>
     </nav>
     <div class="sidebar-foot"><?= $isAdminSide ? 'yönetim · doğrulanmış ücretsiz katalog' : 'tek anahtar · tüm ücretsiz modeller' ?></div>

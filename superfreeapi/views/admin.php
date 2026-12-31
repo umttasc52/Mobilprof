@@ -34,16 +34,6 @@ foreach ($allModels as $m) if ((int)$m['enabled'] === 1) $enabledModels++;
 <section class="panel">
   <div class="panel-head">
     <h2><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--accent)" aria-hidden="true"><use href="#i-server"/></svg> Sağlayıcılar <span class="badge"><?= count($providers) ?></span></h2>
-    <div class="action-row">
-      <form method="post" action="<?= h($base) ?>/admin" class="inline-form">
-        <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-        <input type="hidden" name="action" value="load_presets">
-        <button type="submit" class="btn btn-xs <?= $providers === [] ? 'btn-primary' : '' ?>">
-          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-bolt"/></svg><?= $providers === [] ? 'Doğrulanmış paketi yükle' : 'Hazır paketi güncelle' ?>
-        </button>
-      </form>
-      <button type="button" class="btn btn-xs" data-refresh-assets><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"/></svg>CSS yenile</button>
-    </div>
   </div>
 
   <?php if ($providers !== []): ?>
