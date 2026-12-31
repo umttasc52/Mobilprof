@@ -409,6 +409,12 @@ function gateway_handle_chat(array $user): never
                             $c = array_intersect_key($c, array_flip(['index', 'delta', 'finish_reason', 'message']));
                             if (isset($c['delta']) && is_array($c['delta'])) {
                                 $c['delta'] = array_intersect_key($c['delta'], array_flip(['role', 'content', 'reasoning', 'reasoning_content', 'tool_calls', 'function_call', 'refusal']));
+                                if ($c['delta'] === []) $c['delta'] = new stdClass();
+                            } elseif (!isset($c['delta']) || !is_object($c['delta'])) {
+                                $c['delta'] = new stdClass();
+                            }
+                            if (!isset($c['finish_reason']) || !is_string($c['finish_reason'])) {
+                                $c['finish_reason'] = null;
                             }
                         }
                         unset($c);
