@@ -72,18 +72,43 @@ function sfapi_fetch_provider_models(string $baseUrl, string $apiKey, string $au
         return ['ok' => false, 'status' => $status, 'models' => [], 'free_count' => 0,
             'error' => $err !== '' ? $err : 'Sağlayıcıya ulaşılamadı.'];
     }
+    // Cloudflare Workers AI: OpenAI uçunda GET /models yok; resmi liste /ai/models adresinde.
+    if (($status === 405 || $status === 404)
+        && preg_match('#^(https?://[^/]+/client/v4/accounts/[^/]+)/ai/v1$#i', $baseUrl, $m)) {
+        $alt = $m[1] . '/ai/models';
+        $ch2 = curl_init($alt);
+        curl_setopt_array($ch2, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => $headers,
+            CURLOPT_TIMEOUT => 12,
+            CURLOPT_CONNECTTIMEOUT => 6,
+            CURLOPT_FOLLOWLOCATION => false,
+        ]);
+        $raw2 = curl_exec($ch2);
+        $status2 = (int)curl_getinfo($ch2, CURLINFO_HTTP_CODE);
+        if ($raw2 !== false && $status2 >= 200 && $status2 < 300) {
+            $raw = $raw2;
+            $status = $status2;
+        }
+    }
     if ($status < 200 || $status >= 300) {
-        $decoded = json_decode((string)$raw, true);
-        $msg = is_array($decoded) && isset($decoded['error']['message'])
-            ? (string)$decoded['error']['message']
-            : mb_substr((string)$raw, 0, 180);
-        return ['ok' => false, 'status' => $status, 'models' => [], 'free_count' => 0,
-            'error' => 'HTTP ' . $status . ': ' . $msg];
+        if ($status === 405 || $status === 404) {
+            $msg = 'Bu sağlayıcı model listesini GET ile sunmuyor (HTTP ' . $status . '); Model ID\'yi elle girebilirsin.';
+        } elseif ($status === 401 || $status === 403) {
+            $msg = 'Yetkilendirme başarısız (HTTP ' . $status . '); API anahtarını kontrol et.';
+        } else {
+            $decoded = json_decode((string)$raw, true);
+            $msg = is_array($decoded) && isset($decoded['error']['message'])
+                ? (string)$decoded['error']['message']
+                : mb_substr((string)$raw, 0, 180);
+        }
+        return ['ok' => false, 'status' => $status, 'models' => [], 'free_count' => 0, 'error' => $msg];
     }
     $decoded = json_decode((string)$raw, true);
     $list = null;
     if (is_array($decoded)) {
         if (isset($decoded['data']) && is_array($decoded['data'])) $list = $decoded['data'];
+        elseif (isset($decoded['result']) && is_array($decoded['result'])) $list = $decoded['result'];
         elseif (isset($decoded['models']) && is_array($decoded['models'])) $list = $decoded['models'];
         elseif (array_is_list($decoded)) $list = $decoded;
     }
@@ -97,9 +122,9 @@ function sfapi_fetch_provider_models(string $baseUrl, string $apiKey, string $au
     foreach ($list as $item) {
         if (is_string($item)) $item = ['id' => $item];
         if (!is_array($item)) continue;
-        $id = trim((string)($item['id'] ?? ''));
+        $id = trim((string)($item['id'] ?? $item['name'] ?? $item['model'] ?? ''));
         if ($id === '' || isset($seen[$id])) continue;
-        if (!preg_match('/^[A-Za-z0-9_.: \/-]{1,160}$/', $id)) continue;
+        if (!preg_match('/^[A-Za-z0-9_.:@ \/-]{1,160}$/', $id)) continue;
         [$isFree, $reason] = sfapi_model_free_info($item);
         $seen[$id] = true;
         if ($isFree) $freeCount++;

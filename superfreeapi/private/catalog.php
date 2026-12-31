@@ -118,7 +118,7 @@ function catalog_custom_model_ids(array $d): array
     $clean = [];
     foreach ($ids as $id) {
         $id = trim((string)$id);
-        if ($id === '' || !preg_match('/^[A-Za-z0-9_.: \/-]{1,160}$/', $id)) continue;
+        if ($id === '' || !preg_match('/^[A-Za-z0-9_.:@ \/-]{1,160}$/', $id)) continue;
         $clean[$id] = true;
     }
     return array_keys($clean);
