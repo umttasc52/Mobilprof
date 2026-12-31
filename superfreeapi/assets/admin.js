@@ -95,7 +95,13 @@
       if (wasOpen) return;
       btn.setAttribute('aria-expanded', 'true');
       var menu = btn.parentElement.querySelector('[data-row-dropdown]');
-      if (menu) menu.hidden = false;
+      if (menu) {
+        menu.hidden = false;
+        menu.classList.remove('up');
+        var panel = menu.closest('.panel');
+        var limit = Math.min(window.innerHeight - 8, panel ? panel.getBoundingClientRect().bottom - 8 : window.innerHeight);
+        if (menu.getBoundingClientRect().bottom > limit) menu.classList.add('up');
+      }
     });
   });
   document.addEventListener('click', function (e) {
