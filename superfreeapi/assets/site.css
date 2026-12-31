@@ -232,16 +232,16 @@ details.accordion .details-body{margin-top:0;padding:13px 15px 15px;border-top:1
 }
 
 /* — Hareket katmanı (kullanıcı tarafı, bağımsız) — */
-@keyframes sfRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@keyframes sfFade{from{opacity:0}to{opacity:1}}
+@keyframes sfRise{from{transform:translateY(10px)}to{transform:none}}
+@keyframes sfFade{from{opacity:.75}to{opacity:1}}
 @keyframes sfFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes sfGrad{0%{background-position:0% 50%}100%{background-position:200% 50%}}
 @keyframes sfGlow{0%,100%{box-shadow:0 0 8px rgba(163,230,53,.45)}50%{box-shadow:0 0 16px rgba(163,230,53,.9)}}
 @keyframes sfPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.14);opacity:.72}}
 @keyframes sfSheen{0%{transform:translateX(-130%) skewX(-18deg)}100%{transform:translateX(240%) skewX(-18deg)}}
 @keyframes sfHero{from{background-position:center 38%}to{background-position:center 62%}}
-.main{animation:sfFade .3s ease backwards}
-.main>.section-head,.main>.hero-art,.main>.panel,.main>.steps,.main>.form-card{animation:sfRise .5s cubic-bezier(.2,.8,.2,1) backwards}
+.main>.section-head,.main>.panel,.main>.steps,.main>.form-card{animation:sfRise .5s cubic-bezier(.2,.8,.2,1) backwards}
+.main>.hero-art{animation:sfRise .5s cubic-bezier(.2,.8,.2,1) backwards,sfHero 18s ease-in-out infinite alternate}
 .main>.panel:nth-of-type(2),.main>.steps:nth-of-type(2){animation-delay:.06s}
 .main>.panel:nth-of-type(3){animation-delay:.12s}
 .main>.panel:nth-of-type(4){animation-delay:.18s}

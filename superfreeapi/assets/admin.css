@@ -213,16 +213,16 @@ details.accordion .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap
 }
 
 /* — Hareket katmanı (yönetim, kullanıcı tarafından bağımsız) — */
-@keyframes adRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@keyframes adFade{from{opacity:0}to{opacity:1}}
+@keyframes adRise{from{transform:translateY(10px)}to{transform:none}}
+@keyframes adFade{from{opacity:.75}to{opacity:1}}
 @keyframes adFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes adGrad{0%{background-position:0% 50%}100%{background-position:200% 50%}}
 @keyframes adGlow{0%,100%{box-shadow:0 0 8px rgba(167,139,250,.45)}50%{box-shadow:0 0 16px rgba(167,139,250,.9)}}
 @keyframes adPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.14);opacity:.72}}
 @keyframes adSheen{0%{transform:translateX(-130%) skewX(-18deg)}100%{transform:translateX(240%) skewX(-18deg)}}
 @keyframes adArt{from{background-position:center 38%}to{background-position:center 62%}}
-.main{animation:adFade .3s ease backwards}
-.main>.section-head,.main>.admin-art,.main>.panel,.main>.kpi-grid,.main>.form-card{animation:adRise .5s cubic-bezier(.2,.8,.2,1) backwards}
+.main>.section-head,.main>.panel,.main>.kpi-grid,.main>.form-card{animation:adRise .5s cubic-bezier(.2,.8,.2,1) backwards}
+.main>.admin-art{animation:adRise .5s cubic-bezier(.2,.8,.2,1) backwards,adArt 18s ease-in-out infinite alternate}
 .main>.panel:nth-of-type(2),.main>.kpi-grid{animation-delay:.06s}
 .main>.panel:nth-of-type(3){animation-delay:.12s}
 .main>.panel:nth-of-type(4){animation-delay:.18s}
