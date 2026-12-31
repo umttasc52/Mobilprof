@@ -90,7 +90,13 @@ if (str_starts_with($path, '/v1/')) {
     $token = bearer_token();
     $apiUser = $token === '' ? null : auth_user_by_key($token);
     if ($apiUser === null) {
-        json_out(['error' => ['message' => 'Geçersiz veya eksik API anahtarı.', 'type' => 'authentication_error']], 401);
+        $rawProbe = file_get_contents('php://input');
+        $probeBody = is_string($rawProbe) ? json_decode($rawProbe, true) : null;
+        gateway_error_out(
+            ['error' => ['message' => 'Geçersiz veya eksik API anahtarı.', 'type' => 'authentication_error']],
+            401,
+            is_array($probeBody) && !empty($probeBody['stream'])
+        );
     }
     gateway_handle($apiUser, $path, $method);
 }

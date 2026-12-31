@@ -190,6 +190,34 @@ function gateway_handle(array $user, string $path, string $method): never
     json_out(gateway_error_payload('not_found', 'Not found.'), 404);
 }
 
+function gateway_error_out(array $payload, int $status, bool $isStream = false): never
+{
+    if ($isStream) {
+        $msg = (string)($payload['error']['message'] ?? 'İstek başarısız.');
+        $type = (string)($payload['error']['type'] ?? 'upstream_error');
+        $id = 'chatcmpl-sfapi-err-' . bin2hex(random_bytes(5));
+        gateway_sse_headers('error');
+        echo 'data: ' . json_encode([
+            'id' => $id,
+            'object' => 'chat.completion.chunk',
+            'created' => time(),
+            'model' => 'superfreeapi',
+            'error' => ['message' => $msg, 'type' => $type],
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
+        echo 'data: ' . json_encode([
+            'id' => $id,
+            'object' => 'chat.completion.chunk',
+            'created' => time(),
+            'model' => 'superfreeapi',
+            'choices' => [['index' => 0, 'delta' => new stdClass(), 'finish_reason' => 'stop']],
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
+        echo "data: [DONE]\n\n";
+        if (function_exists('flush')) @flush();
+        exit;
+    }
+    json_out($payload, $status);
+}
+
 function gateway_sse_headers(string $routeLabel): void
 {
     if (headers_sent()) {
@@ -208,22 +236,22 @@ function gateway_handle_chat(array $user): never
     $raw = file_get_contents('php://input');
     $body = json_decode($raw ?: '{}', true);
     if (!is_array($body)) {
-        json_out(gateway_error_payload('invalid_request_error', 'Request body must be valid JSON.'), 400);
+        gateway_error_out(gateway_error_payload('invalid_request_error', 'Request body must be valid JSON.'), 400, false);
     }
     $requestedModel = trim((string)($body['model'] ?? ''));
+    $isStream = !empty($body['stream']);
     if ($requestedModel === '') {
-        json_out(gateway_error_payload('invalid_request_error', 'The model field is required.'), 400);
+        gateway_error_out(gateway_error_payload('invalid_request_error', 'The model field is required.'), 400, $isStream);
     }
     if ($requestedModel !== 'superfreeapi' && $requestedModel !== 'auto') {
-        json_out(gateway_error_payload('model_not_found', 'Kullanılabilir tek model: superfreeapi'), 404);
+        gateway_error_out(gateway_error_payload('model_not_found', 'Kullanılabilir tek model: superfreeapi'), 404, $isStream);
     }
-    $isStream = !empty($body['stream']);
     $routes = catalog_routes_for_user($userId, 'auto');
     if ($routes === []) {
-        json_out(gateway_error_payload(
+        gateway_error_out(gateway_error_payload(
             'model_not_found',
             'Aktif ücretsiz rota bulunamadı. Panelden en az bir sağlayıcı anahtarı ekleyin.'
-        ), 404);
+        ), 404, $isStream);
     }
 
     $errors = [];
@@ -578,11 +606,11 @@ function gateway_handle_chat(array $user): never
         exit;
     }
 
-    json_out([
+    gateway_error_out([
         'error' => [
             'message' => 'Ücretsiz rotalar şu anda yanıt veremiyor; lütfen biraz sonra tekrar deneyin.',
             'type' => 'upstream_unavailable',
             'model' => 'superfreeapi',
         ],
-    ], 503);
+    ], 503, $isStream);
 }
