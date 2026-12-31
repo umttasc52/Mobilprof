@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-$allowedPages = ['home', 'auth', 'dashboard', 'keys', 'providers', 'profile', 'admin', 'models'];
+$allowedPages = ['home', 'auth', 'dashboard', 'keys', 'providers', 'profile', 'admin'];
 $page = isset($page) && in_array((string)$page, $allowedPages, true) ? (string)$page : 'home';
 $title = isset($title) ? (string)$title : 'SuperFreeAPI';
 $user = $user ?? null;
@@ -13,11 +13,19 @@ $flash = flash_pop();
 $new_api_key = $new_api_key ?? '';
 $appName = (string)($config['app_name'] ?? 'SuperFreeAPI');
 $who = $isAdminSide ? $admin : $user;
-$assetVer = ctype_digit((string)($_COOKIE['sf_assets_v'] ?? '')) ? (string)$_COOKIE['sf_assets_v'] : '';
-$assetQuery = $assetVer !== '' ? '?v=' . $assetVer : '';
+$assetMtime = 0;
+foreach (['site.css', 'site.js', 'admin.css', 'admin.js'] as $assetFile) {
+    $p = __DIR__ . '/../assets/' . $assetFile;
+    if (is_file($p)) $assetMtime = max($assetMtime, (int)filemtime($p));
+}
+$cookieVer = ctype_digit((string)($_COOKIE['sf_assets_v'] ?? '')) ? (int)$_COOKIE['sf_assets_v'] : 0;
+$assetVer = max($assetMtime * 1000, $cookieVer);
+$assetQuery = $assetVer > 0 ? '?v=' . $assetVer : '';
 $menu = $isAdminSide
     ? [['/admin', 'Katalog', 'i-shield']]
-    : [['/dashboard', 'Home', 'i-home'], ['/keys', 'Keys', 'i-key'], ['/providers', 'Providers', 'i-server']];
+    : ($who === null
+        ? [['/login', 'Giriş', 'i-user'], ['/register', 'Kayıt ol', 'i-bolt']]
+        : [['/dashboard', 'Home', 'i-home'], ['/keys', 'Keys', 'i-key'], ['/providers', 'Providers', 'i-server']]);
 $cssFile = $isAdminSide ? 'admin.css' : 'site.css';
 $jsFile = $isAdminSide ? 'admin.js' : 'site.js';
 $homeHref = $base . ($isAdminSide ? '/admin' : ($path === '/' ? '/' : '/dashboard'));
@@ -33,7 +41,9 @@ $brandMark = $isAdminSide
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#060f18">
+  <meta name="description" content="<?= h($appName) ?> — ücretsiz yapay zeka modellerini tek OpenAI uyumlu anahtar ve otomatik yedekleme ile kullan.">
   <title><?= h($title) ?> · <?= h($appName) ?></title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<?= rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#38bdf8"/><path d="M9 22l7-14 7 14M12.5 17h7" fill="none" stroke="#04202d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>') ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">

@@ -16,12 +16,23 @@ try {
 } catch (Throwable $e) {
     $usage = [];
 }
-$totalReq = 0; $totalFail = 0; $lastStatus = '—';
+$totalReq = 0; $totalFail = 0; $lastStatus = '';
+$perProvider = [];
 foreach ($usage as $u) {
     $totalReq += (int)$u['requests'];
     $totalFail += (int)$u['failures'];
-    $lastStatus = (string)($u['last_status'] ?? $lastStatus);
+    if ($lastStatus === '' && $u['last_status'] !== null) $lastStatus = (string)$u['last_status'];
+    $pname = (string)($u['provider_name'] ?? 'Diğer');
+    if (!isset($perProvider[$pname])) $perProvider[$pname] = ['requests' => 0, 'failures' => 0];
+    $perProvider[$pname]['requests'] += (int)$u['requests'];
+    $perProvider[$pname]['failures'] += (int)$u['failures'];
 }
+$statusLabel = static function (string $s): string {
+    if ($s === '') return '—';
+    $n = (int)$s;
+    return ($n >= 200 && $n < 300) ? 'Başarılı' : 'Hata (' . $s . ')';
+};
+$lastStatusText = $statusLabel($lastStatus);
 ?>
 <div class="section-head">
   <span class="eyebrow"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-bolt"/></svg>Panel</span>
@@ -32,7 +43,7 @@ foreach ($usage as $u) {
 <div class="steps">
   <div class="step"><strong><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--accent)" aria-hidden="true"><use href="#i-key"/></svg> Anahtar</strong><span><?= h((string)($user['api_key_prefix'] ?? '—')) ?>… · <?= count($keys) ?> sağlayıcı bağlı</span></div>
   <div class="step"><strong><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--lime)" aria-hidden="true"><use href="#i-bolt"/></svg> İstek</strong><span><?= (int)$totalReq ?> toplam · <?= (int)$totalFail ?> hata</span></div>
-  <div class="step"><strong><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--accent-2)" aria-hidden="true"><use href="#i-shield"/></svg> Son durum</strong><span><?= h($lastStatus) ?></span></div>
+  <div class="step"><strong><svg class="icon icon-sm" style="vertical-align:-2px;color:var(--accent-2)" aria-hidden="true"><use href="#i-shield"/></svg> Son durum</strong><span><?= h($lastStatusText) ?></span></div>
 </div>
 
 <section class="panel">
@@ -48,8 +59,11 @@ foreach ($usage as $u) {
 <details class="panel">
   <summary>Kullanım özeti (<?= (int)$totalReq ?> istek)</summary>
   <div class="table-wrap">
-    <table><thead><tr><th>İstek</th><th>Hata</th><th>Son durum</th></tr></thead><tbody>
-      <tr><td><?= (int)$totalReq ?></td><td><?= (int)$totalFail ?></td><td><?= h($lastStatus) ?></td></tr>
+    <table><thead><tr><th>Sağlayıcı</th><th>İstek</th><th>Hata</th></tr></thead><tbody>
+      <?php foreach ($perProvider as $pname => $row): ?>
+        <tr><td><?= h((string)$pname) ?></td><td><?= (int)$row['requests'] ?></td><td><?= (int)$row['failures'] ?></td></tr>
+      <?php endforeach; ?>
+      <tr><td><strong>Toplam</strong></td><td><strong><?= (int)$totalReq ?></strong></td><td><strong><?= (int)$totalFail ?></strong></td></tr>
     </tbody></table>
   </div>
 </details>

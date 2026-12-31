@@ -27,8 +27,8 @@ $exampleBase = (($_SERVER['HTTPS'] ?? '') === 'on' ? 'https://' : 'http://') . $
 </div>
 
 <section class="panel">
-  <div class="panel-head"><h2>İlk istek</h2><span class="badge">POST /v1/chat/completions</span></div>
-  <pre><code>curl <?= h($exampleBase) ?>/v1/chat/completions \
+  <div class="panel-head"><h2>İlk istek</h2><div class="action-row"><span class="badge">POST /v1/chat/completions</span><button type="button" class="btn btn-xs" data-copy="#home-curl">Kopyala</button></div></div>
+  <pre id="home-curl"><code>curl <?= h($exampleBase) ?>/v1/chat/completions \
   -H "Authorization: Bearer sfapi_ANAHTARIN" \
   -H "Content-Type: application/json" \
   -d '{"model":"superfreeapi","messages":[{"role":"user","content":"Merhaba"}]}'</code></pre>

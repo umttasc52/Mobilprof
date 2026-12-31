@@ -85,7 +85,7 @@ function gateway_clear_cooldown(int $userId, int $providerId): void
 
 function gateway_log(int $userId, int $providerId, string $modelId, int $status, bool $isStream, ?int $promptTokens, ?int $completionTokens, int $latencyMs, ?string $error): void
 {
-    $isFailure = ($status >= 400 || $status === 0) ? 1 : 0;
+    $isFailure = ($status >= 400 || $status === 0 || ($error !== null && trim($error) !== '')) ? 1 : 0;
     $promptTokens = $promptTokens ?? 0;
     $completionTokens = $completionTokens ?? 0;
 
@@ -246,6 +246,9 @@ function gateway_handle_chat(array $user): never
     if ($requestedModel !== 'superfreeapi' && $requestedModel !== 'auto') {
         gateway_error_out(gateway_error_payload('model_not_found', 'Kullanılabilir tek model: superfreeapi'), 404, $isStream);
     }
+    if (!isset($body['messages']) || !is_array($body['messages']) || $body['messages'] === []) {
+        gateway_error_out(gateway_error_payload('invalid_request_error', 'messages alanı zorunludur.'), 400, $isStream);
+    }
     $routes = catalog_routes_for_user($userId, 'auto');
     if ($routes === []) {
         gateway_error_out(gateway_error_payload(
@@ -338,7 +341,7 @@ function gateway_handle_chat(array $user): never
             CURLOPT_POST => true,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_POSTFIELDS => $payloadJson,
-            CURLOPT_TIMEOUT => 120,
+            CURLOPT_TIMEOUT => 300,
             CURLOPT_CONNECTTIMEOUT => 15,
             CURLOPT_HEADERFUNCTION => $headerCb,
         ];
@@ -517,8 +520,7 @@ function gateway_handle_chat(array $user): never
         $failed = (
             $response === false
             || $curlError !== ''
-            || $upstreamStatus === 429
-            || $upstreamStatus >= 500
+            || $upstreamStatus >= 400
             || (!$isStream && trim((string)$response) === '')
             || $bodyError
             || $emptyJson

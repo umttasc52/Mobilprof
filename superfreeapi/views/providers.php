@@ -88,7 +88,7 @@ if ($editRow !== null) {
             <?php if ((int)($k['owner_user_id'] ?? 0) === $uid): ?><span class="badge">Custom</span><?php endif; ?>
             <?php if ((string)($k['health_status'] ?? '') === 'ok'): ?><span class="badge badge-lime">OK</span><?php endif; ?>
           </span>
-          <div class="sub"><?= h((string)$k['slug']) ?> · <?= h((string)$k['base_url']) ?></div>
+          <div class="sub"><?= h((string)$k['slug']) ?> · <?= count(catalog_models((int)$k['provider_id'], true)) ?> model · <?= h((string)$k['base_url']) ?></div>
         </div>
         <div class="row-menu">
           <button type="button" class="dots-btn" data-row-menu aria-expanded="false" aria-label="İşlemler"><svg class="icon" aria-hidden="true"><use href="#i-dots"/></svg></button>

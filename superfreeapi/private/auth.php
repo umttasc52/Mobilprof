@@ -126,12 +126,22 @@ function auth_setup_admin(string $username, string $password): array
 function auth_login(string $username, string $password, bool $admin = false): ?array
 {
     auth_ensure_session($admin);
+    // Basit kaba kuvvet (brute-force) yavaşlatması: 5 hatalı denemeden sonra giderek artan bekleme.
+    $throttleKey = $admin ? 'sf_login_fail_admin' : 'sf_login_fail_user';
+    $state = $_SESSION[$throttleKey] ?? ['count' => 0, 'until' => 0];
+    $wait = (int)($state['until'] ?? 0) - time();
+    if ($wait > 0) {
+        throw new RuntimeException('Çok fazla hatalı deneme. Lütfen ' . $wait . ' saniye sonra tekrar deneyin.');
+    }
     $username = trim($username);
     $role = $admin ? 1 : 0;
     $row = db()->prepare('SELECT id, username, password_hash, api_key_hash, api_key_prefix, is_admin, created_at FROM users WHERE username = ? AND is_admin = ? LIMIT 1')
         ->execute([$username, $role])
         ->fetch();
     if (!$row || !password_verify($password, (string)$row['password_hash'])) {
+        $count = (int)($state['count'] ?? 0) + 1;
+        $delay = $count >= 5 ? min(900, 30 * (2 ** min(5, $count - 5))) : 0;
+        $_SESSION[$throttleKey] = ['count' => $count, 'until' => $delay > 0 ? time() + $delay : 0];
         return null;
     }
     session_regenerate_id(true);

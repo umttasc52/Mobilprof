@@ -444,15 +444,6 @@ if ($method === 'POST') {
     go($path === '/admin' ? '/admin' : ($path === '/dashboard' ? '/dashboard' : $path));
 }
 
-if ($path === '/logout' && $method === 'GET') {
-    auth_logout();
-    go('/');
-}
-if ($path === '/admin/logout' && $method === 'GET') {
-    auth_logout();
-    go('/admin/login');
-}
-
 $user = auth_user();
 $admin = admin_user();
 $isAdminSide = str_starts_with($path, '/admin');
@@ -469,7 +460,6 @@ $pages = [
     '/keys' => ['keys', 'Anahtarlar'],
     '/providers' => ['providers', 'Sağlayıcılar'],
     '/profile' => ['profile', 'Profil'],
-    '/models' => ['models', 'Model Kataloğu'],
     '/admin' => ['admin', 'Katalog Yönetimi'],
 ];
 if (!isset($pages[$path])) {
@@ -482,7 +472,7 @@ if (!isset($pages[$path])) {
     if (in_array($path, ['/register', '/login'], true) && $user !== null) go('/dashboard');
     if ($path === '/admin/login' && $admin !== null) go('/admin');
     if (in_array($path, ['/dashboard', '/keys', '/providers', '/profile'], true)) require_login();
-    if ($path === '/admin') $user = require_admin();
+    if ($path === '/admin') require_admin();
 }
 
 $errors = $_SESSION['form_errors'] ?? [];
