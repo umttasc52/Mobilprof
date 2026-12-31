@@ -29,6 +29,29 @@ function gateway_cooldown_seconds(): int
     return $v > 0 ? $v : 60;
 }
 
+function gateway_quota_cooldown_seconds(): int
+{
+    // Ücretsiz günlük kota genelde UTC 00:00'da sıfırlanır; o ana kadar bekle.
+    $midnight = strtotime('tomorrow 00:00 UTC');
+    $secs = $midnight !== false ? $midnight - time() : 12 * 3600;
+    return max(3600, min(24 * 3600, $secs));
+}
+
+function gateway_is_quota_error(int $status, string $detail): bool
+{
+    if ($status === 429) return true;
+    $hay = strtolower($detail);
+    foreach ([
+        'quota', 'rate limit', 'ratelimit', 'resource_exhausted', 'daily limit',
+        'limit exceeded', 'insufficient', 'credit', 'too many requests',
+        'free tier', 'billing', 'hard limit', 'tokens per day', 'requests per day',
+        'exhausted', 'kota', 'limit dol',
+    ] as $needle) {
+        if (str_contains($hay, $needle)) return true;
+    }
+    return false;
+}
+
 function gateway_cooldown_active(int $userId, int $providerId): bool
 {
     $row = db()->prepare('SELECT `until` FROM cooldowns WHERE user_id = ? AND provider_id = ? LIMIT 1')
@@ -203,8 +226,10 @@ function gateway_handle_chat(array $user): never
     }
 
     $errors = [];
+    $exhaustedProviders = [];
 
     foreach ($routes as $route) {
+        if (isset($exhaustedProviders[(int)$route['provider']['id']])) continue;
         $provider = $route['provider'];
         $modelRow = $route['model'];
         $keyPlain = (string)$route['key_plain'];
@@ -453,9 +478,16 @@ function gateway_handle_chat(array $user): never
         );
         if ($emptyJson && !$bodyError) $errorDetail = 'boş yanıt veya içerik filtresi';
         if ($failed) {
-            $cooldown = $retryAfter !== null ? $retryAfter : gateway_cooldown_seconds();
-            gateway_set_cooldown($userId, (int)$provider['id'], (int)$route['key_id'], $cooldown, $routeLabel . ' HTTP ' . $upstreamStatus);
-            $errorText = $curlError !== '' ? $curlError : ('HTTP ' . $upstreamStatus . ' ' . mb_substr($errorBuffer . $errorDetail . $sseError, 0, 200));
+            $failureDetail = $errorBuffer . ' ' . $errorDetail . ' ' . $sseError;
+            $quotaHit = gateway_is_quota_error($upstreamStatus, $failureDetail);
+            $authError = in_array($upstreamStatus, [401, 403], true);
+            $cooldown = ($quotaHit || $authError)
+                ? gateway_quota_cooldown_seconds()
+                : ($retryAfter !== null ? $retryAfter : gateway_cooldown_seconds());
+            $reasonTag = $quotaHit ? ' kota dolu' : ($authError ? ' anahtar geçersiz' : '');
+            gateway_set_cooldown($userId, (int)$provider['id'], (int)$route['key_id'], $cooldown, $routeLabel . $reasonTag . ' HTTP ' . $upstreamStatus);
+            if ($quotaHit || $authError) $exhaustedProviders[(int)$provider['id']] = true;
+            $errorText = $curlError !== '' ? $curlError : ('HTTP ' . $upstreamStatus . ' ' . mb_substr($failureDetail, 0, 200));
             gateway_log($userId, (int)$provider['id'], (string)$modelRow['model_id'], $upstreamStatus, $isStream, null, null, $latency, $errorText);
             $errors[] = $routeLabel . ': ' . ($sseError !== '' ? mb_substr($sseError, 0, 120) : ($curlError !== '' ? $curlError : ('HTTP ' . $upstreamStatus . ($errorDetail !== '' ? ' ' . mb_substr($errorDetail, 0, 120) : ''))));
             if ($sseSent) {
@@ -472,10 +504,18 @@ function gateway_handle_chat(array $user): never
 
         if ($isStream && !$sawContent && !$sseSent) {
             // Upstream SSE'yi hiç içerik üretmeden bitirdi: başlık gönderilmedi, sonraki rotaya geç.
-            $cooldown = $retryAfter !== null ? $retryAfter : gateway_cooldown_seconds();
-            gateway_set_cooldown($userId, (int)$provider['id'], (int)$route['key_id'], $cooldown, $routeLabel . ' boş SSE');
             $emptySseDetail = trim($errorBuffer) !== '' ? mb_substr(trim($errorBuffer), 0, 200) : '';
             $emptySseMsg = 'HTTP ' . $upstreamStatus . ($emptySseDetail !== '' ? ' ' . $emptySseDetail : ' boş SSE yanıtı');
+            $blankStream = $upstreamStatus >= 200 && $upstreamStatus < 300;
+            $quotaHit = $blankStream || gateway_is_quota_error($upstreamStatus, $emptySseDetail . ' ' . $sseError);
+            $authError = in_array($upstreamStatus, [401, 403], true);
+            $cooldown = $blankStream ? 900
+                : (($quotaHit || $authError)
+                    ? gateway_quota_cooldown_seconds()
+                    : ($retryAfter !== null ? $retryAfter : gateway_cooldown_seconds()));
+            $reasonTag = $blankStream ? ' boş SSE (kota?)' : ($quotaHit ? ' kota dolu' : ($authError ? ' anahtar geçersiz' : ''));
+            gateway_set_cooldown($userId, (int)$provider['id'], (int)$route['key_id'], $cooldown, $routeLabel . $reasonTag . ' ' . $emptySseMsg);
+            if ($quotaHit || $authError) $exhaustedProviders[(int)$provider['id']] = true;
             gateway_log($userId, (int)$provider['id'], (string)$modelRow['model_id'], $upstreamStatus, true, null, null, $latency, $emptySseMsg);
             $errors[] = $routeLabel . ': ' . $emptySseMsg;
             continue;
