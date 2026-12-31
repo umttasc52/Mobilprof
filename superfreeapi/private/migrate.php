@@ -30,14 +30,11 @@ function sfapi_migrate(): void
         $db->exec('ALTER TABLE providers ADD KEY idx_providers_owner (owner_user_id)');
     }
 
-    $hasQuota = false;
+    $tables = [];
     foreach ($db->query('SHOW TABLES')->fetchAll() as $row) {
-        if (strtolower((string)array_values($row)[0]) === 'provider_quota') {
-            $hasQuota = true;
-            break;
-        }
+        $tables[strtolower((string)array_values($row)[0])] = true;
     }
-    if (!$hasQuota) {
+    if (!isset($tables['provider_quota'])) {
         $db->exec('CREATE TABLE IF NOT EXISTS provider_quota (
             provider_id BIGINT UNSIGNED NOT NULL,
             remaining_requests INT UNSIGNED NULL,
@@ -46,6 +43,17 @@ function sfapi_migrate(): void
             observed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (provider_id),
             CONSTRAINT fk_pq_provider FOREIGN KEY (provider_id) REFERENCES providers (id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    }
+    if (!isset($tables['response_cache'])) {
+        $db->exec('CREATE TABLE IF NOT EXISTS response_cache (
+            cache_key CHAR(64) NOT NULL,
+            is_stream TINYINT(1) NOT NULL DEFAULT 0,
+            response_body MEDIUMTEXT NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            expires_at DATETIME NOT NULL,
+            PRIMARY KEY (cache_key),
+            KEY idx_rc_expires (expires_at)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
     }
 }

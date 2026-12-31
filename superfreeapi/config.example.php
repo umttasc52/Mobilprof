@@ -21,10 +21,12 @@ return [
     // Uzun, rastgele bir değerle değiştirin (ör. 64 karakterlik rastgele dize).
     'app_secret' => 'CHANGE_TO_A_LONG_RANDOM_SECRET',
 
-    // İlk yönetici kurulumu için tek seferlik anahtar.
-    // Kurulum tamamlanınca setup.php kendini siler; bu anahtarı da değiştirin.
+    // Eski tek seferlik kurulum anahtarı (setup.php kaldırıldı; geriye dönük uyumluluk için duruyor).
     'setup_key' => 'CHANGE_TO_A_TEMP_SETUP_KEY',
 
     // Hata sonrası aynı sağlayıcı için bekleme süresi (saniye)
     'cooldown_seconds' => 45,
+
+    // Aynı istek gövdesi için yanıt önbelleği süresi (saniye). 0 = kapalı. Varsayılan 300.
+    'cache_ttl_seconds' => 300,
 ];

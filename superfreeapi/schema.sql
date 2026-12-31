@@ -90,6 +90,16 @@ CREATE TABLE IF NOT EXISTS provider_quota (
         REFERENCES providers (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS response_cache (
+    cache_key     CHAR(64)     NOT NULL,
+    is_stream     TINYINT(1)   NOT NULL DEFAULT 0,
+    response_body MEDIUMTEXT   NOT NULL,
+    created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at    DATETIME     NOT NULL,
+    PRIMARY KEY (cache_key),
+    KEY idx_rc_expires (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS usage_stats (
     id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id           BIGINT UNSIGNED NOT NULL,

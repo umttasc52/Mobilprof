@@ -114,3 +114,18 @@ function sfapi_quota_overview(int $userId, bool $allUsers = false, bool $onlyCon
     }
     return $out;
 }
+
+/**
+ * Kullanıcının bağlı sağlayıcıları için tahmini kalan istek sayısı (rota sıralamasında kullanılır).
+ * @return array<int,?int> provider_id => remaining|null
+ */
+function sfapi_quota_remaining_map(int $userId): array
+{
+    $map = [];
+    foreach (sfapi_quota_overview($userId, false, true) as $row) {
+        $remaining = $row['upstream_remaining_requests'];
+        if ($remaining === null) $remaining = $row['remaining_est'];
+        $map[(int)$row['id']] = $remaining !== null ? (int)$remaining : null;
+    }
+    return $map;
+}

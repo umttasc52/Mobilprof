@@ -143,6 +143,52 @@ function gateway_parse_retry_after(string $value): ?int
     return $delta > 0 ? $delta : 1;
 }
 
+function gateway_cache_ttl(): int
+{
+    $cfg = gateway_config();
+    $v = isset($cfg['cache_ttl_seconds']) ? (int)$cfg['cache_ttl_seconds'] : 300;
+    return max(0, min(3600, $v));
+}
+
+function gateway_cache_key(int $userId, array $body, bool $isStream): string
+{
+    $norm = $body;
+    $norm['model'] = 'superfreeapi';
+    unset($norm['stream'], $norm['stream_options']);
+    $normalize = static function ($value) use (&$normalize) {
+        if (!is_array($value)) return $value;
+        if ($value !== [] && !array_is_list($value)) ksort($value);
+        foreach ($value as $k => $v) $value[$k] = $normalize($v);
+        return $value;
+    };
+    $norm = $normalize($norm);
+    $json = json_encode($norm, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    return hash('sha256', $userId . '|' . ($isStream ? 's' : 'j') . '|' . ($json === false ? serialize($norm) : $json));
+}
+
+function gateway_cache_get(string $key): ?string
+{
+    $row = db()->prepare('SELECT response_body, expires_at FROM response_cache WHERE cache_key = ? LIMIT 1')
+        ->execute([$key])->fetch();
+    if (!$row) return null;
+    if (strtotime((string)$row['expires_at']) <= time()) return null;
+    return (string)$row['response_body'];
+}
+
+function gateway_cache_put(string $key, bool $isStream, string $body, int $ttl): void
+{
+    if ($key === '' || $ttl <= 0 || $body === '') return;
+    $expires = gmdate('Y-m-d H:i:s', time() + $ttl);
+    db()->prepare(
+        'INSERT INTO response_cache (cache_key, is_stream, response_body, created_at, expires_at)
+         VALUES (?, ?, ?, NOW(), ?)
+         ON DUPLICATE KEY UPDATE response_body = VALUES(response_body), is_stream = VALUES(is_stream), created_at = NOW(), expires_at = VALUES(expires_at)'
+    )->execute([$key, $isStream ? 1 : 0, $body, $expires]);
+    if (random_int(1, 20) === 1) {
+        db()->prepare('DELETE FROM response_cache WHERE expires_at < NOW()')->execute();
+    }
+}
+
 function gateway_error_payload(string $code, string $message, array $extra = []): array
 {
     return array_merge(['error' => ['code' => $code, 'message' => $message]], $extra);
@@ -249,12 +295,46 @@ function gateway_handle_chat(array $user): never
     if (!isset($body['messages']) || !is_array($body['messages']) || $body['messages'] === []) {
         gateway_error_out(gateway_error_payload('invalid_request_error', 'messages alanı zorunludur.'), 400, $isStream);
     }
+
+    // Aynı istek gövdesi için kısa süreli yanıt önbelleği (upstream kotasını harcamamak için).
+    $cacheTtl = gateway_cache_ttl();
+    $cacheKey = $cacheTtl > 0 ? gateway_cache_key($userId, $body, $isStream) : '';
+    if ($cacheKey !== '') {
+        $cached = gateway_cache_get($cacheKey);
+        if ($cached !== null) {
+            if ($isStream) {
+                gateway_sse_headers('superfreeapi');
+                echo $cached;
+            } else {
+                if (!headers_sent()) {
+                    http_response_code(200);
+                    header('Content-Type: application/json; charset=utf-8');
+                }
+                echo $cached;
+            }
+            if (function_exists('flush')) @flush();
+            exit;
+        }
+    }
+
     $routes = catalog_routes_for_user($userId, 'auto');
     if ($routes === []) {
         gateway_error_out(gateway_error_payload(
             'model_not_found',
             'Aktif ücretsiz rota bulunamadı. Panelden en az bir sağlayıcı anahtarı ekleyin.'
         ), 404, $isStream);
+    }
+    if (count($routes) > 1) {
+        // Kalan kotası en bol sağlayıcıyı önce dene; bilinmeyen kotalar sona kalır (özgün sıra korunur).
+        $remainingMap = sfapi_quota_remaining_map($userId);
+        $indexed = [];
+        foreach ($routes as $i => $route) {
+            $pid = (int)$route['provider']['id'];
+            $rem = array_key_exists($pid, $remainingMap) ? $remainingMap[$pid] : null;
+            $indexed[] = [$route, $rem === null ? -1 : (int)$rem, $i];
+        }
+        usort($indexed, static fn(array $a, array $b): int => ($b[1] <=> $a[1]) ?: ($a[2] <=> $b[2]));
+        $routes = array_map(static fn(array $x): array => $x[0], $indexed);
     }
 
     $errors = [];
@@ -313,6 +393,7 @@ function gateway_handle_chat(array $user): never
         $streamId = '';
         $streamModel = (string)$modelRow['model_id'];
         $pendingDone = false;
+        $cacheBody = '';
         $started = microtime(true);
 
         $quotaHeaders = [];
@@ -350,7 +431,7 @@ function gateway_handle_chat(array $user): never
             $opts[CURLOPT_WRITEFUNCTION] = static function ($ch, string $chunk) use (
                 &$upstreamStatus, &$sseSent, &$errorBuffer, &$sseError, &$usage,
                 &$sawFinishReason, &$sawContent, &$contentFilter, &$streamHold, &$streamBuffer,
-                &$lineBuffer, &$streamId, &$streamModel, &$pendingDone, $routeLabel
+                &$lineBuffer, &$streamId, &$streamModel, &$pendingDone, &$cacheBody, $routeLabel
             ): int {
                 $consumed = strlen($chunk);
                 if ($upstreamStatus >= 400 && !$sseSent) {
@@ -454,6 +535,7 @@ function gateway_handle_chat(array $user): never
                 if (strlen($lineBuffer) > 65536) {
                     $lineBuffer = '';
                 }
+                if ($out !== '') $cacheBody .= $out;
                 // İçerik gelene kadar akışı geri tut: boş yanıt gelirse diğer rotaya geçebilelim.
                 if ($streamHold) {
                     $streamBuffer .= $out;
@@ -578,6 +660,7 @@ function gateway_handle_chat(array $user): never
                 $sseSent = true;
             }
             // Bazı ücretsiz upstream'ler SSE'yi finish_reason olmadan kapatır; istemciler bunu hata sayar.
+            $cacheTail = '';
             if (!$sawFinishReason) {
                 $finalChunk = [
                     'id' => $streamId !== '' ? $streamId : ('chatcmpl-sfapi-' . bin2hex(random_bytes(6))),
@@ -586,12 +669,16 @@ function gateway_handle_chat(array $user): never
                     'model' => 'superfreeapi',
                     'choices' => [['index' => 0, 'delta' => new stdClass(), 'finish_reason' => 'stop']],
                 ];
-                echo "data: " . json_encode($finalChunk, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
+                $finalLine = "data: " . json_encode($finalChunk, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
+                $cacheTail .= $finalLine;
+                echo $finalLine;
             }
+            $cacheTail .= "data: [DONE]\n\n";
             echo "data: [DONE]\n\n";
             if (function_exists('flush')) {
                 @flush();
             }
+            gateway_cache_put($cacheKey, true, $cacheBody . $cacheTail, $cacheTtl);
             gateway_log($userId, (int)$provider['id'], (string)$modelRow['model_id'], $upstreamStatus, true, $usage['prompt_tokens'], $usage['completion_tokens'], $latency, null);
             exit;
         }
@@ -606,6 +693,7 @@ function gateway_handle_chat(array $user): never
             $encoded = json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             if ($encoded !== false) $outJson = $encoded;
         }
+        gateway_cache_put($cacheKey, false, $outJson, $cacheTtl);
         if (!headers_sent()) {
             http_response_code($upstreamStatus >= 200 && $upstreamStatus < 600 ? $upstreamStatus : 502);
             header('Content-Type: application/json; charset=utf-8');
