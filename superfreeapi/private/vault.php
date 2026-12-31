@@ -84,10 +84,14 @@ function vault_user_keys(int $userId): array
 function vault_test_key(array $provider, string $plaintext): array
 {
     $url = rtrim((string)($provider['base_url'] ?? ''), '/') . '/models';
-    $headers = [
-        (string)($provider['auth_header'] ?: 'Authorization') . ': ' . (string)($provider['auth_prefix'] ?? 'Bearer') . ' ' . $plaintext,
-        'Accept: application/json',
-    ];
+    $headers = ['Accept: application/json'];
+    $authHeader = trim((string)($provider['auth_header'] ?? 'Authorization'));
+    $authPrefix = trim((string)($provider['auth_prefix'] ?? 'Bearer'));
+    $keyless = $authHeader === '' || $authPrefix === ''
+        || in_array(strtolower($plaintext), ['free', 'none', 'anonymous', 'dummy', 'no-key'], true);
+    if (!$keyless) {
+        $headers[] = ($authHeader ?: 'Authorization') . ': ' . ($authPrefix ?: 'Bearer') . ' ' . $plaintext;
+    }
     $extra = json_decode((string)($provider['extra_headers'] ?? '{}'), true);
     if (is_array($extra)) {
         foreach ($extra as $name => $value) {

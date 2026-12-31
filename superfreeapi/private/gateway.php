@@ -215,10 +215,14 @@ function gateway_handle_chat(array $user): never
         }
 
         $url = rtrim((string)$provider['base_url'], '/') . '/chat/completions';
-        $headers = [
-            (string)($provider['auth_header'] ?: 'Authorization') . ': ' . (string)($provider['auth_prefix'] ?? 'Bearer') . ' ' . $keyPlain,
-            'Content-Type: application/json',
-        ];
+        $headers = ['Content-Type: application/json'];
+        $authHeader = trim((string)($provider['auth_header'] ?? 'Authorization'));
+        $authPrefix = trim((string)($provider['auth_prefix'] ?? 'Bearer'));
+        $keyless = $authHeader === '' || $authPrefix === ''
+            || in_array(strtolower($keyPlain), ['free', 'none', 'anonymous', 'dummy', 'no-key'], true);
+        if (!$keyless) {
+            $headers[] = ($authHeader ?: 'Authorization') . ': ' . ($authPrefix ?: 'Bearer') . ' ' . $keyPlain;
+        }
         $extra = json_decode((string)($provider['extra_headers'] ?? '{}'), true);
         if (is_array($extra)) {
             foreach ($extra as $name => $value) {
@@ -329,6 +333,18 @@ function gateway_handle_chat(array $user): never
                                 unset($delta['reasoning_content']);
                             }
                             $c['delta'] = $delta;
+                        }
+                        unset($c);
+                    }
+                    // Katı OpenAI SSE şeması: ücretsiz uçlara özgü ek alanları ayıkla.
+                    $eventData = array_intersect_key($eventData, array_flip(['id', 'object', 'created', 'model', 'choices', 'usage', 'system_fingerprint']));
+                    if (isset($eventData['choices']) && is_array($eventData['choices'])) {
+                        foreach ($eventData['choices'] as &$c) {
+                            if (!is_array($c)) continue;
+                            $c = array_intersect_key($c, array_flip(['index', 'delta', 'finish_reason', 'message']));
+                            if (isset($c['delta']) && is_array($c['delta'])) {
+                                $c['delta'] = array_intersect_key($c['delta'], array_flip(['role', 'content', 'reasoning', 'reasoning_content', 'tool_calls', 'function_call', 'refusal']));
+                            }
                         }
                         unset($c);
                     }
