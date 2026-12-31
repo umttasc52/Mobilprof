@@ -78,18 +78,6 @@ return [
         ],
     ],
     [
-        'slug' => 'cloudflare',
-        'name' => 'Cloudflare Workers AI',
-        'base_url' => 'https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1',
-        'priority' => 60,
-        'models' => [
-            ['@cf/openai/gpt-oss-120b', 'GPT-OSS 120B', 131072, 1, 1, 0, '10.000 Neurons/gün · ACCOUNT_ID düzenlenmeli'],
-            ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', 'Llama 3.3 70B', 24576, 1, 1, 0, '10.000 Neurons/gün · ACCOUNT_ID düzenlenmeli'],
-            ['@cf/google/gemma-4-26b-a4b-it', 'Gemma 4 26B', 262144, 1, 1, 1, '10.000 Neurons/gün · ACCOUNT_ID düzenlenmeli'],
-            ['@cf/zai-org/glm-4.7-flash', 'GLM-4.7 Flash', 131072, 1, 1, 0, '10.000 Neurons/gün · ACCOUNT_ID düzenlenmeli'],
-        ],
-    ],
-    [
         'slug' => 'modelscope',
         'name' => 'ModelScope',
         'base_url' => 'https://api-inference.modelscope.cn/v1',
